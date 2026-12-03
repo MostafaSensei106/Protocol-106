@@ -44,6 +44,11 @@ class _TrainingPageState extends State<TrainingPage> {
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// A screen swipe spans far fewer pixels than a mouse flick, so touch input
+  /// needs a little more gain to turn the same amount. Mouse and touch still
+  /// share one sensitivity setting.
+  static const _touchSensitivity = 1.5;
+
   @override
   void initState() {
     super.initState();
@@ -231,13 +236,13 @@ class _TrainingPageState extends State<TrainingPage> {
     final delta = _pendingLook;
     _pendingLook = Offset.zero;
     _game.player.look(
-      delta.dx.clamp(-360.0, 360.0),
-      delta.dy.clamp(-360.0, 360.0),
-      settings.sensitivity * (_touch ? 1.7 : 1),
+      delta.dx,
+      delta.dy,
+      settings.sensitivity * (_touch ? _touchSensitivity : 1),
       invertY: settings.invertY,
       aiming: _game.input.aiming,
       aimBlend: _world?.aimProgress ?? (_game.input.aiming ? 1.0 : 0.0),
-      adsMultiplier: _game.weapon.type == WeaponType.sniper ? 0.50 : 0.72,
+      adsMultiplier: _game.weapon.type.adsSensitivity,
     );
     _audio.volume = settings.volume;
     _audio.effectsVolume = settings.effectsVolume;

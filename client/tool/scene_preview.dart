@@ -1,6 +1,7 @@
 // A native preview for inspecting the environment and weapon animations.
 // flutter run -d linux --enable-flutter-gpu -t tool/scene_preview.dart
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -11,12 +12,9 @@ import 'package:flutter_scene/scene.dart';
 import 'package:protocol106_client/core/settings/game_settings.dart';
 import 'package:protocol106_client/core/settings/settings_cubit.dart';
 import 'package:protocol106_client/features/training/game/training_cubit.dart';
+import 'package:protocol106_client/features/training/game/training_grenade.dart';
 import 'package:protocol106_client/features/training/game/training_scene.dart';
 import 'package:protocol106_client/features/training/game/training_state.dart';
-import 'package:protocol106_client/features/training/game/training_grenade.dart';
-
-import 'dart:math' as math;
-
 import 'package:protocol106_client/features/training/game/weapon_state.dart';
 import 'package:protocol106_client/features/training/presentation/training_hud.dart';
 
@@ -100,11 +98,12 @@ class _PreviewState extends State<Preview> {
     if (age > 2) once('do_reload', game.reload);
     if (age > 3.1) shot('combat_reload');
     if (age > 5) once('do_smoke', () => game.throwGrenade(GrenadeType.smoke));
-    if (age > 6)
+    if (age > 6) {
       once('do_flash', () {
         game.player.pitch = -.65;
         game.throwGrenade(GrenadeType.flash);
       });
+    }
     if (age > 7.8) shot('combat_flash');
     if (age > 8.5 && age < 12) game.player.pitch = 0;
     if (age > 10) shot('combat_smoke');

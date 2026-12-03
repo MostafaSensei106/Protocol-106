@@ -72,6 +72,14 @@ extension WeaponSpecification on WeaponType {
   };
   double get spread => this == WeaponType.shotgun ? 0.035 : 0;
   int get pellets => this == WeaponType.shotgun ? 6 : 1;
+
+  /// Aim-down-sights multiplier applied to look sensitivity. A scoped rifle
+  /// needs finer control; a pistol keeps most of its hip-fire speed.
+  double get adsSensitivity => switch (this) {
+    WeaponType.sniper => 0.38,
+    WeaponType.pistol => 0.82,
+    _ => 0.68,
+  };
 }
 
 class WeaponState {

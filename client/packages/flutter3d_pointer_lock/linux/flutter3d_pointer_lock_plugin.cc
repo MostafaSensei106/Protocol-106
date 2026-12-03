@@ -1,20 +1,27 @@
 // Locks the pointer to the window and reports its motion as relative deltas.
 //
-// GTK 3 has no relative-pointer call of its own, so this does what games on
-// X11 have long done: the seat is grabbed with a blank cursor, the pointer
-// is warped to the window's centre, and each motion is reported as how far
-// it got from there before being warped back. The warp's own motion lands
-// exactly on the centre and is skipped. Under Wayland a client may not warp
-// the pointer, and the grab alone keeps it in the window: the deltas are
-// then the cursor's own motion until it meets the window's edge — a
-// known limit, and the reason `zwp_relative_pointer` is the next step here.
+// X11 has no relative-pointer call of its own either, so this does what games
+// have long done there: the seat is grabbed with a blank cursor, the pointer
+// is warped to the window's centre, and each motion is reported as how far it
+// got from there before being warped back. The warp's own motion lands exactly
+// on the centre and is skipped.
 //
-// As on macOS, this object outlives a Dart hot restart, which is why
-// `reset` can let go of a pointer the restarted Dart no longer knows it
-// holds.
+// Wayland forbids warping, so the same warp trick cannot work: the cursor
+// reaches the window edge and stops. Instead this binds `zwp_relative_pointer_v1`
+// for the seat's pointer, which streams unclipped motion straight from the
+// compositor. The seat grab still hides the cursor and keeps it over the view;
+// the relative pointer supplies the delta independently of where the cursor is.
+//
+// As on macOS, this object outlives a Dart hot restart, which is why `reset`
+// can let go of a pointer the restarted Dart no longer knows it holds.
 #include "include/flutter3d_pointer_lock/flutter3d_pointer_lock_plugin.h"
 
+#include <gdk/gdkwayland.h>
 #include <gtk/gtk.h>
+#include <string.h>
+#include <wayland-client.h>
+
+#include "protocol/relative-pointer-unstable-v1-client-protocol.h"
 
 #define FLUTTER3D_POINTER_LOCK_PLUGIN(obj)                                     \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), flutter3d_pointer_lock_plugin_get_type(), \
@@ -35,9 +42,17 @@ struct _PointerLockPlugin {
   GtkWidget* view;
   gboolean listening;
   gboolean captured;
+  gboolean wayland;
   GdkSeat* seat;
   gint centre_x;
   gint centre_y;
+  struct wl_display* wl_display;
+  struct wl_registry* wl_registry;
+  struct zwp_relative_pointer_manager_v1* relative_manager;
+  struct zwp_relative_pointer_v1* relative_pointer;
+  gdouble last_x;
+  gdouble last_y;
+  gboolean have_last;
 };
 
 G_DEFINE_TYPE(Flutter3dPointerLockPlugin, flutter3d_pointer_lock_plugin, g_object_get_type())
@@ -48,7 +63,86 @@ static void send_state(Flutter3dPointerLockPlugin* self, int state) {
   fl_event_channel_send(self->events, value, nullptr, nullptr);
 }
 
-// The view's centre on the screen, and the pointer put there.
+static void send_motion(Flutter3dPointerLockPlugin* self, double dx,
+                        double dy) {
+  if (!self->listening) return;
+  const double values[2] = {dx, dy};
+  g_autoptr(FlValue) list = fl_value_new_float_list(values, 2);
+  fl_event_channel_send(self->events, list, nullptr, nullptr);
+}
+
+// --- Wayland relative pointer -------------------------------------------
+
+static void relative_motion_cb(void* data, struct zwp_relative_pointer_v1*,
+                               uint32_t, uint32_t, wl_fixed_t dx,
+                               wl_fixed_t dy, wl_fixed_t dx_unaccel,
+                               wl_fixed_t dy_unaccel) {
+  Flutter3dPointerLockPlugin* self = FLUTTER3D_POINTER_LOCK_PLUGIN(data);
+  if (!self->captured) return;
+  // Raw, pre-acceleration motion: the desktop's pointer speed curve should not
+  // colour an aim that is already scaled by the in-game sensitivity.
+  send_motion(self, wl_fixed_to_double(dx_unaccel),
+              wl_fixed_to_double(dy_unaccel));
+}
+
+static const struct zwp_relative_pointer_v1_listener relative_pointer_listener = {
+    relative_motion_cb};
+
+static void registry_global_cb(void* data, struct wl_registry* registry,
+                               uint32_t name, const char* interface,
+                               uint32_t) {
+  Flutter3dPointerLockPlugin* self = FLUTTER3D_POINTER_LOCK_PLUGIN(data);
+  if (strcmp(interface, zwp_relative_pointer_manager_v1_interface.name) == 0) {
+    self->relative_manager = static_cast<zwp_relative_pointer_manager_v1*>(
+        wl_registry_bind(registry, name,
+                         &zwp_relative_pointer_manager_v1_interface, 1));
+  }
+}
+
+static void registry_global_remove_cb(void*, struct wl_registry*, uint32_t) {}
+
+static const struct wl_registry_listener registry_listener = {
+    registry_global_cb, registry_global_remove_cb};
+
+// Binds the compositor's relative-pointer factory once, on the display GTK
+// already owns. Events are dispatched by GTK's own Wayland event source, so no
+// extra loop or thread is needed.
+static void wayland_init(Flutter3dPointerLockPlugin* self, GdkDisplay* display) {
+  if (self->wayland || !GDK_IS_WAYLAND_DISPLAY(display)) return;
+  self->wl_display = gdk_wayland_display_get_wl_display(display);
+  if (self->wl_display == nullptr) return;
+  self->wayland = TRUE;
+  self->wl_registry = wl_display_get_registry(self->wl_display);
+  wl_registry_add_listener(self->wl_registry, &registry_listener, self);
+  wl_display_roundtrip(self->wl_display);
+}
+
+static void wayland_attach_pointer(Flutter3dPointerLockPlugin* self) {
+  if (!self->wayland || self->relative_pointer != nullptr ||
+      self->relative_manager == nullptr || self->seat == nullptr) {
+    return;
+  }
+  GdkDevice* pointer = gdk_seat_get_pointer(self->seat);
+  if (pointer == nullptr) return;
+  struct wl_pointer* wl_pointer = gdk_wayland_device_get_wl_pointer(pointer);
+  if (wl_pointer == nullptr) return;
+  self->relative_pointer =
+      zwp_relative_pointer_manager_v1_get_relative_pointer(
+          self->relative_manager, wl_pointer);
+  zwp_relative_pointer_v1_add_listener(self->relative_pointer,
+                                       &relative_pointer_listener, self);
+}
+
+static void wayland_detach_pointer(Flutter3dPointerLockPlugin* self) {
+  if (self->relative_pointer != nullptr) {
+    zwp_relative_pointer_v1_destroy(self->relative_pointer);
+    self->relative_pointer = nullptr;
+  }
+}
+
+// --- Capture -------------------------------------------------------------
+
+// The view's centre on the screen, and the pointer put there. X11 only.
 static void centre(Flutter3dPointerLockPlugin* self) {
   GdkWindow* window = gtk_widget_get_window(self->view);
   if (window == nullptr || self->seat == nullptr) return;
@@ -66,6 +160,7 @@ static void capture(Flutter3dPointerLockPlugin* self) {
   GdkWindow* window = gtk_widget_get_window(self->view);
   if (window == nullptr) return;
   GdkDisplay* display = gdk_window_get_display(window);
+  wayland_init(self, display);
   GdkSeat* seat = gdk_display_get_default_seat(display);
   g_autoptr(GdkCursor) blank =
       gdk_cursor_new_for_display(display, GDK_BLANK_CURSOR);
@@ -75,16 +170,23 @@ static void capture(Flutter3dPointerLockPlugin* self) {
   if (status != GDK_GRAB_SUCCESS) return;
   self->seat = seat;
   self->captured = TRUE;
-  centre(self);
+  self->have_last = FALSE;
+  if (self->wayland) {
+    wayland_attach_pointer(self);
+  } else {
+    centre(self);
+  }
   send_state(self, kStateCaptured);
 }
 
 // `notify`: whether Dart is told — false when Dart asked and knows.
 static void release(Flutter3dPointerLockPlugin* self, gboolean notify) {
+  wayland_detach_pointer(self);
   if (self->seat != nullptr) gdk_seat_ungrab(self->seat);
   self->seat = nullptr;
   const gboolean was = self->captured;
   self->captured = FALSE;
+  self->have_last = FALSE;
   if (notify && was) send_state(self, kStateReleased);
 }
 
@@ -92,16 +194,30 @@ static gboolean motion_cb(GtkWidget*, GdkEventMotion* event,
                           gpointer user_data) {
   Flutter3dPointerLockPlugin* self = FLUTTER3D_POINTER_LOCK_PLUGIN(user_data);
   if (!self->captured) return FALSE;
+  // Wayland deltas come from the relative pointer; the absolute event here
+  // would only ever report clipping at the window edge.
+  if (self->wayland) {
+    // No relative-pointer protocol: fall back to the change between absolute
+    // positions, clamped, so an edge-clipped cursor cannot spin the camera.
+    if (self->relative_pointer == nullptr) {
+      const gdouble x = event->x_root;
+      const gdouble y = event->y_root;
+      if (self->have_last) {
+        send_motion(self, CLAMP(x - self->last_x, -100.0, 100.0),
+                    CLAMP(y - self->last_y, -100.0, 100.0));
+      }
+      self->last_x = x;
+      self->last_y = y;
+      self->have_last = TRUE;
+    }
+    return TRUE;
+  }
   const gint x = static_cast<gint>(event->x_root);
   const gint y = static_cast<gint>(event->y_root);
   // The warp arriving, not the player moving.
   if (x == self->centre_x && y == self->centre_y) return TRUE;
-  if (self->listening) {
-    const double values[2] = {event->x_root - self->centre_x,
-                              event->y_root - self->centre_y};
-    g_autoptr(FlValue) list = fl_value_new_float_list(values, 2);
-    fl_event_channel_send(self->events, list, nullptr, nullptr);
-  }
+  send_motion(self, event->x_root - self->centre_x,
+              event->y_root - self->centre_y);
   centre(self);
   // Flutter is not told the cursor moved: it is hidden, and a hover that
   // jumps to the centre every event is nothing a widget should act on.
@@ -159,6 +275,14 @@ static FlMethodErrorResponse* cancel_cb(FlEventChannel*, FlValue*,
 static void flutter3d_pointer_lock_plugin_dispose(GObject* object) {
   Flutter3dPointerLockPlugin* self = FLUTTER3D_POINTER_LOCK_PLUGIN(object);
   release(self, FALSE);
+  if (self->wl_registry != nullptr) {
+    wl_registry_destroy(self->wl_registry);
+    self->wl_registry = nullptr;
+  }
+  if (self->relative_manager != nullptr) {
+    zwp_relative_pointer_manager_v1_destroy(self->relative_manager);
+    self->relative_manager = nullptr;
+  }
   g_clear_object(&self->methods);
   g_clear_object(&self->events);
   G_OBJECT_CLASS(flutter3d_pointer_lock_plugin_parent_class)->dispose(object);

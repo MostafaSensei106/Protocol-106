@@ -8,7 +8,7 @@ part of 'game_settings.dart';
 
 _GameSettings _$GameSettingsFromJson(Map<String, dynamic> json) =>
     _GameSettings(
-      sensitivity: (json['sensitivity'] as num?)?.toDouble() ?? 0.0025,
+      sensitivity: (json['sensitivity'] as num?)?.toDouble() ?? 0.0016,
       volume: (json['volume'] as num?)?.toDouble() ?? 0.45,
       fieldOfView: (json['fieldOfView'] as num?)?.toDouble() ?? 75,
       invertY: json['invertY'] as bool? ?? false,

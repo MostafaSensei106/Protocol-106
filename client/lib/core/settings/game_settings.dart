@@ -11,7 +11,7 @@ enum EdgeSmoothing { off, fxaa, smaa, msaa }
 @freezed
 abstract class GameSettings with _$GameSettings {
   const factory GameSettings({
-    @Default(0.0025) double sensitivity,
+    @Default(0.0016) double sensitivity,
     @Default(0.45) double volume,
     @Default(75) double fieldOfView,
     @Default(false) bool invertY,

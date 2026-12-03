@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:protocol106_client/core/input/fps_mouse_look.dart';
+import 'package:protocol106_client/core/settings/game_settings.dart';
 import 'package:protocol106_client/features/training/game/player_controller.dart';
 import 'package:protocol106_client/features/training/game/arena_layout.dart';
 import 'package:protocol106_client/features/training/game/training_cubit.dart';
 import 'package:protocol106_client/features/training/game/viewmodel_arms.dart';
+import 'package:protocol106_client/features/training/game/weapon_state.dart';
 
 void main() {
   test('Right mouse aims and left mouse fires without releasing aim', () {
@@ -107,7 +112,7 @@ void main() {
     p.mouse.stepVisual(1 / 60, smooth: true);
     expect(p.mouse.visualYaw, greaterThan(0));
     expect(p.mouse.visualYaw, lessThan(p.yaw));
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 30; i++) {
       p.mouse.stepVisual(1 / 60, smooth: true);
     }
     expect(p.mouse.visualYaw, closeTo(p.yaw, 1e-4));
@@ -130,5 +135,35 @@ void main() {
     }
     expect(p.position.y, closeTo(0.2, 1e-4));
     expect(maxStepJump, lessThan(0.05));
+  });
+  test('A fast flick is not clipped to a frame-sized turn', () {
+    final look = FpsMouseLook();
+    look.apply(1000, 0, 0.0016);
+    expect(look.yaw, closeTo(1.6, 1e-9));
+    // Only absurd, corrupt events are clamped.
+    look.apply(1e6, 0, 0.0016);
+    expect(look.yaw, closeTo(1.6 + 2000 * 0.0016, 1e-9));
+  });
+  test('Smoothing reaches the same point at 60 and 120 fps', () {
+    final sixty = FpsMouseLook(), hundredTwenty = FpsMouseLook();
+    sixty.apply(100, 0, 0.0016);
+    hundredTwenty.apply(100, 0, 0.0016);
+    sixty.stepVisual(1 / 60, smooth: true);
+    for (var i = 0; i < 2; i++) {
+      hundredTwenty.stepVisual(1 / 120, smooth: true);
+    }
+    expect(hundredTwenty.visualYaw, closeTo(sixty.visualYaw, 1e-9));
+  });
+  test('ADS scales look down, hardest for the scoped rifle', () {
+    expect(WeaponType.sniper.adsSensitivity, lessThan(WeaponType.rifle.adsSensitivity));
+    expect(WeaponType.pistol.adsSensitivity, greaterThan(WeaponType.rifle.adsSensitivity));
+    final p = PlayerController();
+    p.look(100, 0, 0.0016, aimBlend: 1, adsMultiplier: WeaponType.sniper.adsSensitivity);
+    expect(p.yaw, closeTo(100 * 0.0016 * WeaponType.sniper.adsSensitivity, 1e-9));
+  });
+  test('Default look sensitivity is in a controllable range', () {
+    expect(const GameSettings().sensitivity, 0.0016);
+    final turn = 2 * math.pi / const GameSettings().sensitivity;
+    expect(turn, greaterThan(3000));
   });
 }

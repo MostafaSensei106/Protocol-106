@@ -17,7 +17,7 @@ class SettingsCubit extends Cubit<GameSettings> {
       );
       emit(
         decoded.copyWith(
-          sensitivity: decoded.sensitivity.clamp(0.0005, 0.006),
+          sensitivity: decoded.sensitivity.clamp(0.0003, 0.005),
           volume: decoded.volume.clamp(0, 1),
           fieldOfView: decoded.fieldOfView.clamp(60, 100),
           renderScale: decoded.renderScale.clamp(0.6, 1),

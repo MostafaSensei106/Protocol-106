@@ -316,8 +316,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                 'LOOK SENSITIVITY',
                                 (s.sensitivity * 1000).toStringAsFixed(1),
                                 s.sensitivity,
-                                0.0005,
-                                0.006,
+                                0.0003,
+                                0.005,
                                 (v) => cubit.update(s.copyWith(sensitivity: v)),
                               ),
                               _slider(
@@ -336,7 +336,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                               _toggle(
                                 'SMOOTH CAMERA',
-                                'Gently filter mouse micro-jitter without adding lag.',
+                                'Filter mouse micro-jitter at the cost of a little latency.',
                                 s.smoothLook,
                                 (v) => cubit.update(s.copyWith(smoothLook: v)),
                               ),
