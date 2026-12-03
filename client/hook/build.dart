@@ -9,6 +9,7 @@ void main(List<String> args) async {
     final textures = <String>[
       for (final material in [
         'concrete_floor_02',
+        'forest_floor',
         'painted_plaster_wall',
         'blue_metal_plate',
         'plywood',
@@ -18,6 +19,8 @@ void main(List<String> args) async {
       for (final sprite in ['muzzle_02', 'smoke_04', 'spark_01'])
         'assets/resources/particles/$sprite.png',
     ];
+    textures.add('assets/resources/materials/forest_floor/albedo_macro.jpg');
+    textures.add('assets/resources/textures/tree_impostor.png');
     buildTextures(
       buildInput: input,
       buildOutput: output,

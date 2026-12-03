@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GameSettings {
 
- double get sensitivity; double get volume; double get fieldOfView; bool get invertY; bool get smoothLook; GraphicsPreset get graphicsPreset; double get renderScale; EdgeSmoothing get smoothing; bool get shadows; bool get ambientOcclusion; bool get bloom; bool get adaptiveQuality; int get frameRateLimit; double get exposure; double get effectsVolume; double get footstepsVolume; double get weaponSway; double get crosshairScale; bool get hitMarkers;
+ double get sensitivity; double get volume; double get fieldOfView; bool get invertY; bool get smoothLook; GraphicsPreset get graphicsPreset; double get renderScale; EdgeSmoothing get smoothing; bool get shadows; bool get ambientOcclusion; bool get bloom; bool get adaptiveQuality; int get frameRateLimit; double get exposure; bool get fogEnabled; double get fogDensity; double get fogStart; double get fogHeightFalloff; double get fogSunScatter; FogTint get fogTint; double get environmentLight; double get sunLight; double get bloomIntensity; double get contrast; double get saturation; double get temperature; double get effectsVolume; double get footstepsVolume; double get weaponSway; double get crosshairScale; bool get hitMarkers;
 /// Create a copy of GameSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $GameSettingsCopyWith<GameSettings> get copyWith => _$GameSettingsCopyWithImpl<G
 @override
 bool operator ==(Object other) {
   final _this = this as GameSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GameSettings&&(identical(other.sensitivity, _this.sensitivity) || other.sensitivity == _this.sensitivity)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.fieldOfView, _this.fieldOfView) || other.fieldOfView == _this.fieldOfView)&&(identical(other.invertY, _this.invertY) || other.invertY == _this.invertY)&&(identical(other.smoothLook, _this.smoothLook) || other.smoothLook == _this.smoothLook)&&(identical(other.graphicsPreset, _this.graphicsPreset) || other.graphicsPreset == _this.graphicsPreset)&&(identical(other.renderScale, _this.renderScale) || other.renderScale == _this.renderScale)&&(identical(other.smoothing, _this.smoothing) || other.smoothing == _this.smoothing)&&(identical(other.shadows, _this.shadows) || other.shadows == _this.shadows)&&(identical(other.ambientOcclusion, _this.ambientOcclusion) || other.ambientOcclusion == _this.ambientOcclusion)&&(identical(other.bloom, _this.bloom) || other.bloom == _this.bloom)&&(identical(other.adaptiveQuality, _this.adaptiveQuality) || other.adaptiveQuality == _this.adaptiveQuality)&&(identical(other.frameRateLimit, _this.frameRateLimit) || other.frameRateLimit == _this.frameRateLimit)&&(identical(other.exposure, _this.exposure) || other.exposure == _this.exposure)&&(identical(other.effectsVolume, _this.effectsVolume) || other.effectsVolume == _this.effectsVolume)&&(identical(other.footstepsVolume, _this.footstepsVolume) || other.footstepsVolume == _this.footstepsVolume)&&(identical(other.weaponSway, _this.weaponSway) || other.weaponSway == _this.weaponSway)&&(identical(other.crosshairScale, _this.crosshairScale) || other.crosshairScale == _this.crosshairScale)&&(identical(other.hitMarkers, _this.hitMarkers) || other.hitMarkers == _this.hitMarkers));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GameSettings&&(identical(other.sensitivity, _this.sensitivity) || other.sensitivity == _this.sensitivity)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.fieldOfView, _this.fieldOfView) || other.fieldOfView == _this.fieldOfView)&&(identical(other.invertY, _this.invertY) || other.invertY == _this.invertY)&&(identical(other.smoothLook, _this.smoothLook) || other.smoothLook == _this.smoothLook)&&(identical(other.graphicsPreset, _this.graphicsPreset) || other.graphicsPreset == _this.graphicsPreset)&&(identical(other.renderScale, _this.renderScale) || other.renderScale == _this.renderScale)&&(identical(other.smoothing, _this.smoothing) || other.smoothing == _this.smoothing)&&(identical(other.shadows, _this.shadows) || other.shadows == _this.shadows)&&(identical(other.ambientOcclusion, _this.ambientOcclusion) || other.ambientOcclusion == _this.ambientOcclusion)&&(identical(other.bloom, _this.bloom) || other.bloom == _this.bloom)&&(identical(other.adaptiveQuality, _this.adaptiveQuality) || other.adaptiveQuality == _this.adaptiveQuality)&&(identical(other.frameRateLimit, _this.frameRateLimit) || other.frameRateLimit == _this.frameRateLimit)&&(identical(other.exposure, _this.exposure) || other.exposure == _this.exposure)&&(identical(other.fogEnabled, _this.fogEnabled) || other.fogEnabled == _this.fogEnabled)&&(identical(other.fogDensity, _this.fogDensity) || other.fogDensity == _this.fogDensity)&&(identical(other.fogStart, _this.fogStart) || other.fogStart == _this.fogStart)&&(identical(other.fogHeightFalloff, _this.fogHeightFalloff) || other.fogHeightFalloff == _this.fogHeightFalloff)&&(identical(other.fogSunScatter, _this.fogSunScatter) || other.fogSunScatter == _this.fogSunScatter)&&(identical(other.fogTint, _this.fogTint) || other.fogTint == _this.fogTint)&&(identical(other.environmentLight, _this.environmentLight) || other.environmentLight == _this.environmentLight)&&(identical(other.sunLight, _this.sunLight) || other.sunLight == _this.sunLight)&&(identical(other.bloomIntensity, _this.bloomIntensity) || other.bloomIntensity == _this.bloomIntensity)&&(identical(other.contrast, _this.contrast) || other.contrast == _this.contrast)&&(identical(other.saturation, _this.saturation) || other.saturation == _this.saturation)&&(identical(other.temperature, _this.temperature) || other.temperature == _this.temperature)&&(identical(other.effectsVolume, _this.effectsVolume) || other.effectsVolume == _this.effectsVolume)&&(identical(other.footstepsVolume, _this.footstepsVolume) || other.footstepsVolume == _this.footstepsVolume)&&(identical(other.weaponSway, _this.weaponSway) || other.weaponSway == _this.weaponSway)&&(identical(other.crosshairScale, _this.crosshairScale) || other.crosshairScale == _this.crosshairScale)&&(identical(other.hitMarkers, _this.hitMarkers) || other.hitMarkers == _this.hitMarkers));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as GameSettings;
-  return Object.hashAll([runtimeType,_this.sensitivity,_this.volume,_this.fieldOfView,_this.invertY,_this.smoothLook,_this.graphicsPreset,_this.renderScale,_this.smoothing,_this.shadows,_this.ambientOcclusion,_this.bloom,_this.adaptiveQuality,_this.frameRateLimit,_this.exposure,_this.effectsVolume,_this.footstepsVolume,_this.weaponSway,_this.crosshairScale,_this.hitMarkers]);
+  return Object.hashAll([runtimeType,_this.sensitivity,_this.volume,_this.fieldOfView,_this.invertY,_this.smoothLook,_this.graphicsPreset,_this.renderScale,_this.smoothing,_this.shadows,_this.ambientOcclusion,_this.bloom,_this.adaptiveQuality,_this.frameRateLimit,_this.exposure,_this.fogEnabled,_this.fogDensity,_this.fogStart,_this.fogHeightFalloff,_this.fogSunScatter,_this.fogTint,_this.environmentLight,_this.sunLight,_this.bloomIntensity,_this.contrast,_this.saturation,_this.temperature,_this.effectsVolume,_this.footstepsVolume,_this.weaponSway,_this.crosshairScale,_this.hitMarkers]);
 }
 
 @override
 String toString() {
   final _this = this as GameSettings;
-  return 'GameSettings(sensitivity: ${_this.sensitivity}, volume: ${_this.volume}, fieldOfView: ${_this.fieldOfView}, invertY: ${_this.invertY}, smoothLook: ${_this.smoothLook}, graphicsPreset: ${_this.graphicsPreset}, renderScale: ${_this.renderScale}, smoothing: ${_this.smoothing}, shadows: ${_this.shadows}, ambientOcclusion: ${_this.ambientOcclusion}, bloom: ${_this.bloom}, adaptiveQuality: ${_this.adaptiveQuality}, frameRateLimit: ${_this.frameRateLimit}, exposure: ${_this.exposure}, effectsVolume: ${_this.effectsVolume}, footstepsVolume: ${_this.footstepsVolume}, weaponSway: ${_this.weaponSway}, crosshairScale: ${_this.crosshairScale}, hitMarkers: ${_this.hitMarkers})';
+  return 'GameSettings(sensitivity: ${_this.sensitivity}, volume: ${_this.volume}, fieldOfView: ${_this.fieldOfView}, invertY: ${_this.invertY}, smoothLook: ${_this.smoothLook}, graphicsPreset: ${_this.graphicsPreset}, renderScale: ${_this.renderScale}, smoothing: ${_this.smoothing}, shadows: ${_this.shadows}, ambientOcclusion: ${_this.ambientOcclusion}, bloom: ${_this.bloom}, adaptiveQuality: ${_this.adaptiveQuality}, frameRateLimit: ${_this.frameRateLimit}, exposure: ${_this.exposure}, fogEnabled: ${_this.fogEnabled}, fogDensity: ${_this.fogDensity}, fogStart: ${_this.fogStart}, fogHeightFalloff: ${_this.fogHeightFalloff}, fogSunScatter: ${_this.fogSunScatter}, fogTint: ${_this.fogTint}, environmentLight: ${_this.environmentLight}, sunLight: ${_this.sunLight}, bloomIntensity: ${_this.bloomIntensity}, contrast: ${_this.contrast}, saturation: ${_this.saturation}, temperature: ${_this.temperature}, effectsVolume: ${_this.effectsVolume}, footstepsVolume: ${_this.footstepsVolume}, weaponSway: ${_this.weaponSway}, crosshairScale: ${_this.crosshairScale}, hitMarkers: ${_this.hitMarkers})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $GameSettingsCopyWith<$Res>  {
   factory $GameSettingsCopyWith(GameSettings value, $Res Function(GameSettings) _then) = _$GameSettingsCopyWithImpl;
 @useResult
 $Res call({
- double sensitivity, double volume, double fieldOfView, bool invertY, bool smoothLook, GraphicsPreset graphicsPreset, double renderScale, EdgeSmoothing smoothing, bool shadows, bool ambientOcclusion, bool bloom, bool adaptiveQuality, int frameRateLimit, double exposure, double effectsVolume, double footstepsVolume, double weaponSway, double crosshairScale, bool hitMarkers
+ double sensitivity, double volume, double fieldOfView, bool invertY, bool smoothLook, GraphicsPreset graphicsPreset, double renderScale, EdgeSmoothing smoothing, bool shadows, bool ambientOcclusion, bool bloom, bool adaptiveQuality, int frameRateLimit, double exposure, bool fogEnabled, double fogDensity, double fogStart, double fogHeightFalloff, double fogSunScatter, FogTint fogTint, double environmentLight, double sunLight, double bloomIntensity, double contrast, double saturation, double temperature, double effectsVolume, double footstepsVolume, double weaponSway, double crosshairScale, bool hitMarkers
 });
 
 
@@ -71,7 +71,7 @@ class _$GameSettingsCopyWithImpl<$Res>
 
 /// Create a copy of GameSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sensitivity = null,Object? volume = null,Object? fieldOfView = null,Object? invertY = null,Object? smoothLook = null,Object? graphicsPreset = null,Object? renderScale = null,Object? smoothing = null,Object? shadows = null,Object? ambientOcclusion = null,Object? bloom = null,Object? adaptiveQuality = null,Object? frameRateLimit = null,Object? exposure = null,Object? effectsVolume = null,Object? footstepsVolume = null,Object? weaponSway = null,Object? crosshairScale = null,Object? hitMarkers = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sensitivity = null,Object? volume = null,Object? fieldOfView = null,Object? invertY = null,Object? smoothLook = null,Object? graphicsPreset = null,Object? renderScale = null,Object? smoothing = null,Object? shadows = null,Object? ambientOcclusion = null,Object? bloom = null,Object? adaptiveQuality = null,Object? frameRateLimit = null,Object? exposure = null,Object? fogEnabled = null,Object? fogDensity = null,Object? fogStart = null,Object? fogHeightFalloff = null,Object? fogSunScatter = null,Object? fogTint = null,Object? environmentLight = null,Object? sunLight = null,Object? bloomIntensity = null,Object? contrast = null,Object? saturation = null,Object? temperature = null,Object? effectsVolume = null,Object? footstepsVolume = null,Object? weaponSway = null,Object? crosshairScale = null,Object? hitMarkers = null,}) {
   return _then(GameSettings(
 sensitivity: null == sensitivity ? _self.sensitivity : sensitivity // ignore: cast_nullable_to_non_nullable
 as double,volume: null == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
@@ -87,6 +87,18 @@ as bool,bloom: null == bloom ? _self.bloom : bloom // ignore: cast_nullable_to_n
 as bool,adaptiveQuality: null == adaptiveQuality ? _self.adaptiveQuality : adaptiveQuality // ignore: cast_nullable_to_non_nullable
 as bool,frameRateLimit: null == frameRateLimit ? _self.frameRateLimit : frameRateLimit // ignore: cast_nullable_to_non_nullable
 as int,exposure: null == exposure ? _self.exposure : exposure // ignore: cast_nullable_to_non_nullable
+as double,fogEnabled: null == fogEnabled ? _self.fogEnabled : fogEnabled // ignore: cast_nullable_to_non_nullable
+as bool,fogDensity: null == fogDensity ? _self.fogDensity : fogDensity // ignore: cast_nullable_to_non_nullable
+as double,fogStart: null == fogStart ? _self.fogStart : fogStart // ignore: cast_nullable_to_non_nullable
+as double,fogHeightFalloff: null == fogHeightFalloff ? _self.fogHeightFalloff : fogHeightFalloff // ignore: cast_nullable_to_non_nullable
+as double,fogSunScatter: null == fogSunScatter ? _self.fogSunScatter : fogSunScatter // ignore: cast_nullable_to_non_nullable
+as double,fogTint: null == fogTint ? _self.fogTint : fogTint // ignore: cast_nullable_to_non_nullable
+as FogTint,environmentLight: null == environmentLight ? _self.environmentLight : environmentLight // ignore: cast_nullable_to_non_nullable
+as double,sunLight: null == sunLight ? _self.sunLight : sunLight // ignore: cast_nullable_to_non_nullable
+as double,bloomIntensity: null == bloomIntensity ? _self.bloomIntensity : bloomIntensity // ignore: cast_nullable_to_non_nullable
+as double,contrast: null == contrast ? _self.contrast : contrast // ignore: cast_nullable_to_non_nullable
+as double,saturation: null == saturation ? _self.saturation : saturation // ignore: cast_nullable_to_non_nullable
+as double,temperature: null == temperature ? _self.temperature : temperature // ignore: cast_nullable_to_non_nullable
 as double,effectsVolume: null == effectsVolume ? _self.effectsVolume : effectsVolume // ignore: cast_nullable_to_non_nullable
 as double,footstepsVolume: null == footstepsVolume ? _self.footstepsVolume : footstepsVolume // ignore: cast_nullable_to_non_nullable
 as double,weaponSway: null == weaponSway ? _self.weaponSway : weaponSway // ignore: cast_nullable_to_non_nullable
@@ -177,10 +189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  bool fogEnabled,  double fogDensity,  double fogStart,  double fogHeightFalloff,  double fogSunScatter,  FogTint fogTint,  double environmentLight,  double sunLight,  double bloomIntensity,  double contrast,  double saturation,  double temperature,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GameSettings() when $default != null:
-return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
+return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.fogEnabled,_that.fogDensity,_that.fogStart,_that.fogHeightFalloff,_that.fogSunScatter,_that.fogTint,_that.environmentLight,_that.sunLight,_that.bloomIntensity,_that.contrast,_that.saturation,_that.temperature,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
   return orElse();
 
 }
@@ -198,10 +210,10 @@ return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  bool fogEnabled,  double fogDensity,  double fogStart,  double fogHeightFalloff,  double fogSunScatter,  FogTint fogTint,  double environmentLight,  double sunLight,  double bloomIntensity,  double contrast,  double saturation,  double temperature,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)  $default,) {final _that = this;
 switch (_that) {
 case _GameSettings():
-return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
+return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.fogEnabled,_that.fogDensity,_that.fogStart,_that.fogHeightFalloff,_that.fogSunScatter,_that.fogTint,_that.environmentLight,_that.sunLight,_that.bloomIntensity,_that.contrast,_that.saturation,_that.temperature,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -218,10 +230,10 @@ return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double sensitivity,  double volume,  double fieldOfView,  bool invertY,  bool smoothLook,  GraphicsPreset graphicsPreset,  double renderScale,  EdgeSmoothing smoothing,  bool shadows,  bool ambientOcclusion,  bool bloom,  bool adaptiveQuality,  int frameRateLimit,  double exposure,  bool fogEnabled,  double fogDensity,  double fogStart,  double fogHeightFalloff,  double fogSunScatter,  FogTint fogTint,  double environmentLight,  double sunLight,  double bloomIntensity,  double contrast,  double saturation,  double temperature,  double effectsVolume,  double footstepsVolume,  double weaponSway,  double crosshairScale,  bool hitMarkers)?  $default,) {final _that = this;
 switch (_that) {
 case _GameSettings() when $default != null:
-return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
+return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_that.smoothLook,_that.graphicsPreset,_that.renderScale,_that.smoothing,_that.shadows,_that.ambientOcclusion,_that.bloom,_that.adaptiveQuality,_that.frameRateLimit,_that.exposure,_that.fogEnabled,_that.fogDensity,_that.fogStart,_that.fogHeightFalloff,_that.fogSunScatter,_that.fogTint,_that.environmentLight,_that.sunLight,_that.bloomIntensity,_that.contrast,_that.saturation,_that.temperature,_that.effectsVolume,_that.footstepsVolume,_that.weaponSway,_that.crosshairScale,_that.hitMarkers);case _:
   return null;
 
 }
@@ -233,7 +245,7 @@ return $default(_that.sensitivity,_that.volume,_that.fieldOfView,_that.invertY,_
 @JsonSerializable()
 
 class _GameSettings implements GameSettings {
-  const _GameSettings({this.sensitivity = 0.0025, this.volume = 0.45, this.fieldOfView = 75, this.invertY = false, this.smoothLook = true, this.graphicsPreset = GraphicsPreset.balanced, this.renderScale = 0.9, this.smoothing = EdgeSmoothing.fxaa, this.shadows = true, this.ambientOcclusion = true, this.bloom = true, this.adaptiveQuality = true, this.frameRateLimit = 60, this.exposure = 1.0, this.effectsVolume = 0.7, this.footstepsVolume = 0.45, this.weaponSway = 0.65, this.crosshairScale = 1.0, this.hitMarkers = true});
+  const _GameSettings({this.sensitivity = 0.0025, this.volume = 0.45, this.fieldOfView = 75, this.invertY = false, this.smoothLook = false, this.graphicsPreset = GraphicsPreset.balanced, this.renderScale = 0.9, this.smoothing = EdgeSmoothing.fxaa, this.shadows = true, this.ambientOcclusion = true, this.bloom = true, this.adaptiveQuality = true, this.frameRateLimit = 60, this.exposure = 1.0, this.fogEnabled = true, this.fogDensity = 0.012, this.fogStart = 12.0, this.fogHeightFalloff = 0.12, this.fogSunScatter = 0.3, this.fogTint = FogTint.sky, this.environmentLight = 0.7, this.sunLight = 2.0, this.bloomIntensity = 0.08, this.contrast = 1.04, this.saturation = 0.93, this.temperature = -0.03, this.effectsVolume = 0.7, this.footstepsVolume = 0.45, this.weaponSway = 0.65, this.crosshairScale = 1.0, this.hitMarkers = true});
   factory _GameSettings.fromJson(Map<String, dynamic> json) => _$GameSettingsFromJson(json);
 
 @override@JsonKey() final  double sensitivity;
@@ -250,6 +262,18 @@ class _GameSettings implements GameSettings {
 @override@JsonKey() final  bool adaptiveQuality;
 @override@JsonKey() final  int frameRateLimit;
 @override@JsonKey() final  double exposure;
+@override@JsonKey() final  bool fogEnabled;
+@override@JsonKey() final  double fogDensity;
+@override@JsonKey() final  double fogStart;
+@override@JsonKey() final  double fogHeightFalloff;
+@override@JsonKey() final  double fogSunScatter;
+@override@JsonKey() final  FogTint fogTint;
+@override@JsonKey() final  double environmentLight;
+@override@JsonKey() final  double sunLight;
+@override@JsonKey() final  double bloomIntensity;
+@override@JsonKey() final  double contrast;
+@override@JsonKey() final  double saturation;
+@override@JsonKey() final  double temperature;
 @override@JsonKey() final  double effectsVolume;
 @override@JsonKey() final  double footstepsVolume;
 @override@JsonKey() final  double weaponSway;
@@ -269,18 +293,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GameSettings&&(identical(other.sensitivity, sensitivity) || other.sensitivity == sensitivity)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.fieldOfView, fieldOfView) || other.fieldOfView == fieldOfView)&&(identical(other.invertY, invertY) || other.invertY == invertY)&&(identical(other.smoothLook, smoothLook) || other.smoothLook == smoothLook)&&(identical(other.graphicsPreset, graphicsPreset) || other.graphicsPreset == graphicsPreset)&&(identical(other.renderScale, renderScale) || other.renderScale == renderScale)&&(identical(other.smoothing, smoothing) || other.smoothing == smoothing)&&(identical(other.shadows, shadows) || other.shadows == shadows)&&(identical(other.ambientOcclusion, ambientOcclusion) || other.ambientOcclusion == ambientOcclusion)&&(identical(other.bloom, bloom) || other.bloom == bloom)&&(identical(other.adaptiveQuality, adaptiveQuality) || other.adaptiveQuality == adaptiveQuality)&&(identical(other.frameRateLimit, frameRateLimit) || other.frameRateLimit == frameRateLimit)&&(identical(other.exposure, exposure) || other.exposure == exposure)&&(identical(other.effectsVolume, effectsVolume) || other.effectsVolume == effectsVolume)&&(identical(other.footstepsVolume, footstepsVolume) || other.footstepsVolume == footstepsVolume)&&(identical(other.weaponSway, weaponSway) || other.weaponSway == weaponSway)&&(identical(other.crosshairScale, crosshairScale) || other.crosshairScale == crosshairScale)&&(identical(other.hitMarkers, hitMarkers) || other.hitMarkers == hitMarkers));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GameSettings&&(identical(other.sensitivity, sensitivity) || other.sensitivity == sensitivity)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.fieldOfView, fieldOfView) || other.fieldOfView == fieldOfView)&&(identical(other.invertY, invertY) || other.invertY == invertY)&&(identical(other.smoothLook, smoothLook) || other.smoothLook == smoothLook)&&(identical(other.graphicsPreset, graphicsPreset) || other.graphicsPreset == graphicsPreset)&&(identical(other.renderScale, renderScale) || other.renderScale == renderScale)&&(identical(other.smoothing, smoothing) || other.smoothing == smoothing)&&(identical(other.shadows, shadows) || other.shadows == shadows)&&(identical(other.ambientOcclusion, ambientOcclusion) || other.ambientOcclusion == ambientOcclusion)&&(identical(other.bloom, bloom) || other.bloom == bloom)&&(identical(other.adaptiveQuality, adaptiveQuality) || other.adaptiveQuality == adaptiveQuality)&&(identical(other.frameRateLimit, frameRateLimit) || other.frameRateLimit == frameRateLimit)&&(identical(other.exposure, exposure) || other.exposure == exposure)&&(identical(other.fogEnabled, fogEnabled) || other.fogEnabled == fogEnabled)&&(identical(other.fogDensity, fogDensity) || other.fogDensity == fogDensity)&&(identical(other.fogStart, fogStart) || other.fogStart == fogStart)&&(identical(other.fogHeightFalloff, fogHeightFalloff) || other.fogHeightFalloff == fogHeightFalloff)&&(identical(other.fogSunScatter, fogSunScatter) || other.fogSunScatter == fogSunScatter)&&(identical(other.fogTint, fogTint) || other.fogTint == fogTint)&&(identical(other.environmentLight, environmentLight) || other.environmentLight == environmentLight)&&(identical(other.sunLight, sunLight) || other.sunLight == sunLight)&&(identical(other.bloomIntensity, bloomIntensity) || other.bloomIntensity == bloomIntensity)&&(identical(other.contrast, contrast) || other.contrast == contrast)&&(identical(other.saturation, saturation) || other.saturation == saturation)&&(identical(other.temperature, temperature) || other.temperature == temperature)&&(identical(other.effectsVolume, effectsVolume) || other.effectsVolume == effectsVolume)&&(identical(other.footstepsVolume, footstepsVolume) || other.footstepsVolume == footstepsVolume)&&(identical(other.weaponSway, weaponSway) || other.weaponSway == weaponSway)&&(identical(other.crosshairScale, crosshairScale) || other.crosshairScale == crosshairScale)&&(identical(other.hitMarkers, hitMarkers) || other.hitMarkers == hitMarkers));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,sensitivity,volume,fieldOfView,invertY,smoothLook,graphicsPreset,renderScale,smoothing,shadows,ambientOcclusion,bloom,adaptiveQuality,frameRateLimit,exposure,effectsVolume,footstepsVolume,weaponSway,crosshairScale,hitMarkers]);
+    return Object.hashAll([runtimeType,sensitivity,volume,fieldOfView,invertY,smoothLook,graphicsPreset,renderScale,smoothing,shadows,ambientOcclusion,bloom,adaptiveQuality,frameRateLimit,exposure,fogEnabled,fogDensity,fogStart,fogHeightFalloff,fogSunScatter,fogTint,environmentLight,sunLight,bloomIntensity,contrast,saturation,temperature,effectsVolume,footstepsVolume,weaponSway,crosshairScale,hitMarkers]);
 }
 
 @override
 String toString() {
-    return 'GameSettings(sensitivity: $sensitivity, volume: $volume, fieldOfView: $fieldOfView, invertY: $invertY, smoothLook: $smoothLook, graphicsPreset: $graphicsPreset, renderScale: $renderScale, smoothing: $smoothing, shadows: $shadows, ambientOcclusion: $ambientOcclusion, bloom: $bloom, adaptiveQuality: $adaptiveQuality, frameRateLimit: $frameRateLimit, exposure: $exposure, effectsVolume: $effectsVolume, footstepsVolume: $footstepsVolume, weaponSway: $weaponSway, crosshairScale: $crosshairScale, hitMarkers: $hitMarkers)';
+    return 'GameSettings(sensitivity: $sensitivity, volume: $volume, fieldOfView: $fieldOfView, invertY: $invertY, smoothLook: $smoothLook, graphicsPreset: $graphicsPreset, renderScale: $renderScale, smoothing: $smoothing, shadows: $shadows, ambientOcclusion: $ambientOcclusion, bloom: $bloom, adaptiveQuality: $adaptiveQuality, frameRateLimit: $frameRateLimit, exposure: $exposure, fogEnabled: $fogEnabled, fogDensity: $fogDensity, fogStart: $fogStart, fogHeightFalloff: $fogHeightFalloff, fogSunScatter: $fogSunScatter, fogTint: $fogTint, environmentLight: $environmentLight, sunLight: $sunLight, bloomIntensity: $bloomIntensity, contrast: $contrast, saturation: $saturation, temperature: $temperature, effectsVolume: $effectsVolume, footstepsVolume: $footstepsVolume, weaponSway: $weaponSway, crosshairScale: $crosshairScale, hitMarkers: $hitMarkers)';
 }
 
 
@@ -291,7 +315,7 @@ abstract mixin class _$GameSettingsCopyWith<$Res> implements $GameSettingsCopyWi
   factory _$GameSettingsCopyWith(_GameSettings value, $Res Function(_GameSettings) _then) = __$GameSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- double sensitivity, double volume, double fieldOfView, bool invertY, bool smoothLook, GraphicsPreset graphicsPreset, double renderScale, EdgeSmoothing smoothing, bool shadows, bool ambientOcclusion, bool bloom, bool adaptiveQuality, int frameRateLimit, double exposure, double effectsVolume, double footstepsVolume, double weaponSway, double crosshairScale, bool hitMarkers
+ double sensitivity, double volume, double fieldOfView, bool invertY, bool smoothLook, GraphicsPreset graphicsPreset, double renderScale, EdgeSmoothing smoothing, bool shadows, bool ambientOcclusion, bool bloom, bool adaptiveQuality, int frameRateLimit, double exposure, bool fogEnabled, double fogDensity, double fogStart, double fogHeightFalloff, double fogSunScatter, FogTint fogTint, double environmentLight, double sunLight, double bloomIntensity, double contrast, double saturation, double temperature, double effectsVolume, double footstepsVolume, double weaponSway, double crosshairScale, bool hitMarkers
 });
 
 
@@ -308,7 +332,7 @@ class __$GameSettingsCopyWithImpl<$Res>
 
 /// Create a copy of GameSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sensitivity = null,Object? volume = null,Object? fieldOfView = null,Object? invertY = null,Object? smoothLook = null,Object? graphicsPreset = null,Object? renderScale = null,Object? smoothing = null,Object? shadows = null,Object? ambientOcclusion = null,Object? bloom = null,Object? adaptiveQuality = null,Object? frameRateLimit = null,Object? exposure = null,Object? effectsVolume = null,Object? footstepsVolume = null,Object? weaponSway = null,Object? crosshairScale = null,Object? hitMarkers = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sensitivity = null,Object? volume = null,Object? fieldOfView = null,Object? invertY = null,Object? smoothLook = null,Object? graphicsPreset = null,Object? renderScale = null,Object? smoothing = null,Object? shadows = null,Object? ambientOcclusion = null,Object? bloom = null,Object? adaptiveQuality = null,Object? frameRateLimit = null,Object? exposure = null,Object? fogEnabled = null,Object? fogDensity = null,Object? fogStart = null,Object? fogHeightFalloff = null,Object? fogSunScatter = null,Object? fogTint = null,Object? environmentLight = null,Object? sunLight = null,Object? bloomIntensity = null,Object? contrast = null,Object? saturation = null,Object? temperature = null,Object? effectsVolume = null,Object? footstepsVolume = null,Object? weaponSway = null,Object? crosshairScale = null,Object? hitMarkers = null,}) {
   return _then(_GameSettings(
 sensitivity: null == sensitivity ? _self.sensitivity : sensitivity // ignore: cast_nullable_to_non_nullable
 as double,volume: null == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
@@ -324,6 +348,18 @@ as bool,bloom: null == bloom ? _self.bloom : bloom // ignore: cast_nullable_to_n
 as bool,adaptiveQuality: null == adaptiveQuality ? _self.adaptiveQuality : adaptiveQuality // ignore: cast_nullable_to_non_nullable
 as bool,frameRateLimit: null == frameRateLimit ? _self.frameRateLimit : frameRateLimit // ignore: cast_nullable_to_non_nullable
 as int,exposure: null == exposure ? _self.exposure : exposure // ignore: cast_nullable_to_non_nullable
+as double,fogEnabled: null == fogEnabled ? _self.fogEnabled : fogEnabled // ignore: cast_nullable_to_non_nullable
+as bool,fogDensity: null == fogDensity ? _self.fogDensity : fogDensity // ignore: cast_nullable_to_non_nullable
+as double,fogStart: null == fogStart ? _self.fogStart : fogStart // ignore: cast_nullable_to_non_nullable
+as double,fogHeightFalloff: null == fogHeightFalloff ? _self.fogHeightFalloff : fogHeightFalloff // ignore: cast_nullable_to_non_nullable
+as double,fogSunScatter: null == fogSunScatter ? _self.fogSunScatter : fogSunScatter // ignore: cast_nullable_to_non_nullable
+as double,fogTint: null == fogTint ? _self.fogTint : fogTint // ignore: cast_nullable_to_non_nullable
+as FogTint,environmentLight: null == environmentLight ? _self.environmentLight : environmentLight // ignore: cast_nullable_to_non_nullable
+as double,sunLight: null == sunLight ? _self.sunLight : sunLight // ignore: cast_nullable_to_non_nullable
+as double,bloomIntensity: null == bloomIntensity ? _self.bloomIntensity : bloomIntensity // ignore: cast_nullable_to_non_nullable
+as double,contrast: null == contrast ? _self.contrast : contrast // ignore: cast_nullable_to_non_nullable
+as double,saturation: null == saturation ? _self.saturation : saturation // ignore: cast_nullable_to_non_nullable
+as double,temperature: null == temperature ? _self.temperature : temperature // ignore: cast_nullable_to_non_nullable
 as double,effectsVolume: null == effectsVolume ? _self.effectsVolume : effectsVolume // ignore: cast_nullable_to_non_nullable
 as double,footstepsVolume: null == footstepsVolume ? _self.footstepsVolume : footstepsVolume // ignore: cast_nullable_to_non_nullable
 as double,weaponSway: null == weaponSway ? _self.weaponSway : weaponSway // ignore: cast_nullable_to_non_nullable

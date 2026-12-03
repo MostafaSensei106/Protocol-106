@@ -39,10 +39,12 @@ flutter:
   - assets/resources/
   - assets/resources/models/
   - assets/resources/audio/
+  - assets/resources/audio/source/
   - assets/resources/textures/
   - assets/resources/licenses/
   - assets/resources/particles/
   - assets/resources/materials/
+  - assets/resources/materials/forest_floor/
   - assets/resources/materials/concrete_floor_02/
   - assets/resources/materials/painted_plaster_wall/
   - assets/resources/materials/blue_metal_plate/

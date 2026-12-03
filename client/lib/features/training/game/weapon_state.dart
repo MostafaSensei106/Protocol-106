@@ -4,12 +4,12 @@ enum WeaponType { rifle, pistol, carbine, smg, shotgun, sniper, unarmed }
 
 extension WeaponSpecification on WeaponType {
   String get label => switch (this) {
-    WeaponType.rifle => 'AK-47',
+    WeaponType.rifle => 'M4A1',
     WeaponType.pistol => 'M1911',
-    WeaponType.carbine => 'M4 CARBINE',
-    WeaponType.smg => 'P90',
-    WeaponType.shotgun => 'SHOTGUN',
-    WeaponType.sniper => 'SCOUT',
+    WeaponType.carbine => 'SCAR-L',
+    WeaponType.smg => 'MP5A5',
+    WeaponType.shotgun => 'M870',
+    WeaponType.sniper => 'M24',
     WeaponType.unarmed => 'UNARMED',
   };
   int get magazine => switch (this) {
@@ -46,12 +46,12 @@ extension WeaponSpecification on WeaponType {
     WeaponType.unarmed => 0,
   };
   String get model => switch (this) {
-    WeaponType.rifle => 'ak47',
-    WeaponType.pistol => 'm1911',
-    WeaponType.carbine => 'm4',
-    WeaponType.smg => 'p90',
-    WeaponType.shotgun => 'shotgun',
-    WeaponType.sniper => 'sniperrifle',
+    WeaponType.rifle => 'fp_m4a1',
+    WeaponType.pistol => 'fp_m1911',
+    WeaponType.carbine => 'fp_scarl',
+    WeaponType.smg => 'fp_mp5a5',
+    WeaponType.shotgun => 'fp_shotgun',
+    WeaponType.sniper => 'fp_m24',
     WeaponType.unarmed => '',
   };
   bool get automatic =>

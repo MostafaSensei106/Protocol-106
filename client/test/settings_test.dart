@@ -19,7 +19,14 @@ void main() {
       expect(cubit.state.shadows, isFalse);
       expect(cubit.state.renderScale, 0.75);
       await cubit.update(
-        cubit.state.copyWith(sensitivity: 0.003, footstepsVolume: 0.2),
+        cubit.state.copyWith(
+          sensitivity: 0.003,
+          footstepsVolume: 0.2,
+          fogDensity: .025,
+          fogTint: FogTint.cool,
+          sunLight: 1.4,
+          environmentLight: .9,
+        ),
       );
       final restored = SettingsCubit(storage: prefs);
       addTearDown(restored.close);
@@ -49,7 +56,7 @@ void main() {
     expect(find.text('MASTER VOLUME'), findsOneWidget);
     await tester.tap(find.text('← BACK'));
     await tester.pumpAndSettle();
-    expect(find.text('FIELD\nLAB.'), findsOneWidget);
+    expect(find.text('FIELD\nOPS.'), findsOneWidget);
   });
   testWidgets('Launcher and settings fit a phone width', (tester) async {
     tester.view.physicalSize = const Size(390, 844);

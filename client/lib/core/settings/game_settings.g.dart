@@ -12,7 +12,7 @@ _GameSettings _$GameSettingsFromJson(Map<String, dynamic> json) =>
       volume: (json['volume'] as num?)?.toDouble() ?? 0.45,
       fieldOfView: (json['fieldOfView'] as num?)?.toDouble() ?? 75,
       invertY: json['invertY'] as bool? ?? false,
-      smoothLook: json['smoothLook'] as bool? ?? true,
+      smoothLook: json['smoothLook'] as bool? ?? false,
       graphicsPreset:
           $enumDecodeNullable(
             _$GraphicsPresetEnumMap,
@@ -29,6 +29,19 @@ _GameSettings _$GameSettingsFromJson(Map<String, dynamic> json) =>
       adaptiveQuality: json['adaptiveQuality'] as bool? ?? true,
       frameRateLimit: (json['frameRateLimit'] as num?)?.toInt() ?? 60,
       exposure: (json['exposure'] as num?)?.toDouble() ?? 1.0,
+      fogEnabled: json['fogEnabled'] as bool? ?? true,
+      fogDensity: (json['fogDensity'] as num?)?.toDouble() ?? 0.012,
+      fogStart: (json['fogStart'] as num?)?.toDouble() ?? 12.0,
+      fogHeightFalloff: (json['fogHeightFalloff'] as num?)?.toDouble() ?? 0.12,
+      fogSunScatter: (json['fogSunScatter'] as num?)?.toDouble() ?? 0.3,
+      fogTint:
+          $enumDecodeNullable(_$FogTintEnumMap, json['fogTint']) ?? FogTint.sky,
+      environmentLight: (json['environmentLight'] as num?)?.toDouble() ?? 0.7,
+      sunLight: (json['sunLight'] as num?)?.toDouble() ?? 2.0,
+      bloomIntensity: (json['bloomIntensity'] as num?)?.toDouble() ?? 0.08,
+      contrast: (json['contrast'] as num?)?.toDouble() ?? 1.04,
+      saturation: (json['saturation'] as num?)?.toDouble() ?? 0.93,
+      temperature: (json['temperature'] as num?)?.toDouble() ?? -0.03,
       effectsVolume: (json['effectsVolume'] as num?)?.toDouble() ?? 0.7,
       footstepsVolume: (json['footstepsVolume'] as num?)?.toDouble() ?? 0.45,
       weaponSway: (json['weaponSway'] as num?)?.toDouble() ?? 0.65,
@@ -52,6 +65,18 @@ Map<String, dynamic> _$GameSettingsToJson(_GameSettings instance) =>
       'adaptiveQuality': instance.adaptiveQuality,
       'frameRateLimit': instance.frameRateLimit,
       'exposure': instance.exposure,
+      'fogEnabled': instance.fogEnabled,
+      'fogDensity': instance.fogDensity,
+      'fogStart': instance.fogStart,
+      'fogHeightFalloff': instance.fogHeightFalloff,
+      'fogSunScatter': instance.fogSunScatter,
+      'fogTint': _$FogTintEnumMap[instance.fogTint]!,
+      'environmentLight': instance.environmentLight,
+      'sunLight': instance.sunLight,
+      'bloomIntensity': instance.bloomIntensity,
+      'contrast': instance.contrast,
+      'saturation': instance.saturation,
+      'temperature': instance.temperature,
       'effectsVolume': instance.effectsVolume,
       'footstepsVolume': instance.footstepsVolume,
       'weaponSway': instance.weaponSway,
@@ -70,4 +95,10 @@ const _$EdgeSmoothingEnumMap = {
   EdgeSmoothing.fxaa: 'fxaa',
   EdgeSmoothing.smaa: 'smaa',
   EdgeSmoothing.msaa: 'msaa',
+};
+
+const _$FogTintEnumMap = {
+  FogTint.sky: 'sky',
+  FogTint.cool: 'cool',
+  FogTint.warm: 'warm',
 };

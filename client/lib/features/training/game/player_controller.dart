@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 import 'arena_layout.dart';
+import '../../../core/physics/kinematic_body.dart';
+import '../../../core/input/fps_mouse_look.dart';
 
 class GameInput {
   double forward = 0, strafe = 0;
   bool sprint = false,
+      crouch = false,
       aiming = false,
       firing = false,
       jumpRequested = false,
@@ -20,6 +23,7 @@ class GameInput {
     forward = 0;
     strafe = 0;
     sprint = false;
+    crouch = false;
     aiming = false;
     firing = false;
     jumpRequested = false;
@@ -29,14 +33,29 @@ class GameInput {
 
 class PlayerController {
   static const radius = 0.32, height = 1.75, eyeHeight = 1.58;
-  final position = Vector3(0, 0, -8);
-  final velocity = Vector3.zero();
-  double yaw = 0, pitch = 0;
-  bool grounded = true;
+  final body = KinematicBody(
+    radius: radius,
+    standingHeight: height,
+    spawn: Vector3(0, 0, -8),
+  );
+  Vector3 get position => body.position;
+  Vector3 get velocity => body.velocity;
+  bool get grounded => body.grounded;
+  set grounded(bool value) => body.grounded = value;
+
+  final mouse = FpsMouseLook();
+  double get yaw => mouse.yaw;
+  set yaw(double value) => mouse.yaw = value;
+  double get pitch => mouse.pitch;
+  set pitch(double value) => mouse.pitch = value;
+
+  bool _isAiming = false;
+  bool crouching = false, sprinting = false;
   double _coyoteTime = 0, _jumpBuffer = 0;
   double slideRemaining = 0, _slideCooldown = 0, _eyeHeight = eyeHeight;
+
   bool get sliding => slideRemaining > 0;
-  double get bodyHeight => sliding ? 1.0 : height;
+  double get bodyHeight => sliding || crouching ? 1.0 : height;
 
   Vector3 get forward => Vector3(
     math.sin(yaw) * math.cos(pitch),
@@ -48,19 +67,43 @@ class PlayerController {
   double get horizontalSpeed =>
       math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 
-  void look(double dx, double dy, double sensitivity, {bool invertY = false}) {
-    yaw = (yaw + dx * sensitivity) % (math.pi * 2);
-    pitch = (pitch + dy * sensitivity * (invertY ? 1 : -1)).clamp(-1.45, 1.45);
-  }
+  void look(
+    double dx,
+    double dy,
+    double sensitivity, {
+    bool invertY = false,
+    double adsMultiplier = .75,
+    bool? aiming,
+  }) => mouse.apply(
+    dx,
+    dy,
+    sensitivity,
+    invertY: invertY,
+    aimScale: (aiming ?? _isAiming) ? adsMultiplier : 1,
+  );
 
   void step(GameInput input, ArenaLayout arena, double dt) {
+    _isAiming = input.aiming;
+    if (dt <= 0 || !dt.isFinite) return;
+    dt = math.min(dt, 0.1);
+    crouching = input.crouch || ((crouching || sliding) && !_canStand(arena));
+    sprinting =
+        input.sprint &&
+        input.forward > 0.1 &&
+        !input.aiming &&
+        !input.firing &&
+        !crouching;
+
     final groundForward = Vector3(math.sin(yaw), 0, math.cos(yaw));
     final wish = groundForward * input.forward + right * input.strafe;
     if (wish.length2 > 1) wish.normalize();
+
     slideRemaining = math.max(0, slideRemaining - dt);
+    if (input.aiming || input.forward < -0.1) slideRemaining = 0;
     _slideCooldown = math.max(0, _slideCooldown - dt);
     if (input.slideRequested &&
         grounded &&
+        sprinting &&
         horizontalSpeed > 3.5 &&
         _slideCooldown == 0) {
       slideRemaining = 0.8;
@@ -70,79 +113,57 @@ class PlayerController {
       velocity.z = direction.z * 9;
     }
     input.slideRequested = false;
+
     _eyeHeight +=
-        ((sliding ? 0.82 : eyeHeight) - _eyeHeight) * (1 - math.exp(-16 * dt));
+        ((sliding || crouching ? 0.82 : eyeHeight) - _eyeHeight) *
+        (1 - math.exp(-16 * dt));
+
     if (sliding) {
       final drag = math.exp(-1.15 * dt);
       velocity.x *= drag;
       velocity.z *= drag;
     } else {
-      final speed = input.aiming
+      final speed = crouching
+          ? 1.9
+          : input.aiming
           ? 2.6
-          : input.sprint
+          : sprinting
           ? 7.0
           : 4.6;
-      final blend = 1 - math.exp(-(grounded ? 18 : 6) * dt);
-      velocity.x += (wish.x * speed - velocity.x) * blend;
-      velocity.z += (wish.z * speed - velocity.z) * blend;
+      body.accelerate(wish, speed, dt);
     }
+
     _coyoteTime = grounded ? 0.1 : math.max(0, _coyoteTime - dt);
     _jumpBuffer = input.jumpRequested ? 0.12 : math.max(0, _jumpBuffer - dt);
     input.jumpRequested = false;
-    if (_jumpBuffer > 0 && _coyoteTime > 0) {
+    if (_jumpBuffer > 0 && _coyoteTime > 0 && _canStand(arena)) {
       velocity.y = 7.2;
       slideRemaining = 0;
+      crouching = false;
       grounded = false;
       _jumpBuffer = 0;
       _coyoteTime = 0;
     }
+
     velocity.y -= 20 * dt;
-    _moveAxis(0, velocity.x * dt, arena);
-    _moveAxis(2, velocity.z * dt, arena);
-    grounded = false;
-    _moveAxis(1, velocity.y * dt, arena);
-    if (position.y <= 0) {
-      position.y = 0;
-      velocity.y = 0;
-      grounded = true;
-    }
-    if (position.y > ArenaLayout.ceiling - bodyHeight) {
-      position.y = ArenaLayout.ceiling - bodyHeight;
-      velocity.y = math.min(0, velocity.y);
-    }
+    body.move(arena.boxes, bodyHeight, dt);
+    // A forest perimeter prevents leaving the authored ground without walls.
+    position.x = position.x.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
+    position.z = position.z.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
   }
 
-  void _moveAxis(int axis, double distance, ArenaLayout arena) {
-    if (distance == 0) return;
-    position[axis] += distance;
-    for (final box in arena.boxes) {
-      final low = box.min, high = box.max;
-      if (position.x + radius <= low.x + 1e-4 ||
-          position.x - radius >= high.x - 1e-4 ||
-          position.z + radius <= low.z + 1e-4 ||
-          position.z - radius >= high.z - 1e-4 ||
-          position.y + bodyHeight <= low.y + 1e-6 ||
-          position.y >= high.y - 1e-6) {
-        continue;
-      }
-      if (axis == 1) {
-        position.y = distance > 0 ? low.y - bodyHeight : high.y;
-        if (distance < 0) grounded = true;
-      } else {
-        position[axis] = distance > 0
-            ? low[axis] - radius
-            : high[axis] + radius;
-      }
-      velocity[axis] = 0;
-    }
-  }
+  bool _canStand(ArenaLayout arena) => body.canOccupy(arena.boxes, height);
 
   void reset() {
     position.setValues(0, 0, -8);
     velocity.setZero();
     yaw = 0;
     pitch = 0;
+    mouse.reset();
     grounded = true;
+    _isAiming = false;
+    crouching = false;
+    sprinting = false;
     _coyoteTime = 0;
     _jumpBuffer = 0;
     slideRemaining = 0;

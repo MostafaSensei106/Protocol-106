@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:vector_math/vector_math.dart';
 
-class ArenaBox {
-  ArenaBox(this.center, this.size, {this.kind = ArenaBoxKind.cover});
-  final Vector3 center, size;
+import '../../../core/physics/kinematic_body.dart';
+import 'forest_layout.dart';
+
+class ArenaBox extends CollisionBox {
+  ArenaBox(super.center, super.size, {this.kind = ArenaBoxKind.cover});
   final ArenaBoxKind kind;
-  Vector3 get min => center - size * 0.5;
-  Vector3 get max => center + size * 0.5;
 
   double? rayDistance(Vector3 origin, Vector3 direction, {double limit = 100}) {
     var near = 0.0, far = limit;
@@ -32,10 +32,19 @@ class ArenaBox {
   }
 }
 
-enum ArenaBoxKind { wall, cover, platform, rack }
+enum ArenaBoxKind { wall, cover, platform, rack, trunk }
 
 class ArenaLayout {
   ArenaLayout() {
+    for (final tree in forest.trees) {
+      boxes.add(
+        ArenaBox(
+          tree.position + Vector3(0, tree.height / 2, 0),
+          Vector3(.45, tree.height, .45),
+          kind: ArenaBoxKind.trunk,
+        ),
+      );
+    }
     for (final x in [-9.0, 9.0]) {
       for (final z in [-6.0, -2.0, 2.0]) {
         boxes.add(
@@ -48,29 +57,9 @@ class ArenaLayout {
       }
     }
   }
-  static const halfSize = 12.0;
-  static const ceiling = 7.0;
+  final forest = ForestLayout();
+  static const halfSize = 55.0;
   final boxes = <ArenaBox>[
-    ArenaBox(
-      Vector3(-12.2, 3.5, 0),
-      Vector3(0.4, 7, 24.8),
-      kind: ArenaBoxKind.wall,
-    ),
-    ArenaBox(
-      Vector3(12.2, 3.5, 0),
-      Vector3(0.4, 7, 24.8),
-      kind: ArenaBoxKind.wall,
-    ),
-    ArenaBox(
-      Vector3(0, 3.5, 12.2),
-      Vector3(24, 7, 0.4),
-      kind: ArenaBoxKind.wall,
-    ),
-    ArenaBox(
-      Vector3(0, 3.5, -12.2),
-      Vector3(24, 7, 0.4),
-      kind: ArenaBoxKind.wall,
-    ),
     ArenaBox(Vector3(-4, 0.7, 0), Vector3(2.6, 1.4, 2.6)),
     ArenaBox(Vector3(4, 0.7, 1.3), Vector3(2.6, 1.4, 2.6)),
     ArenaBox(

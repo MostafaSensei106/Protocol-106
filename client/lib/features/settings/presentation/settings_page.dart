@@ -185,9 +185,119 @@ class _SettingsPageState extends State<SettingsPage> {
                                 'EXPOSURE',
                                 s.exposure.toStringAsFixed(2),
                                 s.exposure,
-                                0.6,
-                                1.5,
+                                0.4,
+                                2.5,
                                 (v) => cubit.update(s.copyWith(exposure: v)),
+                              ),
+                              _section(
+                                'ATMOSPHERE',
+                                'Shape the daylight and distance haze.',
+                              ),
+                              _toggle(
+                                'HEIGHT FOG',
+                                'Ground mist and aerial perspective.',
+                                s.fogEnabled,
+                                (v) => cubit.update(s.copyWith(fogEnabled: v)),
+                              ),
+                              _choices(
+                                'FOG COLOR',
+                                FogTint.values
+                                    .map(
+                                      (v) => (
+                                        v.name.toUpperCase(),
+                                        v == s.fogTint,
+                                        () => cubit.update(
+                                          s.copyWith(fogTint: v),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              _slider(
+                                'FOG DENSITY',
+                                s.fogDensity.toStringAsFixed(3),
+                                s.fogDensity,
+                                0,
+                                0.06,
+                                (v) => cubit.update(s.copyWith(fogDensity: v)),
+                              ),
+                              _slider(
+                                'FOG START DISTANCE',
+                                s.fogStart.toStringAsFixed(0),
+                                s.fogStart,
+                                0,
+                                50,
+                                (v) => cubit.update(s.copyWith(fogStart: v)),
+                              ),
+                              _slider(
+                                'HEIGHT FALLOFF',
+                                s.fogHeightFalloff.toStringAsFixed(2),
+                                s.fogHeightFalloff,
+                                0,
+                                1,
+                                (v) => cubit.update(
+                                  s.copyWith(fogHeightFalloff: v),
+                                ),
+                              ),
+                              _slider(
+                                'SUN SCATTER',
+                                s.fogSunScatter.toStringAsFixed(2),
+                                s.fogSunScatter,
+                                0,
+                                1,
+                                (v) =>
+                                    cubit.update(s.copyWith(fogSunScatter: v)),
+                              ),
+                              _slider(
+                                'SKY LIGHT',
+                                s.environmentLight.toStringAsFixed(2),
+                                s.environmentLight,
+                                0.1,
+                                2,
+                                (v) => cubit.update(
+                                  s.copyWith(environmentLight: v),
+                                ),
+                              ),
+                              _slider(
+                                'SUN LIGHT',
+                                s.sunLight.toStringAsFixed(2),
+                                s.sunLight,
+                                0,
+                                5,
+                                (v) => cubit.update(s.copyWith(sunLight: v)),
+                              ),
+                              _slider(
+                                'BLOOM STRENGTH',
+                                s.bloomIntensity.toStringAsFixed(2),
+                                s.bloomIntensity,
+                                0,
+                                0.5,
+                                (v) =>
+                                    cubit.update(s.copyWith(bloomIntensity: v)),
+                              ),
+                              _slider(
+                                'CONTRAST',
+                                s.contrast.toStringAsFixed(2),
+                                s.contrast,
+                                0.7,
+                                1.4,
+                                (v) => cubit.update(s.copyWith(contrast: v)),
+                              ),
+                              _slider(
+                                'SATURATION',
+                                s.saturation.toStringAsFixed(2),
+                                s.saturation,
+                                0,
+                                1.5,
+                                (v) => cubit.update(s.copyWith(saturation: v)),
+                              ),
+                              _slider(
+                                'COLOR TEMPERATURE',
+                                s.temperature.toStringAsFixed(2),
+                                s.temperature,
+                                -1,
+                                1,
+                                (v) => cubit.update(s.copyWith(temperature: v)),
                               ),
                               Text(
                                 'MSAA uses the renderer fallback on unsupported GPUs. Frame rate is a limit, not a performance guarantee.',
@@ -209,12 +319,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 0.0005,
                                 0.006,
                                 (v) => cubit.update(s.copyWith(sensitivity: v)),
-                              ),
-                              _toggle(
-                                'SMOOTH LOOK',
-                                'Dampen raw pointer movement for a steadier view.',
-                                s.smoothLook,
-                                (v) => cubit.update(s.copyWith(smoothLook: v)),
                               ),
                               _slider(
                                 'FIELD OF VIEW',

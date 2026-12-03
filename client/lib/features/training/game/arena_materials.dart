@@ -8,7 +8,7 @@ class ArenaMaterials {
   late PhysicallyBasedMaterial floor, wall, metal, wood;
   Future<void> load() async {
     final values = await Future.wait([
-      _load('concrete_floor_02', vm.Vector2(8, 8), 0.45),
+      _load('forest_floor', vm.Vector2(56, 56), 0.65),
       _load('painted_plaster_wall', vm.Vector2(8, 2.3), 0.3),
       _load('blue_metal_plate', vm.Vector2(1.2, 1.2), 0.4),
       _load('plywood', vm.Vector2(1, 1), 0.28),
@@ -26,7 +26,10 @@ class ArenaMaterials {
   ) async {
     final textures = await Future.wait(
       ['albedo', 'normal', 'arm'].map((channel) async {
-        final path = 'assets/resources/materials/$name/$channel.jpg';
+        final imageName = name == 'forest_floor' && channel == 'albedo'
+            ? 'albedo_macro'
+            : channel;
+        final path = 'assets/resources/materials/$name/$imageName.jpg';
         final texture = await loadTexture(path);
         _paths.add(path);
         return texture;
@@ -43,7 +46,9 @@ class ArenaMaterials {
       ..roughnessFactor = 1
       ..normalScale = normalScale
       ..occlusionStrength = 0.65
-      ..baseColorTextureTransform = uv
+      ..baseColorTextureTransform = name == 'forest_floor'
+          ? TextureTransform(scale: vm.Vector2(8, 8))
+          : uv
       ..normalTextureTransform = uv
       ..metallicRoughnessTextureTransform = uv
       ..occlusionTextureTransform = uv;

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -51,6 +50,15 @@ class _TrainingPageState extends State<TrainingPage> {
       onPause: () => _pause('application paused'),
     );
     _game.onSound = _audio.play;
+    final settings = context.read<SettingsCubit>().state;
+    _audio.volume = settings.volume;
+    _audio.effectsVolume = settings.effectsVolume;
+    _audio.footstepsVolume = settings.footstepsVolume;
+    unawaited(
+      _audio.initialize().catchError((Object error) {
+        debugPrint('Menu audio unavailable: $error');
+      }),
+    );
   }
 
   Future<void> _begin() async {
@@ -83,7 +91,9 @@ class _TrainingPageState extends State<TrainingPage> {
           _pointer = PointerLock.instance;
           _captureSubscription = _pointer!.onStateChanged.listen((state) {
             _mouseCaptured = state == CaptureState.captured;
-            if (state == CaptureState.released) _pause('native capture released');
+            if (state == CaptureState.released) {
+              _pause('native capture released');
+            }
           });
         } else {
           _game.notice(
@@ -101,7 +111,10 @@ class _TrainingPageState extends State<TrainingPage> {
     _focus.requestFocus();
     if (_pointer?.isSupported ?? false) {
       try {
+        _pendingLook = Offset.zero;
+        _pointer!.drainDelta();
         await _pointer!.capture();
+        _pointer!.drainDelta();
         _mouseCaptured =
             await const MethodChannel('dev.flutter3d/flutter3d_pointer_lock')
                 .invokeMethod<bool>('isCaptured') ??
@@ -172,6 +185,9 @@ class _TrainingPageState extends State<TrainingPage> {
     _game.input.sprint =
         pressed.contains(LogicalKeyboardKey.shiftLeft) ||
         pressed.contains(LogicalKeyboardKey.shiftRight);
+    _game.input.crouch =
+        pressed.contains(LogicalKeyboardKey.controlLeft) ||
+        pressed.contains(LogicalKeyboardKey.controlRight);
     if (event is KeyDownEvent) {
       if (key == LogicalKeyboardKey.space) _game.input.jumpRequested = true;
       if (key == LogicalKeyboardKey.keyC) _game.input.slideRequested = true;
@@ -196,6 +212,8 @@ class _TrainingPageState extends State<TrainingPage> {
           LogicalKeyboardKey.keyF,
           LogicalKeyboardKey.keyG,
           LogicalKeyboardKey.keyC,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.controlRight,
           LogicalKeyboardKey.digit1,
           LogicalKeyboardKey.digit2,
         ].contains(key)
@@ -216,158 +234,171 @@ class _TrainingPageState extends State<TrainingPage> {
     }
     if (_pointer != null) _look(_pointer!.drainDelta());
     final settings = context.read<SettingsCubit>().state;
-    final delta =
-        _pendingLook *
-        (settings.smoothLook ? 1 - math.exp(-dt.clamp(0, 0.1) * 35) : 1);
-    _pendingLook -= delta;
+    final delta = _pendingLook;
+    _pendingLook = Offset.zero;
     _game.player.look(
       delta.dx,
       delta.dy,
-      settings.sensitivity *
-          (_game.input.aiming ? 0.55 : 1) *
-          (_touch ? 1.7 : 1),
+      settings.sensitivity * (_touch ? 1.7 : 1),
       invertY: settings.invertY,
+      aiming: _game.input.aiming,
     );
     _audio.volume = settings.volume;
     _audio.effectsVolume = settings.effectsVolume;
     _audio.footstepsVolume = settings.footstepsVolume;
     _game.advance(dt);
-    _world?.update(dt, settings);
+    final viewport = MediaQuery.sizeOf(context);
+    _world?.update(dt, settings, aspectRatio: viewport.width / viewport.height);
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider.value(
-    value: _game,
-    child: Focus(
-      focusNode: _focus,
-      onKeyEvent: _key,
-      onFocusChange: (focused) {
-        if (!focused) _pause('Flutter focus lost');
-      },
-      child: ColoredBox(
-        color: GameColors.background,
-        child: Stack(
-          children: [
-            BlocSelector<TrainingCubit, TrainingState, bool>(
-              selector: (state) =>
-                  state.phase == GamePhase.playing ||
-                  state.phase == GamePhase.paused,
-              builder: (context, visible) {
-                if (!visible || _world == null) return const SizedBox.expand();
-                return Listener(
-                  onPointerDown: (event) {
-                    if (_game.state.phase != GamePhase.playing ||
-                        event.kind == PointerDeviceKind.touch) {
-                      return;
-                    }
-                    _game.input.setMouseButtons(event.buttons);
-                  },
-                  onPointerUp: (event) {
-                    _game.input.setMouseButtons(event.buttons);
-                  },
-                  onPointerCancel: (_) {
-                    _game.input.firing = false;
-                    _game.input.aiming = false;
-                  },
-                  onPointerMove: (event) {
-                    if (event.kind != PointerDeviceKind.mouse ||
-                        _game.state.phase != GamePhase.playing) {
-                      return;
-                    }
-                    _game.input.setMouseButtons(event.buttons);
-                    if (!_mouseCaptured && event.buttons != 0) {
-                      _look(event.delta);
-                    }
-                  },
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.none,
-                    onHover: (event) {
-                      if (!_mouseCaptured) _look(event.delta);
+  Widget build(
+    BuildContext context,
+  ) => BlocListener<SettingsCubit, GameSettings>(
+    listener: (_, settings) {
+      _audio.volume = settings.volume;
+      _audio.effectsVolume = settings.effectsVolume;
+      _audio.footstepsVolume = settings.footstepsVolume;
+    },
+    child: BlocProvider.value(
+      value: _game,
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _key,
+        onFocusChange: (focused) {
+          if (!focused) _pause('Flutter focus lost');
+        },
+        child: ColoredBox(
+          color: GameColors.background,
+          child: Stack(
+            children: [
+              BlocSelector<TrainingCubit, TrainingState, bool>(
+                selector: (state) =>
+                    state.phase == GamePhase.playing ||
+                    state.phase == GamePhase.paused,
+                builder: (context, visible) {
+                  if (!visible || _world == null) {
+                    return const SizedBox.expand();
+                  }
+                  return Listener(
+                    onPointerDown: (event) {
+                      if (_game.state.phase != GamePhase.playing ||
+                          event.kind == PointerDeviceKind.touch) {
+                        return;
+                      }
+                      _game.input.setMouseButtons(event.buttons);
                     },
-                    child: BlocBuilder<SettingsCubit, GameSettings>(
-                      builder: (context, settings) {
-                        _world!.applySettings(settings);
-                        return SceneView(
-                          _world!.scene,
-                          warmUp: true,
-                          maxFrameRate: settings.frameRateLimit.toDouble(),
-                          onTick: _tick,
-                          cameraBuilder: (_) => _world!.camera(
-                            context.read<SettingsCubit>().state,
-                          ),
-                          errorBuilder: (context, error, retry) =>
-                              _error('Renderer could not start: $error', retry),
-                        );
+                    onPointerUp: (event) {
+                      _game.input.setMouseButtons(event.buttons);
+                    },
+                    onPointerCancel: (_) {
+                      _game.input.firing = false;
+                      _game.input.aiming = false;
+                    },
+                    onPointerMove: (event) {
+                      if (event.kind != PointerDeviceKind.mouse ||
+                          _game.state.phase != GamePhase.playing) {
+                        return;
+                      }
+                      _game.input.setMouseButtons(event.buttons);
+                      if (!_mouseCaptured && event.buttons != 0) {
+                        _look(event.delta);
+                      }
+                    },
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.none,
+                      onHover: (event) {
+                        if (!_mouseCaptured) _look(event.delta);
                       },
+                      child: BlocBuilder<SettingsCubit, GameSettings>(
+                        builder: (context, settings) {
+                          _world!.applySettings(settings);
+                          return SceneView(
+                            _world!.scene,
+                            warmUp: true,
+                            maxFrameRate: settings.frameRateLimit.toDouble(),
+                            onTick: _tick,
+                            cameraBuilder: (_) => _world!.camera(
+                              context.read<SettingsCubit>().state,
+                            ),
+                            errorBuilder: (context, error, retry) => _error(
+                              'Renderer could not start: $error',
+                              retry,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+              BlocBuilder<TrainingCubit, TrainingState>(
+                builder: (context, state) => switch (state.phase) {
+                  GamePhase.ready || GamePhase.paused => TrainingMenu(
+                    state: state,
+                    onStart: () => unawaited(_begin()),
+                    onTestSound: () => unawaited(_testSound()),
+                    onSettings: _openSettings,
+                    onReset: () {
+                      _game.reset();
+                      unawaited(_begin());
+                    },
+                  ),
+                  GamePhase.loading => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'PREPARING THE RANGE',
+                          style: gameText(size: 18, weight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Loading materials, weapons and GPU resources…',
+                          style: gameText(size: 11, color: GameColors.muted),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
-            BlocBuilder<TrainingCubit, TrainingState>(
-              builder: (context, state) => switch (state.phase) {
-                GamePhase.ready || GamePhase.paused => TrainingMenu(
-                  state: state,
-                  onStart: () => unawaited(_begin()),
-                  onTestSound: () => unawaited(_testSound()),
-                  onSettings: _openSettings,
-                  onReset: () {
-                    _game.reset();
-                    unawaited(_begin());
-                  },
-                ),
-                GamePhase.loading => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                  GamePhase.failed => _error(
+                    state.error ?? 'The range could not be loaded.',
+                    () => unawaited(_begin()),
+                  ),
+                  GamePhase.playing => Stack(
                     children: [
-                      Text(
-                        'PREPARING THE RANGE',
-                        style: gameText(size: 18, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Loading materials, weapons and GPU resources…',
-                        style: gameText(size: 11, color: GameColors.muted),
-                      ),
+                      TrainingHud(state: state, onPause: _pause),
+                      if (_touch)
+                        TouchControls(
+                          onMove: (strafe, forward) {
+                            _game.input.strafe = strafe;
+                            _game.input.forward = forward;
+                          },
+                          onLook: _look,
+                          onFire: (value) => _game.input.firing = value,
+                          onAim: (value) => _game.input.aiming = value,
+                          onCrouch: (value) => _game.input.crouch = value,
+                          onJump: () => _game.input.jumpRequested = true,
+                          onReload: _game.reload,
+                          onPickUp: _game.pickUp,
+                          onSlide: () => _game.input.slideRequested = true,
+                          onSprint: (value) => _game.input.sprint = value,
+                          onDrop: _game.drop,
+                          onSwitchWeapon: () {
+                            if (_game.inventory.length > 1) {
+                              final next =
+                                  (_game.inventory.indexOf(_game.weapon.type) +
+                                      1) %
+                                  _game.inventory.length;
+                              _game.equipSlot(next);
+                            }
+                          },
+                        ),
                     ],
                   ),
-                ),
-                GamePhase.failed => _error(
-                  state.error ?? 'The range could not be loaded.',
-                  () => unawaited(_begin()),
-                ),
-                GamePhase.playing => Stack(
-                  children: [
-                    TrainingHud(state: state, onPause: _pause),
-                    if (_touch)
-                      TouchControls(
-                        onMove: (strafe, forward) {
-                          _game.input.strafe = strafe;
-                          _game.input.forward = forward;
-                        },
-                        onLook: _look,
-                        onFire: (value) => _game.input.firing = value,
-                        onJump: () => _game.input.jumpRequested = true,
-                        onReload: _game.reload,
-                        onPickUp: _game.pickUp,
-                        onSlide: () => _game.input.slideRequested = true,
-                        onSprint: (value) => _game.input.sprint = value,
-                        onDrop: _game.drop,
-                        onSwitchWeapon: () {
-                          if (_game.inventory.length > 1) {
-                            final next =
-                                (_game.inventory.indexOf(_game.weapon.type) +
-                                    1) %
-                                _game.inventory.length;
-                            _game.equipSlot(next);
-                          }
-                        },
-                      ),
-                  ],
-                ),
-              },
-            ),
-          ],
+                },
+              ),
+            ],
+          ),
         ),
       ),
     ),

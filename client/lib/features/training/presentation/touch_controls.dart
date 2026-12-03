@@ -8,6 +8,8 @@ class TouchControls extends StatefulWidget {
     required this.onMove,
     required this.onLook,
     required this.onFire,
+    required this.onAim,
+    required this.onCrouch,
     required this.onJump,
     required this.onReload,
     required this.onPickUp,
@@ -18,7 +20,7 @@ class TouchControls extends StatefulWidget {
   });
   final void Function(double strafe, double forward) onMove;
   final ValueChanged<Offset> onLook;
-  final ValueChanged<bool> onFire;
+  final ValueChanged<bool> onFire, onAim, onCrouch;
   final VoidCallback onJump,
       onReload,
       onPickUp,
@@ -44,6 +46,13 @@ class _TouchControlsState extends State<TouchControls> {
     setState(() => _stick = Offset.zero);
     widget.onMove(0, 0);
   }
+
+  Widget _holdButton(String label, ValueChanged<bool> onChanged) => Listener(
+    onPointerDown: (_) => onChanged(true),
+    onPointerUp: (_) => onChanged(false),
+    onPointerCancel: (_) => onChanged(false),
+    child: GameButton(label: label, compact: true, onPressed: () {}),
+  );
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -134,6 +143,17 @@ class _TouchControlsState extends State<TouchControls> {
               ),
             ),
           ),
+        ),
+      ),
+      Positioned(
+        right: 130,
+        bottom: 125,
+        child: Column(
+          children: [
+            _holdButton('AIM', widget.onAim),
+            const SizedBox(height: 12),
+            _holdButton('CROUCH', widget.onCrouch),
+          ],
         ),
       ),
       Positioned(

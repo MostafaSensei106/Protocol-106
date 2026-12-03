@@ -1,0 +1,154 @@
+// A native preview for inspecting the environment and weapon animations.
+// flutter run -d linux --enable-flutter-gpu -t tool/scene_preview.dart
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_scene/scene.dart';
+import 'package:protocol106_client/core/settings/game_settings.dart';
+import 'package:protocol106_client/core/settings/settings_cubit.dart';
+import 'package:protocol106_client/features/training/game/training_cubit.dart';
+import 'package:protocol106_client/features/training/game/training_scene.dart';
+import 'package:protocol106_client/features/training/game/training_state.dart';
+import 'package:protocol106_client/features/training/game/weapon_state.dart';
+import 'package:protocol106_client/features/training/presentation/training_hud.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final game = TrainingCubit();
+  final world = TrainingScene(game);
+  await world.load();
+  game.start();
+  game.weapon.ammo = 12;
+  debugPrint('FOREST_PREVIEW_READY');
+  runApp(
+    BlocProvider(
+      create: (_) => SettingsCubit(),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Preview(game: game, world: world),
+      ),
+    ),
+  );
+}
+
+class Preview extends StatefulWidget {
+  const Preview({super.key, required this.game, required this.world});
+  final TrainingCubit game;
+  final TrainingScene world;
+  @override
+  State<Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<Preview> {
+  var index = 0;
+  final captureKey = GlobalKey();
+  final captured = <String>{};
+  double age = 0;
+  final frameTimes = <double>[];
+  bool finished = false;
+  static const capture = bool.fromEnvironment('CAPTURE_SCENE');
+  Future<void> captureFrame(String label) async {
+    await WidgetsBinding.instance.endOfFrame;
+    final boundary =
+        captureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return;
+    final image = await boundary.toImage(pixelRatio: 1);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    await Directory('/tmp/protocol106-captures').create(recursive: true);
+    await File('/tmp/protocol106-captures/$label.png')
+        .writeAsBytes(data!.buffer.asUint8List());
+    image.dispose();
+    debugPrint('CAPTURED $label VISIBILITY ${widget.world.visibilityStats}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    autofocus: true,
+    onKeyEvent: (_, event) {
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey == LogicalKeyboardKey.keyR) widget.game.reload();
+      if (event.logicalKey == LogicalKeyboardKey.keyN) {
+        index = (index + 1) % 6;
+        widget.game.weapon.switchTo(WeaponType.values[index], rounds: 2);
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyF) {
+        widget.game.player.position.setValues(16, 0, -10);
+      }
+      return KeyEventResult.handled;
+    },
+    child: RepaintBoundary(
+      key: captureKey,
+      child: Stack(
+        children: [
+          SceneView(
+            widget.world.scene,
+            cameraBuilder: (_) => widget.world.camera(const GameSettings()),
+            onTick: (_, dt) {
+              if (capture) {
+                age += dt.clamp(0, .1);
+                if (age > 2 && dt > 0 && dt < 1) frameTimes.add(dt * 1000);
+                final next = (age / 8).floor().clamp(0, 5);
+                if (next != index) {
+                  index = next;
+                  widget.game.weapon.switchTo(
+                    WeaponType.values[index],
+                    rounds: 2,
+                  );
+                }
+                final local = age % 8;
+                if (local > 3 && local < 3.3 && !widget.game.weapon.reloading) {
+                  widget.game.reload();
+                }
+                final label = '${index}_${local < 3 ? 'hold' : 'reload'}';
+                if (((local > 1.5 && local < 2) ||
+                        (local > 4.3 && local < 4.8)) &&
+                    captured.add(label)) {
+                  captureFrame(label);
+                }
+                if (age > 48) {
+                  widget.game.player.position.setValues(18, 0, -14);
+                  widget.game.player.yaw = .3;
+                  if (age > 50 && captured.add('forest_close')) {
+                    captureFrame('forest_close');
+                  }
+                }
+                if (age > 52 && !finished) {
+                  finished = true;
+                  frameTimes.sort();
+                  if (frameTimes.isNotEmpty) {
+                    debugPrint(
+                      'SCENE_FRAME_MS median=${frameTimes[frameTimes.length ~/ 2].toStringAsFixed(2)} p95=${frameTimes[(frameTimes.length * .95).floor()].toStringAsFixed(2)}',
+                    );
+                  }
+                  SystemNavigator.pop();
+                }
+              }
+              widget.game.advance(dt);
+              widget.world.update(
+                dt,
+                const GameSettings(),
+                aspectRatio: MediaQuery.sizeOf(context).aspectRatio,
+              );
+            },
+          ),
+          BlocBuilder<TrainingCubit, TrainingState>(
+            bloc: widget.game,
+            builder: (_, state) =>
+                TrainingHud(state: widget.game.state, onPause: () {}),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    widget.world.dispose();
+    widget.game.close();
+    super.dispose();
+  }
+}

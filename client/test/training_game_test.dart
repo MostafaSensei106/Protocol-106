@@ -45,7 +45,8 @@ void main() {
   });
   test('Walls block movement and allow sliding; cover supports landing', () {
     final p = PlayerController()..position.setValues(11, 0, -8);
-    final arena = ArenaLayout(),
+    final arena = ArenaLayout()
+          ..boxes.add(ArenaBox(Vector3(12.2, 1.6, 0), Vector3(.4, 3.2, 30))),
         input = GameInput()
           ..strafe = 1
           ..forward = 1;

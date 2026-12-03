@@ -4,6 +4,8 @@ part 'game_settings.g.dart';
 
 enum GraphicsPreset { low, balanced, high }
 
+enum FogTint { sky, cool, warm }
+
 enum EdgeSmoothing { off, fxaa, smaa, msaa }
 
 @freezed
@@ -13,7 +15,7 @@ abstract class GameSettings with _$GameSettings {
     @Default(0.45) double volume,
     @Default(75) double fieldOfView,
     @Default(false) bool invertY,
-    @Default(true) bool smoothLook,
+    @Default(false) bool smoothLook,
     @Default(GraphicsPreset.balanced) GraphicsPreset graphicsPreset,
     @Default(0.9) double renderScale,
     @Default(EdgeSmoothing.fxaa) EdgeSmoothing smoothing,
@@ -23,6 +25,18 @@ abstract class GameSettings with _$GameSettings {
     @Default(true) bool adaptiveQuality,
     @Default(60) int frameRateLimit,
     @Default(1.0) double exposure,
+    @Default(true) bool fogEnabled,
+    @Default(0.012) double fogDensity,
+    @Default(12.0) double fogStart,
+    @Default(0.12) double fogHeightFalloff,
+    @Default(0.3) double fogSunScatter,
+    @Default(FogTint.sky) FogTint fogTint,
+    @Default(0.7) double environmentLight,
+    @Default(2.0) double sunLight,
+    @Default(0.08) double bloomIntensity,
+    @Default(1.04) double contrast,
+    @Default(0.93) double saturation,
+    @Default(-0.03) double temperature,
     @Default(0.7) double effectsVolume,
     @Default(0.45) double footstepsVolume,
     @Default(0.65) double weaponSway,

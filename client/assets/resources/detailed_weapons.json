@@ -1,0 +1,260 @@
+[
+  {
+    "id": "m4a1",
+    "file": "assets/resources/models/fp_m4a1.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/m4a1.glb",
+    "artist": "Firewarden",
+    "original": "https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6",
+    "license": "CC-BY-4.0",
+    "sha256": "f66a03a316e8ac6a1505b21c3c7cf8ad4672fccaf1ce947a9ea5ed33600364fc",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "rifle",
+      "hip": {
+        "pos": [
+          0.068,
+          0.144,
+          -0.052
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          5.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.14749999344348907,
+          0.05503007769584656
+        ]
+      },
+      "boreZ": 0.11006015539169312,
+      "web": [
+        -0.295,
+        0.012
+      ],
+      "trig": [
+        -0.182,
+        -0.014
+      ],
+      "maxPenetrationMm": 0.18
+    },
+    "runtime_sha256": "c932669bdc58a0ba5e0084d2e6a6b4576c74296afe1810c2fc6da6301c31249c",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  },
+  {
+    "id": "scarl",
+    "file": "assets/resources/models/fp_scarl.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/scarl.glb",
+    "artist": "Hitansh_3DArtist",
+    "original": "https://sketchfab.com/3d-models/fn-scar-l-assault-rifle-ea1823de59684fd596d9f6726382f948",
+    "license": "CC-BY-4.0",
+    "sha256": "f57c2c8a5fce09b3a3454a14cd63d36b5c9eb7249d631981fd4a367f03a532df",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "rifle",
+      "hip": {
+        "pos": [
+          0.068,
+          0.144,
+          -0.052
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          5.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.13099999725818634,
+          0.0452900156378746
+        ]
+      },
+      "boreZ": 0.09058002755045891,
+      "web": [
+        -0.262,
+        -0.025
+      ],
+      "trig": [
+        -0.15,
+        -0.05
+      ],
+      "maxPenetrationMm": 1.56
+    },
+    "runtime_sha256": "321b6792de1f1109f69a4e446e62f27c5512941300974b8dd7f8256fc24c3a54",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  },
+  {
+    "id": "mp5a5",
+    "file": "assets/resources/models/fp_mp5a5.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/mp5a5.glb",
+    "artist": "Rotuma",
+    "original": "https://sketchfab.com/3d-models/mp5-submachine-gun-a73b61932a0e4eecb5db5c63c158aa24",
+    "license": "CC-BY-4.0",
+    "sha256": "90f223cbd44a75463a09b5cefaa594cbc8a61276ce31ba0b0734c8735701e1da",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "smg",
+      "hip": {
+        "pos": [
+          0.072,
+          0.18,
+          -0.056
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          5.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.054999999701976776,
+          0.04939936473965645
+        ]
+      },
+      "boreZ": 0.09879872761666775,
+      "web": [
+        -0.11,
+        0.02
+      ],
+      "trig": [
+        0.0,
+        -0.02
+      ],
+      "maxPenetrationMm": 1.63
+    },
+    "runtime_sha256": "6f6b764baf3decf9834ffcd1c96f5d9a162a8fa65d2afe04987d45cee4d90321",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  },
+  {
+    "id": "m1911",
+    "file": "assets/resources/models/fp_m1911.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/m1911.glb",
+    "artist": "egorbelous",
+    "original": "https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4",
+    "license": "CC-BY-4.0",
+    "sha256": "26480edfb2de33a481e8d9598c5e0170b2d4920d554228661cc3663bb76d3526",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "pistol",
+      "hip": {
+        "pos": [
+          0.05,
+          0.22,
+          -0.035
+        ],
+        "rot": [
+          1.0,
+          1.0,
+          2.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.08250000327825546,
+          0.0459989532828331
+        ]
+      },
+      "boreZ": 0.0919979065656662,
+      "web": [
+        -0.165,
+        0.045
+      ],
+      "trig": [
+        -0.035,
+        0.035
+      ],
+      "maxPenetrationMm": 0.66
+    },
+    "runtime_sha256": "b21e0a87f9794538274c09545fc00a600d9e8f8df62af11467d1113d3a6aed52",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  },
+  {
+    "id": "shotgun",
+    "file": "assets/resources/models/fp_shotgun.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/shotgun.glb",
+    "artist": "ccransh / tris09",
+    "original": "https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881",
+    "license": "CC-BY-4.0",
+    "sha256": "4742e0c81134182063dcdc7f31c30e723867c4d08aa8370b4b06c33bb0f15b32",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "shotgun",
+      "hip": {
+        "pos": [
+          0.068,
+          0.144,
+          -0.054
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          5.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.2524999976158142,
+          0.0638633668422699
+        ]
+      },
+      "boreZ": 0.1277267411351204,
+      "web": [
+        -0.505,
+        0.052
+      ],
+      "trig": [
+        -0.335,
+        -0.03
+      ],
+      "maxPenetrationMm": 0.27
+    },
+    "runtime_sha256": "5c54d2aa5d095f0f72dd791a23dd6b908f1a96a763e61c3154a98cbbbeb4252d",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  },
+  {
+    "id": "m24",
+    "file": "assets/resources/models/fp_m24.glb",
+    "url": "https://raw.githubusercontent.com/cktang88/3d-fps/main/public/assets/models/fp/m24.glb",
+    "artist": "Naudaff3D",
+    "original": "https://sketchfab.com/3d-models/m24-bounty-hunter-sniper-rifle-d40e74e2259549f5b025807163f1028c",
+    "license": "CC-BY-4.0",
+    "sha256": "593badedbcb40e310e8f6328f39c0b52bbca02be4fce9a503e3e47b1c7c7f86d",
+    "arms": "DJMaesen / ccransh, CC-BY-4.0; see THIRD_PARTY_ASSETS.md",
+    "profile": {
+      "K": 2.0,
+      "cls": "sniper",
+      "hip": {
+        "pos": [
+          0.08,
+          0.2,
+          -0.066
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "boreRef": [
+          0.0,
+          -0.29249998927116394,
+          0.027123302221298218
+        ]
+      },
+      "boreZ": 0.054246602579951286,
+      "web": [
+        -0.585,
+        0.005
+      ],
+      "trig": [
+        -0.47,
+        -0.07
+      ],
+      "maxPenetrationMm": 0.1
+    },
+    "runtime_sha256": "c885ab8e9dc45912aa99a62aa9c3a969db0ce6b1b641f0c141771033a1c3e811",
+    "preparation": "External arm base-color and normal maps embedded; metric scale and native handedness preserved at runtime."
+  }
+]

@@ -1,0 +1,261 @@
+[
+  {
+    "name": "ak47_fire",
+    "file": "assets/resources/audio/source/ak47_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/ak47/ak47-1.wav",
+    "sha256": "d7bf5a825ebb5183e6a7054784673da860384b32379bd91e8c38919cecff9712",
+    "bytes": 132200
+  },
+  {
+    "name": "ak47_out",
+    "file": "assets/resources/audio/source/ak47_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/ak47/ak47_clipout.wav",
+    "sha256": "c6eca4302cc07dc6d8b8f715e4fd567f52b596733a32b3606794023e78cc7cb9",
+    "bytes": 19444
+  },
+  {
+    "name": "ak47_in",
+    "file": "assets/resources/audio/source/ak47_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/ak47/ak47_clipin.wav",
+    "sha256": "587f2c41668cd3aa34280cf24468eba6da5551fb467b6163e16015716f687afd",
+    "bytes": 3968
+  },
+  {
+    "name": "ak47_bolt",
+    "file": "assets/resources/audio/source/ak47_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/ak47/ak47_boltpull.wav",
+    "sha256": "2cb668bd98e6a1f77105eb583e0941aa8af3272619ea5a1ad14836aa08cc819c",
+    "bytes": 15004
+  },
+  {
+    "name": "m4_fire",
+    "file": "assets/resources/audio/source/m4_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m4a1/m4a1_unsil-1.wav",
+    "sha256": "cd9a04d91dec4add31313d266ec33d8625a976f11e8884c3d70597d8b1ddc9cb",
+    "bytes": 247676
+  },
+  {
+    "name": "m4_out",
+    "file": "assets/resources/audio/source/m4_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m4a1/m4a1_clipout.wav",
+    "sha256": "c1542bce126b46aefce5000b1a4de3500ef031194a6ca240a2b2ff63da7676bb",
+    "bytes": 5156
+  },
+  {
+    "name": "m4_in",
+    "file": "assets/resources/audio/source/m4_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m4a1/m4a1_clipin.wav",
+    "sha256": "99c512e5b9ca3a6bd626b6d4249a0e3f73e2e203c0e17ad1a8b53c65e04bfc40",
+    "bytes": 24032
+  },
+  {
+    "name": "m4_bolt",
+    "file": "assets/resources/audio/source/m4_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m4a1/m4a1_boltpull.wav",
+    "sha256": "99359178d8dd8d6a1ae6d113ebae126da9b71d64a93d48c80bc6bc4edd3d92c8",
+    "bytes": 6382
+  },
+  {
+    "name": "pistol_fire",
+    "file": "assets/resources/audio/source/pistol_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/usp/usp_unsil-1.wav",
+    "sha256": "0cd857c83de51f1c9950243f9c118a40c5c9f14f2e2b074c06fc719145a3b297",
+    "bytes": 183936
+  },
+  {
+    "name": "pistol_out",
+    "file": "assets/resources/audio/source/pistol_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/usp/usp_clipout.wav",
+    "sha256": "32ca37896d19f5524a0242eb5a4529f19f5505ed2d446695939c84c722b6e434",
+    "bytes": 16332
+  },
+  {
+    "name": "pistol_in",
+    "file": "assets/resources/audio/source/pistol_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/usp/usp_clipin.wav",
+    "sha256": "aae50161f7f81feb80cea58e8e3c7d10c721f9cb65a6b3d00cff63c4ca8164a1",
+    "bytes": 29338
+  },
+  {
+    "name": "pistol_bolt",
+    "file": "assets/resources/audio/source/pistol_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/usp/usp_slideback.wav",
+    "sha256": "a7faa1bb76ba75bb896d1e48d28ba4990c36df54b2c360f11a3fff86b527e7ea",
+    "bytes": 13164
+  },
+  {
+    "name": "mp5_fire",
+    "file": "assets/resources/audio/source/mp5_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/mp5navy/mp5-1.wav",
+    "sha256": "b8c8d6cddbc187cebc8edc54e3a4923db48f271769982bd935104822e93e2008",
+    "bytes": 167340
+  },
+  {
+    "name": "mp5_out",
+    "file": "assets/resources/audio/source/mp5_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/mp5navy/mp5_clipout.wav",
+    "sha256": "38c537f4772166a828f798f2019115fe90d4d1b6f5f178eecfe95b58a7c35809",
+    "bytes": 24060
+  },
+  {
+    "name": "mp5_in",
+    "file": "assets/resources/audio/source/mp5_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/mp5navy/mp5_clipin.wav",
+    "sha256": "e22fe25e3210b83f774fb17e72b68686ee497dc8f9baba72fcaa1f3d3ed6b652",
+    "bytes": 32140
+  },
+  {
+    "name": "mp5_bolt",
+    "file": "assets/resources/audio/source/mp5_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/mp5navy/mp5_slideback.wav",
+    "sha256": "d9f7a30d272cdb2a3108223a01c15d4816f1213d2d83da439b4956376c84835b",
+    "bytes": 6312
+  },
+  {
+    "name": "p90_fire",
+    "file": "assets/resources/audio/source/p90_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/p90/p90-1.wav",
+    "sha256": "12566068cafcb742660455dcdb1d819a5776c53acc0a812d571886e2cf6e597a",
+    "bytes": 175948
+  },
+  {
+    "name": "p90_out",
+    "file": "assets/resources/audio/source/p90_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/p90/p90_clipout.wav",
+    "sha256": "a4e50d7924a61aad3b8b44e479fab5d2a47f938e8828d8c4e9bc46ae43dd4e56",
+    "bytes": 20674
+  },
+  {
+    "name": "p90_in",
+    "file": "assets/resources/audio/source/p90_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/p90/p90_clipin.wav",
+    "sha256": "b502f5cb75d5ccb8bda1b6f01bc1cbc5d15d57106425be88a5f3a3fa4bfbedfc",
+    "bytes": 20024
+  },
+  {
+    "name": "p90_bolt",
+    "file": "assets/resources/audio/source/p90_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/p90/p90_boltpull.wav",
+    "sha256": "1c1510894ab697f7d7f7e9646a8e0f5da0ff6cbe7705d365104cfa459f786ae3",
+    "bytes": 15374
+  },
+  {
+    "name": "shotgun_fire",
+    "file": "assets/resources/audio/source/shotgun_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m3/m3-1.wav",
+    "sha256": "1ceb3314e7c887e997a97537c7b52f5283744482026b4268bcc939a084564ffe",
+    "bytes": 141296
+  },
+  {
+    "name": "shotgun_shell",
+    "file": "assets/resources/audio/source/shotgun_shell.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m3/m3_insertshell.wav",
+    "sha256": "2a4af14ad9c9b1c868a981855eb39e5249b5e77863ac3b070adfe145dce4e1dc",
+    "bytes": 16154
+  },
+  {
+    "name": "shotgun_pump",
+    "file": "assets/resources/audio/source/shotgun_pump.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m3/m3_pump.wav",
+    "sha256": "73bfb511d05cb4d69d8c10af5ff40faf78fa63abb57f8598dd3afd157261ca54",
+    "bytes": 7930
+  },
+  {
+    "name": "scout_fire",
+    "file": "assets/resources/audio/source/scout_fire.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/scout/scout_fire-1.wav",
+    "sha256": "fc75b54774355f98e4eb687116a6e493906b53de55072d78359122d56ed6b83a",
+    "bytes": 568156
+  },
+  {
+    "name": "scout_out",
+    "file": "assets/resources/audio/source/scout_out.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/scout/scout_clipout.wav",
+    "sha256": "2a43f6de7481a6cfefca5984770f8c3dd9c93690e43071b0913c31d93a6d3d20",
+    "bytes": 21220
+  },
+  {
+    "name": "scout_in",
+    "file": "assets/resources/audio/source/scout_in.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/scout/scout_clipin.wav",
+    "sha256": "dce8396e71af12bab969137eec6945aa6d2bfdfd9e4330e20cc43d0f112366b6",
+    "bytes": 15750
+  },
+  {
+    "name": "scout_bolt",
+    "file": "assets/resources/audio/source/scout_bolt.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/scout/scout_bolt.wav",
+    "sha256": "91ece57bf2c02901082a7a2cb21e60deadcd4584124f7a86e9454e05b8a497e5",
+    "bytes": 25754
+  },
+  {
+    "name": "ui_click",
+    "file": "assets/resources/audio/source/ui_click.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/ui/buttonclick.wav",
+    "sha256": "e8caba9de3a128687b69f3fa03a72729152c360454a25ba6716205e1839a94f2",
+    "bytes": 6464
+  },
+  {
+    "name": "ui_release",
+    "file": "assets/resources/audio/source/ui_release.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/ui/buttonclickrelease.wav",
+    "sha256": "f5b31c1bee57dc3c4a4d810e86410f68daab27a0e9974e390d3f9c0a74ced315",
+    "bytes": 35124
+  },
+  {
+    "name": "ui_hover",
+    "file": "assets/resources/audio/source/ui_hover.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/ui/buttonrollover.wav",
+    "sha256": "026477fa7574125fd35e7cb5af1a4825d11239a2d865e80ef80b270e9dc5d91c",
+    "bytes": 2504
+  },
+  {
+    "name": "equip",
+    "file": "assets/resources/audio/source/equip.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/m4a1/m4a1_deploy.wav",
+    "sha256": "7e8dd5a5103706c78ce454668496b99986be827acc53becd30f76ec9f50d3881",
+    "bytes": 7840
+  },
+  {
+    "name": "empty",
+    "file": "assets/resources/audio/source/empty.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/clipempty_rifle.wav",
+    "sha256": "c265a1b30ac073153bf196a8546e7de5dcf7c8d8f2c055ec4f9f6963200a4d81",
+    "bytes": 11480
+  },
+  {
+    "name": "zoom",
+    "file": "assets/resources/audio/source/zoom.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/zoom.wav",
+    "sha256": "15bc0611f8e78fb5cfa360cf1b821973cf025ea2d32db90171420804be3fd9ef",
+    "bytes": 8016
+  },
+  {
+    "name": "step",
+    "file": "assets/resources/audio/source/step.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/player/footsteps/grass1.wav",
+    "sha256": "edb3f19bb42d3d119252ff01d6655265b53d6b6842f8d26331fe462962af7ec0",
+    "bytes": 25944
+  },
+  {
+    "name": "step2",
+    "file": "assets/resources/audio/source/step2.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/player/footsteps/grass2.wav",
+    "sha256": "c9c02784e6ede0f7c80b6ce2772721df92a036cd48e0755eab05757c43d066d9",
+    "bytes": 20056
+  },
+  {
+    "name": "hit",
+    "file": "assets/resources/audio/source/hit.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/player/kevlar1.wav",
+    "sha256": "8bb907cf9761a13adaa1d85c96a5ba91e574a34cc0ad76ed7120e4755b57e56a",
+    "bytes": 11326
+  },
+  {
+    "name": "kill",
+    "file": "assets/resources/audio/source/kill.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/buttons/blip2.wav",
+    "sha256": "a9d3da47eaed4a2305c301e61639258c03653332794b34eb45570d00a091ae33",
+    "bytes": 12312
+  }
+]

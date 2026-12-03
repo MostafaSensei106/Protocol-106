@@ -9,6 +9,7 @@ import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_state.dart';
 import 'weapon_state.dart';
+import 'weapon_animation.dart';
 import 'weapon_pickup.dart';
 
 class TrainingTarget {
@@ -36,12 +37,22 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
   final arena = ArenaLayout();
   final player = PlayerController();
+  final _previousEye = Vector3(0, PlayerController.eyeHeight, -8);
+  Vector3 get renderEye {
+    final eye = player.eye;
+    if ((eye - _previousEye).length2 > 1) return eye;
+    final alpha = (_accumulator / AppConfig.simulationStep).clamp(0.0, 1.0);
+    return _previousEye * (1 - alpha) + eye * alpha;
+  }
+
   final input = GameInput();
   final weapon = WeaponState();
   final inventory = <WeaponType>[WeaponType.rifle, WeaponType.pistol];
   final pickups = <WeaponPickup>[];
   int _nextPickupId = 0;
   double landingImpulse = 0;
+  bool _wasAiming = false, _lastTrigger = false;
+  int _foot = 0;
   int? preferredPickupId;
 
   WeaponPickup? get nearbyPickup {
@@ -123,8 +134,14 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (type == WeaponType.unarmed) return;
     final direction = Vector3(math.sin(player.yaw), 0, math.cos(player.yaw));
     final point = player.position + direction * 1.0;
-    point.x = point.x.clamp(-11.3, 11.3);
-    point.z = point.z.clamp(-11.3, 11.3);
+    point.x = point.x.clamp(
+      -ArenaLayout.halfSize + 1,
+      ArenaLayout.halfSize - 1,
+    );
+    point.z = point.z.clamp(
+      -ArenaLayout.halfSize + 1,
+      ArenaLayout.halfSize - 1,
+    );
     point.y = 0.18;
     // Drop above any cover under the muzzle, rather than inside its collider.
     for (final box in arena.boxes) {
@@ -143,8 +160,14 @@ class TrainingCubit extends Cubit<TrainingState> {
             (pickup.position.z - point.z).abs() < 0.45,
       );
       if (!crowded) break;
-      point.x = (point.x + player.right.x * 0.55).clamp(-11.3, 11.3);
-      point.z = (point.z + player.right.z * 0.55).clamp(-11.3, 11.3);
+      point.x = (point.x + player.right.x * 0.55).clamp(
+        -ArenaLayout.halfSize + 1,
+        ArenaLayout.halfSize - 1,
+      );
+      point.z = (point.z + player.right.z * 0.55).clamp(
+        -ArenaLayout.halfSize + 1,
+        ArenaLayout.halfSize - 1,
+      );
     }
     pickups.add(
       WeaponPickup(
@@ -195,9 +218,7 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void reload() {
     if (state.phase != GamePhase.playing) return;
-    final was = weapon.reloading;
     weapon.reload();
-    if (!was && weapon.reloading) onSound?.call(SoundCue.reload);
     _publish();
   }
 
@@ -205,17 +226,22 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (state.phase != GamePhase.playing) return;
     if (!inventory.contains(type)) return;
     weapon.switchTo(type);
+    onSound?.call(SoundCue.equip);
     _publish();
   }
 
   void reset() {
     player.reset();
+    _previousEye.setFrom(player.eye);
     weapon.reset();
     inventory
       ..clear()
       ..addAll([WeaponType.rifle, WeaponType.pistol]);
     _resetPickups();
     landingImpulse = 0;
+    _wasAiming = false;
+    _lastTrigger = false;
+    _foot = 0;
     input.clear();
     elapsed = 0;
     score = 0;
@@ -255,6 +281,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     impactTime = math.max(0, impactTime - dt);
     final wasGrounded = player.grounded;
     final verticalSpeed = player.velocity.y;
+    _previousEye.setFrom(player.eye);
     player.step(input, arena, dt);
     landingImpulse *= math.exp(-10 * dt);
     if (!wasGrounded && player.grounded) {
@@ -267,20 +294,38 @@ class TrainingCubit extends Cubit<TrainingState> {
       _stepTime += dt * player.horizontalSpeed;
       if (_stepTime > 2.2) {
         _stepTime = 0;
-        onSound?.call(SoundCue.step);
+        onSound?.call((_foot++).isEven ? SoundCue.step : SoundCue.step2);
       }
     }
+    if (input.aiming && !_wasAiming) onSound?.call(SoundCue.zoom);
+    _wasAiming = input.aiming;
+    if (input.firing &&
+        !_lastTrigger &&
+        weapon.ammo == 0 &&
+        !weapon.reloading) {
+      onSound?.call(SoundCue.empty);
+    }
+    _lastTrigger = input.firing;
     final wasReloading = weapon.reloading;
+    final previousReload = weapon.reloadProgress;
     if (weapon.step(dt, trigger: input.firing)) {
       onSound?.call(switch (weapon.type) {
         WeaponType.pistol => SoundCue.pistol,
         WeaponType.shotgun => SoundCue.shotgun,
         WeaponType.sniper => SoundCue.sniper,
+        WeaponType.carbine => SoundCue.carbine,
+        WeaponType.smg => SoundCue.smg,
         _ => SoundCue.rifle,
       });
       _shoot();
-    } else if (!wasReloading && weapon.reloading) {
-      onSound?.call(SoundCue.reload);
+    }
+    if (wasReloading) {
+      final progress = weapon.reloading ? weapon.reloadProgress : 1.0;
+      for (final beat in reloadBeats(weapon.type)) {
+        if (previousReload < beat.time && progress >= beat.time) {
+          onSound?.call(beat.cue);
+        }
+      }
     }
   }
 
@@ -305,10 +350,9 @@ class TrainingCubit extends Cubit<TrainingState> {
       final distance = box.rayDistance(origin, direction);
       if (distance != null) nearest = math.min(nearest, distance);
     }
-    // Floor and ceiling are also solid for hitscan shots.
-    if (direction.y.abs() > 1e-8) {
-      final plane = (direction.y > 0 ? ArenaLayout.ceiling : 0);
-      final t = (plane - origin.y) / direction.y;
+    // Only the floor bounds vertical shots in the open-air range.
+    if (direction.y < -1e-8) {
+      final t = -origin.y / direction.y;
       if (t > 0) nearest = math.min(nearest, t);
     }
     for (final target in targets) {

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/audio/game_audio.dart';
+
 abstract final class GameColors {
   static const background = Color(0xff11191e),
       panel = Color(0xed152027),
@@ -47,10 +49,17 @@ class _GameButtonState extends State<GameButton> {
     label: widget.label,
     child: MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
+      onEnter: (_) {
+        GameAudio.interface(SoundCue.uiHover);
+        setState(() => _hover = true);
+      },
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onTap: widget.onPressed,
+        onTapDown: (_) => GameAudio.interface(SoundCue.uiClick),
+        onTap: () {
+          GameAudio.interface(SoundCue.uiRelease);
+          widget.onPressed();
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           padding: EdgeInsets.symmetric(
