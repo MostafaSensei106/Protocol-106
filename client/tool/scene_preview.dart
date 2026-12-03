@@ -13,6 +13,10 @@ import 'package:protocol106_client/core/settings/settings_cubit.dart';
 import 'package:protocol106_client/features/training/game/training_cubit.dart';
 import 'package:protocol106_client/features/training/game/training_scene.dart';
 import 'package:protocol106_client/features/training/game/training_state.dart';
+import 'package:protocol106_client/features/training/game/training_grenade.dart';
+
+import 'dart:math' as math;
+
 import 'package:protocol106_client/features/training/game/weapon_state.dart';
 import 'package:protocol106_client/features/training/presentation/training_hud.dart';
 
@@ -51,6 +55,7 @@ class _PreviewState extends State<Preview> {
   final frameTimes = <double>[];
   bool finished = false;
   static const capture = bool.fromEnvironment('CAPTURE_SCENE');
+  static const combat = bool.fromEnvironment('COMBAT_PREVIEW');
   Future<void> captureFrame(String label) async {
     await WidgetsBinding.instance.endOfFrame;
     final boundary =
@@ -63,6 +68,56 @@ class _PreviewState extends State<Preview> {
         .writeAsBytes(data!.buffer.asUint8List());
     image.dispose();
     debugPrint('CAPTURED $label VISIBILITY ${widget.world.visibilityStats}');
+  }
+
+  void _combatPreview() {
+    final game = widget.game;
+    void once(String key, void Function() action) {
+      if (captured.add(key)) action();
+    }
+
+    void snap(double x, double z, double yaw, double pitch) {
+      game.player.position.setValues(x, game.arena.terrain.height(x, z), z);
+      game.player.velocity.setZero();
+      game.player.yaw = yaw;
+      game.player.pitch = pitch;
+    }
+
+    void shot(String key) {
+      once(key, () => captureFrame(key));
+    }
+
+    if (age < 1.5) {
+      game.player.pitch = math.atan2(
+        game.targets.first.position.y - game.player.eye.y,
+        game.targets.first.position.z - game.player.eye.z,
+      );
+      game.input.firing = age > .5;
+      if (age > 1.1) shot('combat_damage');
+    } else {
+      game.input.firing = false;
+    }
+    if (age > 2) once('do_reload', game.reload);
+    if (age > 3.1) shot('combat_reload');
+    if (age > 5) once('do_smoke', () => game.throwGrenade(GrenadeType.smoke));
+    if (age > 6)
+      once('do_flash', () {
+        game.player.pitch = -.65;
+        game.throwGrenade(GrenadeType.flash);
+      });
+    if (age > 7.8) shot('combat_flash');
+    if (age > 8.5 && age < 12) game.player.pitch = 0;
+    if (age > 10) shot('combat_smoke');
+    if (age > 12) once('at_river', () => snap(16, 0, .9, -.12));
+    if (age > 14) shot('terrain_river');
+    if (age > 16) once('at_cabin', () => snap(-17, -18, -.5, .08));
+    if (age > 18) shot('terrain_cabin');
+    if (age > 20) once('at_hill', () => snap(-32, -2, .65, -.12));
+    if (age > 22) shot('terrain_hill');
+    if (age > 24 && !finished) {
+      finished = true;
+      SystemNavigator.pop();
+    }
   }
 
   @override
@@ -91,40 +146,46 @@ class _PreviewState extends State<Preview> {
               if (capture) {
                 age += dt.clamp(0, .1);
                 if (age > 2 && dt > 0 && dt < 1) frameTimes.add(dt * 1000);
-                final next = (age / 8).floor().clamp(0, 5);
-                if (next != index) {
-                  index = next;
-                  widget.game.weapon.switchTo(
-                    WeaponType.values[index],
-                    rounds: 2,
-                  );
-                }
-                final local = age % 8;
-                if (local > 3 && local < 3.3 && !widget.game.weapon.reloading) {
-                  widget.game.reload();
-                }
-                final label = '${index}_${local < 3 ? 'hold' : 'reload'}';
-                if (((local > 1.5 && local < 2) ||
-                        (local > 4.3 && local < 4.8)) &&
-                    captured.add(label)) {
-                  captureFrame(label);
-                }
-                if (age > 48) {
-                  widget.game.player.position.setValues(18, 0, -14);
-                  widget.game.player.yaw = .3;
-                  if (age > 50 && captured.add('forest_close')) {
-                    captureFrame('forest_close');
-                  }
-                }
-                if (age > 52 && !finished) {
-                  finished = true;
-                  frameTimes.sort();
-                  if (frameTimes.isNotEmpty) {
-                    debugPrint(
-                      'SCENE_FRAME_MS median=${frameTimes[frameTimes.length ~/ 2].toStringAsFixed(2)} p95=${frameTimes[(frameTimes.length * .95).floor()].toStringAsFixed(2)}',
+                if (combat) {
+                  _combatPreview();
+                } else {
+                  final next = (age / 8).floor().clamp(0, 5);
+                  if (next != index) {
+                    index = next;
+                    widget.game.weapon.switchTo(
+                      WeaponType.values[index],
+                      rounds: 2,
                     );
                   }
-                  SystemNavigator.pop();
+                  final local = age % 8;
+                  if (local > 3 &&
+                      local < 3.3 &&
+                      !widget.game.weapon.reloading) {
+                    widget.game.reload();
+                  }
+                  final label = '${index}_${local < 3 ? 'hold' : 'reload'}';
+                  if (((local > 1.5 && local < 2) ||
+                          (local > 4.3 && local < 4.8)) &&
+                      captured.add(label)) {
+                    captureFrame(label);
+                  }
+                  if (age > 48) {
+                    widget.game.player.position.setValues(18, 0, -14);
+                    widget.game.player.yaw = .3;
+                    if (age > 50 && captured.add('forest_close')) {
+                      captureFrame('forest_close');
+                    }
+                  }
+                  if (age > 52 && !finished) {
+                    finished = true;
+                    frameTimes.sort();
+                    if (frameTimes.isNotEmpty) {
+                      debugPrint(
+                        'SCENE_FRAME_MS median=${frameTimes[frameTimes.length ~/ 2].toStringAsFixed(2)} p95=${frameTimes[(frameTimes.length * .95).floor()].toStringAsFixed(2)}',
+                      );
+                    }
+                    SystemNavigator.pop();
+                  }
                 }
               }
               widget.game.advance(dt);

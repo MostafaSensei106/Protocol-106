@@ -71,6 +71,10 @@ void main() {
     final game = TrainingCubit();
     addTearDown(game.close);
     game.start();
+    game.player.pitch = math.atan2(
+      game.targets.first.position.y - game.player.eye.y,
+      game.targets.first.position.z - game.player.eye.z,
+    );
     game.input.firing = true;
     for (var i = 0; i < 5; i++) {
       game.advance(0.1);

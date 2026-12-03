@@ -16,7 +16,12 @@ void main(List<String> args) async {
       ])
         for (final channel in ['albedo', 'normal', 'arm'])
           'assets/resources/materials/$material/$channel.jpg',
-      for (final sprite in ['muzzle_02', 'smoke_04', 'spark_01'])
+      for (final sprite in [
+        'muzzle_02',
+        'smoke_04',
+        'spark_01',
+        'smoke_volume',
+      ])
         'assets/resources/particles/$sprite.png',
     ];
     textures.add('assets/resources/materials/forest_floor/albedo_macro.jpg');

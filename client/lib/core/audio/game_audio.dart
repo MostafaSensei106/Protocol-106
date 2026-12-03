@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 enum SoundCue {
+  grenadeThrow,
+  grenadeBounce,
+  flashbang,
+  smoke,
   rifle,
   pistol,
   shotgun,
@@ -71,6 +75,10 @@ class GameAudio {
       return;
     }
     const names = {
+      SoundCue.grenadeThrow: 'grenade_throw',
+      SoundCue.grenadeBounce: 'grenade_bounce',
+      SoundCue.flashbang: 'flashbang',
+      SoundCue.smoke: 'smoke',
       SoundCue.rifle: 'm4_fire',
       SoundCue.pistol: 'pistol_fire',
       SoundCue.shotgun: 'shotgun_fire',

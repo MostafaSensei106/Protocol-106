@@ -7,10 +7,12 @@ import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
+import 'training_grenade.dart';
 import 'training_state.dart';
-import 'weapon_state.dart';
 import 'weapon_animation.dart';
+import 'weapon_feedback.dart';
 import 'weapon_pickup.dart';
+import 'weapon_state.dart';
 
 class TrainingTarget {
   TrainingTarget(this.origin, {this.moving = false})
@@ -47,6 +49,41 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   final input = GameInput();
   final weapon = WeaponState();
+  final feedback = WeaponFeedback();
+  Vector3 get aimForward => feedback.direction(player.yaw, player.pitch);
+  final grenades = <TrainingGrenade>[];
+  int flashCount = 2, smokeCount = 2, _grenadeId = 0;
+  double _throwCooldown = 0,
+      _restock = 0,
+      flashRemaining = 0,
+      flashStrength = 0;
+  int lastDamage = 0, scoreAward = 0;
+  bool headshot = false;
+  double combatTextTime = 0;
+
+  void throwGrenade(GrenadeType type) {
+    if (state.phase != GamePhase.playing || _throwCooldown > 0) return;
+    if (type == GrenadeType.flash ? flashCount == 0 : smokeCount == 0) return;
+    if (type == GrenadeType.flash) {
+      flashCount--;
+    } else {
+      smokeCount--;
+    }
+    _throwCooldown = .75;
+    _restock = 12;
+    // Starts at the eye so close cover cannot be skipped by a forward offset.
+    grenades.add(
+      TrainingGrenade(
+        _grenadeId++,
+        type,
+        player.eye.clone(),
+        aimForward * 11 + Vector3(0, 3, 0) + player.velocity * .4,
+      ),
+    );
+    onSound?.call(SoundCue.grenadeThrow);
+    _publish();
+  }
+
   final inventory = <WeaponType>[WeaponType.rifle, WeaponType.pistol];
   final pickups = <WeaponPickup>[];
   int _nextPickupId = 0;
@@ -181,11 +218,12 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   final targets = <TrainingTarget>[
-    TrainingTarget(Vector3(0, 1.58, 8)),
-    TrainingTarget(Vector3(-7, 2.0, 7)),
-    TrainingTarget(Vector3(-3.5, 1.65, 9)),
-    TrainingTarget(Vector3(4, 2.2, 8), moving: true),
-    TrainingTarget(Vector3(8, 1.6, 5)),
+    TrainingTarget(Vector3(0, 1.22, 10)),
+    TrainingTarget(Vector3(-6, 1.22, 16)),
+    TrainingTarget(Vector3(6, 1.22, 16)),
+    TrainingTarget(Vector3(-3.5, 1.22, 25), moving: true),
+    TrainingTarget(Vector3(4, 1.22, 32), moving: true),
+    TrainingTarget(Vector3(0, 1.22, 35)),
   ];
   void Function(SoundCue)? onSound;
   double elapsed = 0,
@@ -239,6 +277,13 @@ class TrainingCubit extends Cubit<TrainingState> {
       ..addAll([WeaponType.rifle, WeaponType.pistol]);
     _resetPickups();
     landingImpulse = 0;
+    feedback.reset();
+    grenades.clear();
+    flashCount = smokeCount = 2;
+    _throwCooldown = _restock = flashRemaining = flashStrength =
+        combatTextTime = 0;
+    lastDamage = scoreAward = 0;
+    headshot = false;
     _wasAiming = false;
     _lastTrigger = false;
     _foot = 0;
@@ -277,6 +322,42 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void _step(double dt) {
     elapsed += dt;
+    feedback.step(dt);
+    combatTextTime = math.max(0, combatTextTime - dt);
+    flashRemaining = math.max(0, flashRemaining - dt);
+    _throwCooldown = math.max(0, _throwCooldown - dt);
+    if (_restock > 0) {
+      _restock = math.max(0, _restock - dt);
+      if (_restock == 0) {
+        flashCount = smokeCount = 2;
+      }
+    }
+    for (final grenade in grenades) {
+      final old = grenade.detonated;
+      final bounces = grenade.body.bounces;
+      grenade.step(dt, arena.boxes, arena.terrain);
+      if (grenade.body.bounces > bounces) onSound?.call(SoundCue.grenadeBounce);
+      if (!old && grenade.detonated) {
+        onSound?.call(
+          grenade.type == GrenadeType.flash
+              ? SoundCue.flashbang
+              : SoundCue.smoke,
+        );
+        if (grenade.type == GrenadeType.flash) {
+          final strength = flashExposure(
+            player.eye,
+            aimForward,
+            grenade.body.position,
+            arena.boxes,
+          );
+          if (strength > 0) {
+            flashStrength = math.max(flashStrength, strength);
+            flashRemaining = math.max(flashRemaining, 2.7 * strength);
+          }
+        }
+      }
+    }
+    grenades.removeWhere((grenade) => grenade.expired);
     hitMarker = math.max(0, hitMarker - dt);
     impactTime = math.max(0, impactTime - dt);
     final wasGrounded = player.grounded;
@@ -335,49 +416,77 @@ class TrainingCubit extends Cubit<TrainingState> {
     for (var pellet = 0; pellet < weapon.type.pellets; pellet++) {
       final offset = weapon.type.spread;
       final x = (pellet % 3 - 1) * offset, y = (pellet ~/ 3 - 0.5) * offset;
-      final direction = (player.forward + player.right * x + Vector3(0, y, 0))
+      final direction = (aimForward + player.right * x + Vector3(0, y, 0))
           .normalized();
       connected = _traceShot(direction) || connected;
     }
     if (connected) hits++;
+    feedback.fire(weapon.type, shots, input.aiming);
   }
 
   bool _traceShot(Vector3 direction) {
     final origin = player.eye;
     var nearest = 100.0;
     TrainingTarget? victim;
+    var hitHead = false;
     for (final box in arena.boxes) {
       final distance = box.rayDistance(origin, direction);
       if (distance != null) nearest = math.min(nearest, distance);
     }
-    // Only the floor bounds vertical shots in the open-air range.
-    if (direction.y < -1e-8) {
-      final t = -origin.y / direction.y;
-      if (t > 0) nearest = math.min(nearest, t);
+    for (var t = .2; t < nearest; t += .3) {
+      final point = origin + direction * t;
+      if (point.y < arena.terrain.height(point.x, point.z)) {
+        nearest = t;
+        break;
+      }
     }
     for (final target in targets) {
       if (!target.active) continue;
-      final offset = origin - target.position;
-      final b = offset.dot(direction), c = offset.length2 - 0.42 * 0.42;
-      final d = b * b - c;
-      if (d < 0) continue;
-      final t = -b - math.sqrt(d);
-      if (t >= 0 && t < nearest) {
-        nearest = t;
-        victim = target;
+      for (final zone in [
+        (target.position, Vector3(.29, .40, .20), false),
+        (target.position + Vector3(0, .43, 0), Vector3(.18, .20, .18), true),
+        (target.position + Vector3(0, -.55, 0), Vector3(.26, .35, .17), false),
+      ]) {
+        final o = origin - zone.$1, r = zone.$2;
+        final local = Vector3(o.x / r.x, o.y / r.y, o.z / r.z);
+        final ray = Vector3(
+          direction.x / r.x,
+          direction.y / r.y,
+          direction.z / r.z,
+        );
+        final a = ray.length2, b = local.dot(ray), c = local.length2 - 1;
+        final d = b * b - a * c;
+        if (d < 0) continue;
+        final t = (-b - math.sqrt(d)) / a;
+        if (t >= 0 && t < nearest) {
+          nearest = t;
+          victim = target;
+          hitHead = zone.$3;
+        }
       }
     }
     impact = origin + direction * nearest;
     impactTime = 0.12;
     if (victim == null) return false;
-    score += 10;
+    final damage = weapon.type.damage * (hitHead ? 2 : 1);
+    if (combatTextTime > .6) {
+      lastDamage += damage;
+      scoreAward += hitHead ? 25 : 10;
+    } else {
+      lastDamage = damage;
+      scoreAward = hitHead ? 25 : 10;
+    }
+    combatTextTime = 1.0;
+    headshot = hitHead;
+    score += hitHead ? 25 : 10;
     hitMarker = 0.16;
     victim.flash = 0.12;
-    victim.hp -= weapon.type.damage;
+    victim.hp -= damage;
     if (victim.hp <= 0) {
       victim.respawn = 2;
       destroyed++;
       score += 100;
+      scoreAward += 100;
       onSound?.call(SoundCue.kill);
     } else {
       onSound?.call(SoundCue.hit);
@@ -388,6 +497,22 @@ class TrainingCubit extends Cubit<TrainingState> {
   void _publish() => emit(
     state.copyWith(
       score: score,
+      lastDamage: lastDamage,
+      scoreAward: scoreAward,
+      headshot: headshot,
+      combatTextTime: combatTextTime,
+      flashOpacity: (flashRemaining / .8).clamp(0.0, 1.0) * flashStrength,
+      smokeOpacity:
+          grenades.any(
+            (g) =>
+                g.type == GrenadeType.smoke &&
+                g.detonated &&
+                (g.body.position + Vector3(0, 1, 0) - player.eye).length < 3.3,
+          )
+          ? .68
+          : 0,
+      flashCount: flashCount,
+      smokeCount: smokeCount,
       hits: hits,
       shots: shots,
       destroyed: destroyed,

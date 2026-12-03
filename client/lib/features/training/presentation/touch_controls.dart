@@ -12,6 +12,8 @@ class TouchControls extends StatefulWidget {
     required this.onCrouch,
     required this.onJump,
     required this.onReload,
+    this.onFlash,
+    this.onSmoke,
     required this.onPickUp,
     required this.onDrop,
     required this.onSwitchWeapon,
@@ -28,6 +30,7 @@ class TouchControls extends StatefulWidget {
       onSwitchWeapon,
       onSlide;
   final ValueChanged<bool> onSprint;
+  final VoidCallback? onFlash, onSmoke;
   @override
   State<TouchControls> createState() => _TouchControlsState();
 }
@@ -150,6 +153,18 @@ class _TouchControlsState extends State<TouchControls> {
         bottom: 125,
         child: Column(
           children: [
+            if (widget.onFlash != null)
+              GameButton(
+                label: 'FLASH',
+                compact: true,
+                onPressed: widget.onFlash!,
+              ),
+            if (widget.onSmoke != null)
+              GameButton(
+                label: 'SMOKE',
+                compact: true,
+                onPressed: widget.onSmoke!,
+              ),
             _holdButton('AIM', widget.onAim),
             const SizedBox(height: 12),
             _holdButton('CROUCH', widget.onCrouch),

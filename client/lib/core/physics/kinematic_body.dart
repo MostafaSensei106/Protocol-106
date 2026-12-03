@@ -39,14 +39,22 @@ class KinematicBody {
         point.y < high.y - 1e-6;
   }
 
-  void move(Iterable<CollisionBox> boxes, double height, double dt) {
+  void move(
+    Iterable<CollisionBox> boxes,
+    double height,
+    double dt, {
+    double Function(double x, double z)? floorAt,
+  }) {
     final onGround = grounded;
     _moveAxis(0, velocity.x * dt, boxes, height, onGround);
     _moveAxis(2, velocity.z * dt, boxes, height, onGround);
     grounded = false;
     _moveAxis(1, velocity.y * dt, boxes, height, false);
-    if (position.y <= 0) {
-      position.y = 0;
+    final floor = floorAt?.call(position.x, position.z) ?? 0;
+    if (velocity.y <= 0 &&
+        (position.y <= floor ||
+            (onGround && floor - position.y > -stepHeight))) {
+      position.y = floor;
       velocity.y = 0;
       grounded = true;
     }

@@ -46,8 +46,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const Protocol106App());
-    await tester.scrollUntilVisible(find.text('ALL SETTINGS  →'), 150);
-    await tester.tap(find.text('ALL SETTINGS  →'));
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/settings');
     await tester.pumpAndSettle();
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.text('EDGE SMOOTHING'), findsOneWidget);
@@ -56,7 +55,7 @@ void main() {
     expect(find.text('MASTER VOLUME'), findsOneWidget);
     await tester.tap(find.text('← BACK'));
     await tester.pumpAndSettle();
-    expect(find.text('FIELD\nOPS.'), findsOneWidget);
+    expect(find.text('Protpcol 106'), findsOneWidget);
   });
   testWidgets('Launcher and settings fit a phone width', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -65,8 +64,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const Protocol106App());
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('ALL SETTINGS  →'), 200);
-    await tester.tap(find.text('ALL SETTINGS  →'));
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/settings');
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

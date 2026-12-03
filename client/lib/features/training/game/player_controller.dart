@@ -146,7 +146,7 @@ class PlayerController {
     }
 
     velocity.y -= 20 * dt;
-    body.move(arena.boxes, bodyHeight, dt);
+    body.move(arena.boxes, bodyHeight, dt, floorAt: arena.terrain.height);
     // A forest perimeter prevents leaving the authored ground without walls.
     position.x = position.x.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
     position.z = position.z.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);

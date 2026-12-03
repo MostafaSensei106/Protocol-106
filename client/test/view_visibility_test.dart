@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:protocol106_client/core/rendering/visible_instance.dart';
 import 'package:protocol106_client/core/rendering/view_visibility.dart';
 import 'package:protocol106_client/features/training/game/forest_layout.dart';
 
@@ -22,6 +24,45 @@ ViewVisibility view({
 );
 
 void main() {
+  test('Hidden trees and inactive detail levels cannot cast shadows', () {
+    final geometry = UnskinnedGeometry()
+      ..setLocalBounds(Aabb3.minMax(Vector3.all(-1), Vector3.all(1)), null);
+    final levels = List.generate(
+      3,
+      (_) => Node(mesh: Mesh(geometry, PhysicallyBasedMaterial())),
+    );
+    final root = Node();
+    for (final node in levels) {
+      root.add(node);
+    }
+    final tree = VisibleInstance(
+      root: root,
+      levels: levels,
+      grass: false,
+      yaw: 0,
+    );
+    tree.setLevel(1, shadow: true);
+    expect(root.visible, isTrue);
+    expect(levels.map((node) => node.visible), [false, true, false]);
+    expect(levels.map((node) => node.shadowCastingMode), [
+      ShadowCastingMode.off,
+      ShadowCastingMode.on,
+      ShadowCastingMode.off,
+    ]);
+    tree.setLevel(-1);
+    expect(root.visible, isFalse);
+    expect(levels.every((node) => !node.visible), isTrue);
+    expect(
+      levels.every((node) => node.shadowCastingMode == ShadowCastingMode.off),
+      isTrue,
+    );
+    tree.setLevel(2);
+    expect(levels.map((node) => node.visible), [false, false, true]);
+    expect(
+      levels.every((node) => node.shadowCastingMode == ShadowCastingMode.off),
+      isTrue,
+    );
+  });
   test('Objects behind the camera and outside the field are rejected', () {
     final camera = view(aspect: 1);
     expect(camera.containsSphere(Vector3(0, 0, 10), 1, distance: 60), isTrue);

@@ -386,7 +386,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ),
                               ),
                               Text(
-                                'SOUND TEST in the range menu plays a sample with your current master and effects volumes.',
+                                'Adjust weapon, movement and interface volume.',
                                 style: gameText(
                                   size: 11,
                                   color: GameColors.muted,

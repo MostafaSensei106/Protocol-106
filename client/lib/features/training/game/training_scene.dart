@@ -19,6 +19,9 @@ import 'arena_materials.dart';
 import 'training_cubit.dart';
 import 'weapon_state.dart';
 import 'weapon_effects.dart';
+import 'combat_effects.dart';
+import 'range_environment.dart';
+import 'reload_motion.dart';
 
 class TrainingScene {
   TrainingScene(this.game);
@@ -46,6 +49,8 @@ class TrainingScene {
   final _rigs = <WeaponType, DetailedWeaponRig>{};
   final _pickupNodes = <int, Node>{};
   final _effects = WeaponEffects();
+  final _combat = CombatEffects();
+  double _lastYaw = 0, _lastPitch = 0, _lookSwayX = 0, _lookSwayY = 0;
   int _lastShot = 0;
   double _pickTimer = 0;
   late Node _flash, _impact;
@@ -61,6 +66,7 @@ class TrainingScene {
     if (_disposed) {
       _materials.dispose();
       _effects.dispose();
+      _combat.dispose();
       return;
     }
     await scene.loadEnvironment(
@@ -101,7 +107,7 @@ class TrainingScene {
       ..saturation = 0.93;
     scene.ambientOcclusion.intensity = 0.65;
     final concrete = _materials.wall;
-    final floor = _materials.floor;
+
     final dark = _material(
       vm.Vector3(0.045, 0.065, 0.075),
       metallic: 0.35,
@@ -117,25 +123,20 @@ class TrainingScene {
       metallic: 0.35,
       roughness: 0.42,
     );
-    final light = _material(
-      vm.Vector3(0.8, 0.85, 0.82),
-      emission: vm.Vector3(2.5, 2.8, 2.6),
-    );
-    scene.add(
-      _box('floor', vm.Vector3(0, -0.15, 0), vm.Vector3(130, 0.3, 130), floor),
-    );
+
+    buildRangeEnvironment(scene, game.arena, _materials);
     for (var i = 0; i < game.arena.boxes.length; i++) {
       final box = game.arena.boxes[i];
       if (box.kind == ArenaBoxKind.trunk) continue;
       scene.add(
-        _box(
-          'arena block $i',
-          box.center,
-          box.size,
-          box.kind == ArenaBoxKind.platform ? concrete : _materials.wood,
-        ),
+        _box('arena block $i', box.center, box.size, switch (box.kind) {
+          ArenaBoxKind.platform => concrete,
+          ArenaBoxKind.container => _materials.metal,
+          ArenaBoxKind.cover => concrete,
+          _ => _materials.wood,
+        }),
       );
-      if (box.kind != ArenaBoxKind.wall) {
+      if (box.kind == ArenaBoxKind.rack) {
         scene.add(
           _box(
             'cover top $i',
@@ -149,43 +150,13 @@ class TrainingScene {
     await _loadForest();
     if (_disposed) return;
     for (var i = 0; i < game.targets.length; i++) {
-      final target = game.targets[i];
       final root = Node(name: 'target ${i + 1}');
       final material = _material(
         vm.Vector3(0.93, 0.26, 0.09),
         metallic: 0.2,
         roughness: 0.38,
       );
-      root.add(
-        Node(
-          name: 'target sphere',
-          mesh: Mesh(SphereGeometry(radius: 0.42), material),
-        ),
-      );
-      root.add(
-        _box(
-          'target spine',
-          vm.Vector3(0, -target.origin.y / 2 - 0.21, 0.12),
-          vm.Vector3(0.055, target.origin.y - 0.42, 0.055),
-          dark,
-        ),
-      );
-      root.add(
-        _box(
-          'target foot',
-          vm.Vector3(0, -target.origin.y + 0.05, 0.12),
-          vm.Vector3(0.65, 0.1, 0.65),
-          dark,
-        ),
-      );
-      root.add(
-        _box(
-          'target marker',
-          vm.Vector3(0, 0, -0.413),
-          vm.Vector3(0.18, 0.18, 0.015),
-          light,
-        ),
-      );
+      root.add(buildTrainingDummy(material, dark, teal));
       scene.add(root);
       _targetNodes.add(root);
       _targetMaterials.add(material);
@@ -230,8 +201,10 @@ class TrainingScene {
     )..visible = false;
     scene.add(_impact);
     await _effects.load(scene, _weaponRig);
+    await _combat.load(scene);
     if (_disposed) {
       _effects.dispose();
+      _combat.dispose();
       return;
     }
     _syncPickups();
@@ -240,12 +213,18 @@ class TrainingScene {
   }
 
   PerspectiveCamera camera(GameSettings settings) {
-    final eye = game.renderEye;
-    final direction = game.player.forward;
+    final eye = game.renderEye - vm.Vector3(0, game.landingImpulse * .018, 0);
+    final direction = game.aimForward;
+    final right = vm.Vector3(0, 1, 0).cross(direction).normalized();
+    final up = direction.cross(right).normalized();
+    final rolledUp = vm.Quaternion.axisAngle(
+      direction,
+      game.feedback.roll.value,
+    ).rotated(up);
     return PerspectiveCamera(
       position: eye,
       target: eye + direction,
-      up: vm.Vector3(0, 1, 0),
+      up: rolledUp,
       fovRadiansY:
           (settings.fieldOfView +
               0 -
@@ -308,7 +287,7 @@ class TrainingScene {
     _syncPickups();
     final visibility = ViewVisibility(
       eye: playerCamera.position,
-      forward: game.player.forward,
+      forward: (playerCamera.target - playerCamera.position).normalized(),
       up: playerCamera.up,
       verticalFov: playerCamera.fovRadiansY,
       aspect: aspectRatio,
@@ -386,7 +365,16 @@ class TrainingScene {
     for (final entry in _guns.entries) {
       entry.value.visible = entry.key == w.type;
     }
-    final reload = w.reloading ? math.sin(w.reloadProgress * math.pi) : 0.0;
+    final reload = w.reloading
+        ? ReloadMotion.sample(w.reloadProgress, w.type)
+        : const ReloadMotion(0, 0, 0);
+    final dyaw = (game.player.yaw - _lastYaw).clamp(-.08, .08);
+    final dpitch = (game.player.pitch - _lastPitch).clamp(-.08, .08);
+    _lastYaw = game.player.yaw;
+    _lastPitch = game.player.pitch;
+    final returnRate = 1 - math.exp(-18 * dt);
+    _lookSwayX += (-dyaw * .22 - _lookSwayX) * returnRate;
+    _lookSwayY += (dpitch * .18 - _lookSwayY) * returnRate;
     final rig = _rigs[w.type];
     final sprint = game.player.sprinting && game.player.grounded
         ? (game.player.horizontalSpeed / 7).clamp(0.0, 1.0) * (1 - _aim)
@@ -413,9 +401,13 @@ class TrainingScene {
     _weaponRig.position =
         base +
         vm.Vector3(
-          swayX - reload * .025,
-          swayY + reload * .025 - _sprintPose * .04 - _wallLowering * .07,
-          -w.recoil * .012 - _wallLowering * .10,
+          swayX * (1 - _aim * .8) + _lookSwayX * (1 - _aim * .9),
+          swayY * (1 - _aim * .8) +
+              _lookSwayY -
+              reload.lower -
+              _sprintPose * .04 -
+              _wallLowering * .07,
+          -game.feedback.kick.value - _wallLowering * .10 - w.equip * .18,
         );
     final hipRotation = rig?.hipRotation ?? vm.Quaternion.identity();
     _weaponRig.rotation =
@@ -426,9 +418,12 @@ class TrainingScene {
           hipRotation.w * (1 - _aim) + _aim,
         ).normalized() *
         vm.Quaternion.euler(
-          -w.recoil * .025 + _sprintPose * .25 - reload * .12,
+          -game.feedback.pitch.value * .65 +
+              _sprintPose * .25 +
+              reload.tilt +
+              w.equip * .35,
           0,
-          -reload * .55 - _sprintPose * .18,
+          reload.roll - _sprintPose * .18 + game.feedback.roll.value,
         );
     rig?.update(w);
     assert(
@@ -450,8 +445,16 @@ class TrainingScene {
       final local = vm.Matrix4.inverted(_weaponRig.globalTransform)
           .transform3(world.clone());
       _effects.fire(local, world, game.impact);
+      _combat.eject(
+        rig?.ejection ?? (world - game.aimForward * .22),
+        game.player.right,
+        game.aimForward,
+        w.type,
+        game.shots,
+      );
     }
     _lastShot = game.shots;
+    _combat.update(dt, game.grenades, game.arena);
     _impact.visible = game.impactTime > 0 && game.impact != null;
     if (game.impact != null) {
       _impact.position = game.impact! - game.player.forward * 0.04;
@@ -593,7 +596,13 @@ class TrainingScene {
             ),
         );
       final node = Node(name: 'tree visibility group')
-        ..position = setup.position
+        ..position =
+            setup.position +
+            vm.Vector3(
+              0,
+              game.arena.terrain.height(setup.position.x, setup.position.z),
+              0,
+            )
         ..rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), setup.yaw)
         ..add(fine)
         ..add(medium)
@@ -626,7 +635,13 @@ class TrainingScene {
         setup.yaw,
       );
       final node = Node(name: 'ground cover visibility group')
-        ..position = setup.position
+        ..position =
+            setup.position +
+            vm.Vector3(
+              0,
+              game.arena.terrain.height(setup.position.x, setup.position.z),
+              0,
+            )
         ..add(detail);
       scene.add(node);
       _vegetation.add(
@@ -640,7 +655,10 @@ class TrainingScene {
     }
   }
 
-  void setPaused(bool paused) => _effects.pause(paused);
+  void setPaused(bool paused) {
+    _effects.pause(paused);
+    _combat.pause(paused);
+  }
 
   PhysicallyBasedMaterial _material(
     vm.Vector3 color, {
@@ -672,5 +690,6 @@ class TrainingScene {
     }
     _materials.dispose();
     _effects.dispose();
+    _combat.dispose();
   }
 }

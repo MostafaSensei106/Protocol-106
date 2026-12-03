@@ -14,6 +14,7 @@ import '../../../core/settings/settings_cubit.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../widgets/game_button.dart';
 import '../game/training_cubit.dart';
+import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
 import 'touch_controls.dart';
@@ -80,9 +81,7 @@ class _TrainingPageState extends State<TrainingPage> {
           await _audio.initialize();
         } catch (error) {
           if (!_disposed) {
-            _game.notice(
-              'Audio unavailable: ${error.runtimeType}. Retry SOUND TEST in pause menu.',
-            );
+            _game.notice('Audio unavailable: ${error.runtimeType}.');
           }
         }
         if (_disposed) return;
@@ -124,25 +123,6 @@ class _TrainingPageState extends State<TrainingPage> {
           _game.notice('Mouse capture unavailable. Drag to look.');
         }
       }
-    }
-  }
-
-  Future<void> _testSound() async {
-    final settings = context.read<SettingsCubit>().state;
-    if (settings.volume == 0) {
-      _game.notice('Sound is muted. Raise SOUND above 0%.');
-      return;
-    }
-    try {
-      _audio.volume = settings.volume;
-      _audio.effectsVolume = settings.effectsVolume;
-      _audio.footstepsVolume = settings.footstepsVolume;
-      await _audio.initialize();
-      if (_disposed) return;
-      _audio.play(SoundCue.rifle);
-      _game.notice('Sound test played.');
-    } catch (error) {
-      if (!_disposed) _game.notice('Audio error: $error');
     }
   }
 
@@ -197,6 +177,8 @@ class _TrainingPageState extends State<TrainingPage> {
         _game.pickUp();
       }
       if (key == LogicalKeyboardKey.keyG) _game.drop();
+      if (key == LogicalKeyboardKey.keyQ) _game.throwGrenade(GrenadeType.flash);
+      if (key == LogicalKeyboardKey.keyE) _game.throwGrenade(GrenadeType.smoke);
       if (key == LogicalKeyboardKey.digit1) _game.equipSlot(0);
       if (key == LogicalKeyboardKey.digit2) _game.equipSlot(1);
     }
@@ -211,6 +193,8 @@ class _TrainingPageState extends State<TrainingPage> {
           LogicalKeyboardKey.keyR,
           LogicalKeyboardKey.keyF,
           LogicalKeyboardKey.keyG,
+          LogicalKeyboardKey.keyQ,
+          LogicalKeyboardKey.keyE,
           LogicalKeyboardKey.keyC,
           LogicalKeyboardKey.controlLeft,
           LogicalKeyboardKey.controlRight,
@@ -337,7 +321,6 @@ class _TrainingPageState extends State<TrainingPage> {
                   GamePhase.ready || GamePhase.paused => TrainingMenu(
                     state: state,
                     onStart: () => unawaited(_begin()),
-                    onTestSound: () => unawaited(_testSound()),
                     onSettings: _openSettings,
                     onReset: () {
                       _game.reset();
@@ -379,6 +362,8 @@ class _TrainingPageState extends State<TrainingPage> {
                           onCrouch: (value) => _game.input.crouch = value,
                           onJump: () => _game.input.jumpRequested = true,
                           onReload: _game.reload,
+                          onFlash: () => _game.throwGrenade(GrenadeType.flash),
+                          onSmoke: () => _game.throwGrenade(GrenadeType.smoke),
                           onPickUp: _game.pickUp,
                           onSlide: () => _game.input.slideRequested = true,
                           onSprint: (value) => _game.input.sprint = value,

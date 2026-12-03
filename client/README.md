@@ -1,4 +1,4 @@
-# Protocol 106 — Field Ops
+# Protpcol 106
 
 Native Flutter first-person training sandbox built with Flutter Scene and flutter_bloc. It runs locally without starting the Go backend.
 
@@ -12,9 +12,9 @@ Use the device ID for Android, iOS, macOS or Windows. Native Flutter GPU is also
 
 ## Play
 
-Enter the range from the launcher. WASD moves, Shift sprints forward, Ctrl holds crouch, C slides during a grounded sprint, Space jumps, the mouse looks, left mouse fires, right mouse aims, and R reloads. Escape pauses and releases the mouse. Keys 1 and 2 select the two carried slots. Approach a weapon rack or dropped weapon and press F to pick it up; with two slots full this swaps the active gun. G drops the active weapon with its remaining ammunition. Dropped guns can be picked up again.
+Enter the range from the launcher. WASD moves, Shift sprints forward, Ctrl holds crouch, C slides during a grounded sprint, Space jumps, the mouse looks, left mouse fires, right mouse aims, and R reloads. Escape pauses and releases the mouse. Keys 1 and 2 select the two carried slots. Approach a weapon rack or dropped weapon and press F to pick it up; with two slots full this swaps the active gun. G drops the active weapon with its remaining ammunition. Q throws a flashbang; E throws smoke. Each has two charges, restocked 12 seconds after the last throw in this training mode. Dropped guns can be picked up again.
 
-Six detailed viewmodels: M4A1, M1911, SCAR-L, MP5A5, M870 and M24. Magazines, fire cadence, damage, automatic/semi-automatic triggers, shotgun pellets and reload durations vary by weapon. Reserve ammunition is unlimited in this local training mode. Targets take damage and respawn. Cover blocks bullets and movement; jumps can land on platforms. Touch devices have move/look, fire, hold aim/crouch/sprint, slide, jump, reload, pickup, drop and switch controls.
+Six detailed viewmodels: M4A1, M1911, SCAR-L, MP5A5, M870 and M24. Magazines, fire cadence, damage, automatic/semi-automatic triggers, shotgun pellets and reload durations vary by weapon. Reserve ammunition is unlimited in this local training mode. Articulated training mannequins have separate head and torso hit zones, headshot damage and respawns. Terrain height uses the same triangle interpolation for rendering, player grounding, hitscan and projectile bounces. A shallow winding river, bridge, level cabin foundations and open containers surround the marked firing lanes. Cover blocks bullets and movement; jumps can land on platforms. Touch devices have move/look, fire, hold aim/crouch/sprint, slide, jump, reload, pickup, drop and switch controls.
 
 The first-person view uses matching textured tactical arms for each gun. Imported
 handedness is preserved and all textures are embedded in each GLB. Reloads move
@@ -22,11 +22,11 @@ the actual magazine and solve the support arm toward its grip socket. Shotgun
 shell loading and bolt-action handling have separate paths. Right mouse holds
 ADS; left mouse continues firing while ADS is held.
 
-Weapon effects use Flutter Scene's particle system with Kenney sprites: muzzle flame, drifting vapor and impact sparks. Raw mouse input changes aim immediately. Fixed-step eye positions are interpolated for smooth travel; recoil, sway and sprint carry affect the weapon separately. The gameplay camera stays level.
+Weapon effects use Flutter Scene's particle system with Kenney sprites: muzzle flame, drifting vapor and impact sparks. Raw mouse input changes aim immediately. Fixed-step eye positions are interpolated for smooth travel; recoil, sway and sprint carry affect the weapon separately. A damped recoil spring drives the camera and hitscan together, while raw mouse aim stays immediate. Yellow damage and score feedback appears next to the crosshair. A bounded pool of 32 physical casings bounces on cover and terrain.
 
 The open-air forest uses a photographed HDR sky, sky-driven ambient light and reflections,
 and a matching sun with soft cascaded shadows. Low/balanced/high presets use
-512/1024/2048 shadow maps and 1/2/3 cascades; high adds contact shadows. ACES tone
+512/1024/2048 shadow maps and 1/2/2 cascades; high adds contact shadows. ACES tone
 mapping, subtle bloom and color grading shape the daylight. The weapon lowers
 smoothly during sprint and near cover. Sprint gives way to aiming and firing;
 a crouched player cannot stand or jump into an overhead collider.
@@ -37,9 +37,9 @@ The Blender FBX animations are not imported into the Dart renderer.
 
 ## Settings
 
-Open **ALL SETTINGS** in the launcher or pause menu. Graphics, controls, audio and gameplay each have a dedicated section. Changes apply immediately and save locally through the shared preferences service.
+Open **SETTINGS** from the pause menu. The launcher contains only the game title and PLAY. Graphics, controls, audio and gameplay each have a dedicated section. Changes apply immediately and save locally through the shared preferences service.
 
-Graphics includes low/balanced/high presets, render scale, FXAA/SMAA/MSAA, dynamic shadows, ambient occlusion, adaptive quality and frame-rate limit. Atmosphere controls adjust HDR exposure, exponential height fog, fog start/density/color, height falloff, sun scatter, sky/sun intensity, bloom, contrast, saturation and temperature; all save locally. Unsupported MSAA falls back through the renderer. Frame rate limits do not guarantee device performance. Audio has separate master, effects and footstep volumes; **SOUND TEST** in the range menu tests sample playback.
+Graphics includes low/balanced/high presets, render scale, FXAA/SMAA/MSAA, dynamic shadows, ambient occlusion, adaptive quality and frame-rate limit. Atmosphere controls adjust HDR exposure, exponential height fog, fog start/density/color, height falloff, sun scatter, sky/sun intensity, bloom, contrast, saturation and temperature; all save locally. Unsupported MSAA falls back through the renderer. Frame rate limits do not guarantee device performance. Audio has separate master, effects and footstep volumes.
 
 PBR material sources are 2K for the concrete floor and 1K for plaster, painted metal and plywood, with albedo, OpenGL normal and ARM maps. The original maps total about 10.5 MB. The scene pipeline generates the GPU texture files during a build. See [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md) for license, URLs and source hashes.
 
@@ -76,7 +76,7 @@ A hot reload or hot restart cannot add native plugin registration to an already-
 `flutter run -d linux --enable-flutter-gpu -t tool/scene_preview.dart` opens a
 preview. N switches weapon, R reloads, F moves into the trees. Add
 `--dart-define=CAPTURE_SCENE=true` to save hold/reload screenshots of every
-weapon and a forest close-up in `/tmp/protocol106-captures/`.
+weapon and a forest close-up in `/tmp/protocol106-captures/`. Add `--dart-define=COMBAT_PREVIEW=true` for automatic damage/reload/grenade, river, cabin and hill captures.
 
 The reusable movement body is in `lib/core/physics/kinematic_body.dart`. A Flutter
 Scene component mirrors it to a capsule collider; static cover and trunk
@@ -89,13 +89,25 @@ Forest import preparation:
 python3 tool/import_forest_assets.py
 blender --background --python tool/prepare_forest_models.py
 blender --background --python tool/prepare_tree_lod.py -- third_party/sources/forest/tree_small_02/source.blend
+blender --background --python tool/bake_tree_impostor.py
 blender --background --python tool/bake_forest_ground.py
 python3 tool/import_detailed_weapons.py
 python3 tool/embed_weapon_textures.py
 python3 tool/import_cstrike_audio.py
+python3 tool/generate_smoke_sprite.py
 ```
 
 The tree conversion starts from the artist's LOD1. It deliberately avoids the
 aggressive whole-tree simplification that destroys leaf silhouettes. Foliage
 masks use the original alpha maps; the arm maps are embedded rather than left as
 unresolved external filenames.
+
+Vegetation visibility follows the camera's vertical FOV, aspect ratio, position
+and direction each frame. Objects wholly outside that volume are hidden from
+color, depth and shadow passes. Intersecting canopies remain visible. Trees use
+207,926-triangle near meshes, 51,981-triangle medium meshes and a two-triangle
+four-view baked impostor at distance, with hysteresis between levels. Grass
+draw distance and nearby tree shadows also follow the graphics preset.
+`TrainingScene.visibilityStats` exposes the selected counts and estimated
+vegetation triangles for diagnostics; capture previews print these and frame
+timings. These counts exclude other scene geometry and extra shadow passes.

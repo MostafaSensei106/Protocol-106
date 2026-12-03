@@ -1,5 +1,33 @@
 [
   {
+    "name": "grenade_throw",
+    "file": "assets/resources/audio/source/grenade_throw.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/pinpull.wav",
+    "sha256": "12c801feb82675306bed6364edfea06bd04f7e4d910d5a68d64e4a652297711a",
+    "bytes": 82392
+  },
+  {
+    "name": "grenade_bounce",
+    "file": "assets/resources/audio/source/grenade_bounce.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/flashbang/grenade_hit1.wav",
+    "sha256": "5364d616ebecdd716c9f8b71c77b89f9dcf8df74a135956e014a0c80b65576fc",
+    "bytes": 6582
+  },
+  {
+    "name": "flashbang",
+    "file": "assets/resources/audio/source/flashbang.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/flashbang/flashbang_explode1.wav",
+    "sha256": "fb300b3cf51f10a8199e45221e522e16aee5fc1764e06ace267dfe38ce0bb6f8",
+    "bytes": 192224
+  },
+  {
+    "name": "smoke",
+    "file": "assets/resources/audio/source/smoke.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/smokegrenade/sg_explode.wav",
+    "sha256": "c1676094892bab13b106133fbd55aabf005286d283a9e5453a2eec5f55205c8a",
+    "bytes": 285556
+  },
+  {
     "name": "ak47_fire",
     "file": "assets/resources/audio/source/ak47_fire.wav",
     "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/ak47/ak47-1.wav",

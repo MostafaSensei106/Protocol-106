@@ -18,6 +18,60 @@ class TrainingHud extends StatelessWidget {
     return SafeArea(
       child: Stack(
         children: [
+          if (state.smokeOpacity > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: const Color(0xff768079)
+                      .withValues(alpha: state.smokeOpacity),
+                ),
+              ),
+            ),
+          if (state.combatTextTime > 0)
+            Positioned(
+              left: MediaQuery.sizeOf(context).width / 2 + 28,
+              top: MediaQuery.sizeOf(context).height / 2 - 26,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: (state.combatTextTime / .25).clamp(0.0, 1.0),
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(state.score),
+                    tween: Tween(begin: 1.16, end: 1),
+                    duration: const Duration(milliseconds: 150),
+                    builder: (_, scale, child) => Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.centerLeft,
+                      child: child,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${state.lastDamage}  +${state.scoreAward}',
+                          style: gameText(
+                            size: 20,
+                            weight: FontWeight.w800,
+                            color: const Color(0xffffd352),
+                          ),
+                        ),
+                        Text(
+                          state.headshot
+                              ? 'HEADSHOT'
+                              : state.scoreAward >= 100
+                              ? 'TARGET DOWN'
+                              : 'HIT',
+                          style: gameText(
+                            size: 9,
+                            color: const Color(0xffffd352),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             top: 12,
             left: 14,
@@ -40,6 +94,16 @@ class TrainingHud extends StatelessWidget {
               child: Text(
                 '${state.score}  /  ${state.destroyed} TARGETS',
                 style: gameText(size: 10, color: const Color(0xffd9e3ce)),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            bottom: 53,
+            child: IgnorePointer(
+              child: Text(
+                'Q  FLASH ${state.flashCount}     E  SMOKE ${state.smokeCount}',
+                style: gameText(size: 10),
               ),
             ),
           ),
@@ -97,6 +161,15 @@ class TrainingHud extends StatelessWidget {
                 child: CustomPaint(
                   size: Size.square(28 * settings.crosshairScale),
                   painter: _Crosshair(hit),
+                ),
+              ),
+            ),
+          if (state.flashOpacity > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: const Color(0xfff8fbef)
+                      .withValues(alpha: state.flashOpacity.clamp(0.0, 1.0)),
                 ),
               ),
             ),

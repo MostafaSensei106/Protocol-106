@@ -57,6 +57,8 @@ class DetailedWeaponRig {
         vm.Vector3(0, 0, id == 'm1911' ? .38 : .30) -
         vm.Vector3(sight.x, sight.y, -sight.z) * .5;
     for (final name in [
+      'Hand_L',
+      'ChargingHandle',
       'UpArm_L',
       'Forearm_L',
       'IK_Hand_Cntrl_L',
@@ -110,6 +112,8 @@ class DetailedWeaponRig {
 
   vm.Vector3? get muzzle =>
       _nodes['MuzzleSocket']?.globalTransform.getTranslation();
+  vm.Vector3? get ejection =>
+      _nodes['EjectionPort']?.globalTransform.getTranslation();
   vm.Vector3? get grip => _nodes['GripR']?.globalTransform.getTranslation();
 
   void update(WeaponState weapon) {
@@ -118,6 +122,7 @@ class DetailedWeaponRig {
         ..position = entry.value.$1
         ..rotation = entry.value.$2;
     }
+    _nodes['Magazine']?.visible = true;
     if (!weapon.reloading) return;
     final t = weapon.reloadProgress;
     double smooth(double from, double to) {
@@ -125,11 +130,20 @@ class DetailedWeaponRig {
       return x * x * (3 - 2 * x);
     }
 
+    vm.Vector3 localOffset(vm.Vector3 v) =>
+        model.globalTransform.transform3(v) -
+        model.globalTransform.getTranslation();
     final magazine = _nodes['Magazine'];
-    var drop = (smooth(.16, .34) - smooth(.44, .60)) * .45;
+    if (magazine != null) magazine.visible = true;
+    var drop = (smooth(.17, .35) - smooth(.44, .59)) * .48;
     if (id == 'shotgun') drop = 0;
     if (magazine != null && _rest.containsKey(magazine)) {
-      magazine.position = _rest[magazine]!.$1 + vm.Vector3(0, -drop, 0);
+      magazine.position =
+          _rest[magazine]!.$1 + vm.Vector3(-drop * .16, -drop, 0);
+      magazine.rotation =
+          _rest[magazine]!.$2 *
+          vm.Quaternion.axisAngle(vm.Vector3(0, 0, 1), drop * .3);
+      magazine.visible = !(t > .36 && t < .44);
     }
     final up = _nodes['UpArm_L'], fore = _nodes['Forearm_L'];
     final end = _nodes['BoneTwist_01L_end'] ?? _nodes['BoneTwist_01.L_end'];
@@ -138,20 +152,29 @@ class DetailedWeaponRig {
     final restHand = _position(control);
     final socket = _nodes['MagazineGripSocket'];
     final well = socket != null ? _position(socket) : restHand;
-    final reach = smooth(0, .16) * (1 - smooth(.64, .88));
+    final reach = smooth(.02, .17) * (1 - smooth(.62, .73));
     var target = restHand * (1 - reach) + well * reach;
+    final handle = _nodes['ChargingHandle'];
+    if (handle != null) {
+      final boltReach = smooth(.73, .80) * (1 - smooth(.89, .98));
+      final handleAt = _position(handle);
+      target = target * (1 - boltReach) + handleAt * boltReach;
+    }
     if (id == 'm24') {
       final receiver = _nodes['EjectionPort'];
       final port = receiver != null ? _position(receiver) : restHand;
       final load = math.sin(smooth(.15, .85) * math.pi);
       target = restHand * (1 - load) + port * load;
-      target.y -= math.sin(t * math.pi * 4).abs() * .035 * load;
+      target += localOffset(
+        vm.Vector3(0, -math.sin(t * math.pi * 4).abs() * .07 * load, 0),
+      );
     }
     if (id == 'shotgun') {
       final cycle = math
           .sin(((t - .12) / .68 * 4).clamp(0.0, 4.0) * math.pi)
           .abs();
-      target = restHand + vm.Vector3(-.025, -.13 * cycle, -.08 * reach);
+      target =
+          restHand + localOffset(vm.Vector3(-.025, -.20 * cycle, -.12 * reach));
     }
     final s = _position(up), e = _position(fore), w = _position(end);
     final desiredWrist = w + target - restHand;
@@ -170,13 +193,26 @@ class DetailedWeaponRig {
       _position(end) - _position(fore),
       solved.wrist - _position(fore),
     );
+    final hand = _nodes['Hand_L'];
+    if (hand != null && socket != null && hand.parent != null && reach > 0) {
+      final desired = _rotation(hand.parent!).inverted() * _rotation(socket);
+      final rest = hand.rotation;
+      // The authored wrist retains its grip orientation through extraction.
+      final blend = reach * .25;
+      hand.rotation = vm.Quaternion(
+        rest.x * (1 - blend) + desired.x * blend,
+        rest.y * (1 - blend) + desired.y * blend,
+        rest.z * (1 - blend) + desired.z * blend,
+        rest.w * (1 - blend) + desired.w * blend,
+      ).normalized();
+    }
     control.globalTransform = control.globalTransform.clone()
       ..setTranslation(target);
-    final bolt = _nodes['Bolt'] ?? _nodes['Slide'];
+    final bolt = _nodes['ChargingHandle'] ?? _nodes['Bolt'] ?? _nodes['Slide'];
     if (bolt != null && _rest.containsKey(bolt)) {
       bolt.position =
           _rest[bolt]!.$1 +
-          vm.Vector3(0, 0, math.sin(smooth(.80, .96) * math.pi) * .06);
+          vm.Vector3(0, 0, math.sin(smooth(.80, .92) * math.pi) * .075);
     }
   }
 }

@@ -8,6 +8,10 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/'
 FILES = {
+ 'grenade_throw': 'weapons/pinpull.wav',
+ 'grenade_bounce': 'weapons/flashbang/grenade_hit1.wav',
+ 'flashbang': 'weapons/flashbang/flashbang_explode1.wav',
+ 'smoke': 'weapons/smokegrenade/sg_explode.wav',
  'ak47_fire': 'weapons/ak47/ak47-1.wav',
  'ak47_out': 'weapons/ak47/ak47_clipout.wav',
  'ak47_in': 'weapons/ak47/ak47_clipin.wav',
