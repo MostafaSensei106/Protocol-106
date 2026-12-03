@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:protocol106_client/network/protocol.dart';
+import 'package:protocol106_client/core/networking/protocol.dart';
 
 void main() {
   test('Input uses the server v3 XYZ layout', () {

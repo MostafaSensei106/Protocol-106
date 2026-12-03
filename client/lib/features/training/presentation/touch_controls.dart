@@ -1,0 +1,123 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../widgets/game_button.dart';
+
+class TouchControls extends StatefulWidget {
+  const TouchControls({
+    super.key,
+    required this.onMove,
+    required this.onLook,
+    required this.onFire,
+    required this.onJump,
+    required this.onReload,
+  });
+  final void Function(double strafe, double forward) onMove;
+  final ValueChanged<Offset> onLook;
+  final ValueChanged<bool> onFire;
+  final VoidCallback onJump, onReload;
+  @override
+  State<TouchControls> createState() => _TouchControlsState();
+}
+
+class _TouchControlsState extends State<TouchControls> {
+  Offset _stick = Offset.zero;
+  void _move(Offset local) {
+    final d = local - const Offset(60, 60);
+    final length = d.distance;
+    final v = length > 45 ? d / length * 45 : d;
+    setState(() => _stick = v);
+    widget.onMove(v.dx / 45, -v.dy / 45);
+  }
+
+  void _release() {
+    setState(() => _stick = Offset.zero);
+    widget.onMove(0, 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned(
+        top: 90,
+        right: 0,
+        bottom: 185,
+        left: MediaQuery.sizeOf(context).width * 0.4,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onPanUpdate: (event) => widget.onLook(event.delta),
+        ),
+      ),
+      Positioned(
+        left: 28,
+        bottom: 120,
+        child: Semantics(
+          label: 'Movement joystick',
+          child: GestureDetector(
+            onPanStart: (event) => _move(event.localPosition),
+            onPanUpdate: (event) => _move(event.localPosition),
+            onPanEnd: (_) => _release(),
+            onPanCancel: _release,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0x3310191e),
+                border: Border.all(color: GameColors.muted),
+              ),
+              child: Center(
+                child: Transform.translate(
+                  offset: _stick,
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: Color(0x9977c8b4),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        right: 28,
+        bottom: 125,
+        child: Column(
+          children: [
+            GameButton(label: 'JUMP', compact: true, onPressed: widget.onJump),
+            const SizedBox(height: 14),
+            Listener(
+              onPointerDown: (_) => widget.onFire(true),
+              onPointerUp: (_) => widget.onFire(false),
+              onPointerCancel: (_) => widget.onFire(false),
+              child: Semantics(
+                label: 'Fire weapon',
+                button: true,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xaaff7548),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: GameColors.accent),
+                  ),
+                  child: Text('FIRE', style: gameText(weight: FontWeight.w800)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            GameButton(
+              label: 'RELOAD',
+              compact: true,
+              onPressed: widget.onReload,
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}

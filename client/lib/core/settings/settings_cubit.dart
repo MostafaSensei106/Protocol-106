@@ -6,8 +6,7 @@ import '../services/shared_prefs/base_pref_storage_service.dart';
 import 'game_settings.dart';
 
 class SettingsCubit extends Cubit<GameSettings> {
-  SettingsCubit({this._storage})
-    : super(const GameSettings());
+  SettingsCubit({this._storage}) : super(const GameSettings());
   final BasePrefStorageService? _storage;
   Future<void> load() async {
     final value = await _storage?.getData<String>(key: 'game_settings');

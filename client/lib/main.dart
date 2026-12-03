@@ -1,23 +1,44 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(const Protocol106App());
+import 'core/services/shared_prefs/shared_prefs_service.dart';
+import 'core/settings/settings_cubit.dart';
+import 'core/utils/bloc/bloc_observer.dart';
+import 'features/training/presentation/training_page.dart';
+import 'widgets/game_button.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  Bloc.observer = const AppBlocObserver(enableLogging: false);
+  SettingsCubit settings;
+  try {
+    settings = SettingsCubit(
+      storage: SharedPrefsService(await SharedPreferences.getInstance()),
+    );
+    await settings.load();
+  } catch (error) {
+    debugPrint('Local preferences unavailable: $error');
+    settings = SettingsCubit();
+  }
+  runApp(Protocol106App(settings: settings));
+}
 
 class Protocol106App extends StatelessWidget {
-  const Protocol106App({super.key});
-
+  const Protocol106App({super.key, this.settings});
+  final SettingsCubit? settings;
   @override
-  Widget build(BuildContext context) {
-    return const Directionality(
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => settings ?? SettingsCubit(),
+    child: Directionality(
       textDirection: TextDirection.ltr,
-      child: ColoredBox(
-        color: Color(0xff10141c),
-        child: Center(
-          child: Text(
-            'Protocol 106',
-            style: TextStyle(color: Color(0xffffffff), fontSize: 32),
-          ),
+      child: DefaultTextStyle(
+        style: TextStyle(color: GameColors.ink, fontFamily: 'monospace'),
+        child: MediaQuery.fromView(
+          view: View.of(context),
+          child: const TrainingPage(),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
