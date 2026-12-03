@@ -5,11 +5,13 @@ version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
+  flutter: ">=3.47.1"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_scene: ^0.24.6
+  hooks: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +39,3 @@ flutter:
       - android
       - linux
       - windows
-  - path: flutter_scene_generated/opengl_es/
-    platforms:
-      - web
