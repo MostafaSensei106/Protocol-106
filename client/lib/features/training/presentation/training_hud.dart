@@ -104,7 +104,7 @@ class TrainingHud extends StatelessWidget {
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'WASD MOVE   SHIFT SPRINT   SPACE JUMP',
+                            state.sliding ? 'SLIDING' : 'WASD MOVE   SHIFT SPRINT   C SLIDE   SPACE JUMP',
                             style: gameText(size: 10, color: GameColors.muted),
                           ),
                         ],
@@ -184,8 +184,8 @@ class TrainingHud extends StatelessWidget {
         IgnorePointer(
           child: Center(
             child: SizedBox(
-              width: 42 * settings.crosshairScale,
-              height: 42 * settings.crosshairScale,
+              width: 42 * settings.crosshairScale * (state.aiming ? 0.65 : 1),
+              height: 42 * settings.crosshairScale * (state.aiming ? 0.65 : 1),
               child: Stack(
                 alignment: Alignment.center,
                 children: [

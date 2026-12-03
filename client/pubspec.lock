@@ -257,10 +257,9 @@ packages:
   flutter3d_pointer_lock:
     dependency: "direct main"
     description:
-      name: flutter3d_pointer_lock
-      sha256: "7da67549847c7ce9e0fdade7e8572f7f2855d8c4cc11e3ffa250f81f89f283cc"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/flutter3d_pointer_lock"
+      relative: true
+    source: path
     version: "0.5.0"
   flutter_bloc:
     dependency: "direct main"

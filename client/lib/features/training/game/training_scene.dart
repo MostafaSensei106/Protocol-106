@@ -9,6 +9,7 @@ import 'arena_materials.dart';
 import 'training_cubit.dart';
 import 'weapon_state.dart';
 import 'weapon_effects.dart';
+import 'viewmodel_arms.dart';
 
 class TrainingScene {
   TrainingScene(this.game);
@@ -24,11 +25,14 @@ class TrainingScene {
   final _guns = <WeaponType, Node>{};
   final _pickupNodes = <int, Node>{};
   final _effects = WeaponEffects();
+  final _arms = ViewmodelArms();
   int _lastShot = 0;
+  double _pickTimer = 0;
   late Node _flash, _impact;
   bool _disposed = false;
   double _aim = 0;
   double _bob = 0;
+  double _motionFov = 0;
 
   Future<void> load() async {
     await Scene.initializeStaticResources();
@@ -230,39 +234,8 @@ class TrainingScene {
       _weaponRig.add(holder);
       _guns[type] = holder;
     }
-    final glove = _material(vm.Vector3(0.07, 0.09, 0.10), roughness: 0.9);
-    _weaponRig.add(
-      _box(
-        'right glove',
-        vm.Vector3(0.025, -0.12, -0.06),
-        vm.Vector3(0.09, 0.12, 0.14),
-        glove,
-      ),
-    );
-    _weaponRig.add(
-      _box(
-        'support glove',
-        vm.Vector3(-0.03, -0.08, 0.18),
-        vm.Vector3(0.10, 0.12, 0.18),
-        glove,
-      ),
-    );
-    _weaponRig.add(
-      _box(
-        'right sleeve',
-        vm.Vector3(0.05, -0.19, -0.23),
-        vm.Vector3(0.12, 0.15, 0.30),
-        dark,
-      ),
-    );
-    _weaponRig.add(
-      _box(
-        'left sleeve',
-        vm.Vector3(-0.09, -0.20, 0.06),
-        vm.Vector3(0.13, 0.14, 0.28),
-        dark,
-      ),
-    );
+    await _arms.load(_weaponRig);
+    if (_disposed) return;
     _flash =
         Node(
             name: 'muzzle flash',
@@ -296,7 +269,7 @@ class TrainingScene {
   }
 
   PerspectiveCamera camera(GameSettings settings) {
-    final bob = game.player.grounded
+    final bob = game.player.grounded && !game.player.sliding
         ? math.sin(_bob * 2) *
               0.018 *
               settings.weaponSway *
@@ -318,7 +291,8 @@ class TrainingScene {
       target: eye + direction,
       up: up,
       fovRadiansY:
-          (settings.fieldOfView -
+          (settings.fieldOfView +
+              _motionFov -
               (game.weapon.type == WeaponType.sniper ? 40 : 18) * _aim) *
           math.pi /
           180,
@@ -354,6 +328,12 @@ class TrainingScene {
 
   void update(double dt, GameSettings settings) {
     applySettings(settings);
+    final speedFov = game.player.sliding
+        ? 6.0
+        : game.input.sprint && game.player.horizontalSpeed > 5
+        ? 3.0
+        : 0.0;
+    _motionFov += (speedFov - _motionFov) * (1 - math.exp(-7 * dt));
     _aim += (game.input.aiming ? 1 - _aim : -_aim) * (1 - math.exp(-15 * dt));
     _bob += game.player.horizontalSpeed * dt * 1.9;
     final playerCamera = camera(settings);
@@ -365,16 +345,23 @@ class TrainingScene {
     final w = game.weapon;
     _weaponRig.visible = w.type != WeaponType.unarmed;
     _syncPickups();
+    _pickTimer += dt;
+    if (_pickTimer > 0.08) {
+      _pickTimer = 0;
+      pickInteraction();
+    }
     for (final entry in _guns.entries) {
       entry.value.visible = entry.key == w.type;
     }
     final reload = math.sin(w.reloadProgress * math.pi);
-    final bob = game.player.grounded ? game.player.horizontalSpeed / 7 : 0.0;
+    final bob = game.player.grounded && !game.player.sliding
+        ? game.player.horizontalSpeed / 7
+        : 0.0;
     final swayX = math.sin(_bob) * 0.012 * bob * settings.weaponSway,
         swayY = math.cos(_bob * 2) * 0.009 * bob * settings.weaponSway;
     _weaponRig.position = vm.Vector3(
       0.23 * (1 - _aim) + swayX,
-      -0.26 + 0.07 * _aim - reload * 0.28 - w.equip * 0.24 + swayY,
+      -0.26 + 0.14 * _aim - reload * 0.28 - w.equip * 0.24 + swayY,
       0.64 - w.recoil * 0.075,
     );
     _weaponRig.rotation = vm.Quaternion.euler(
@@ -382,6 +369,7 @@ class TrainingScene {
       0,
       -reload * 0.6,
     );
+    _arms.update(w.type, w.reloadProgress, w.reloading);
     _flash.position = vm.Vector3(0, 0, w.type.length / 2 + 0.025);
     _flash.visible = false;
     if (game.shots > _lastShot) {
@@ -402,6 +390,30 @@ class TrainingScene {
       _targetMaterials[i].emissiveFactor = target.flash > 0
           ? vm.Vector4(2, 0.7, 0.1, 1)
           : vm.Vector4.zero();
+    }
+  }
+
+  void pickInteraction() {
+    final hit = scene.raycast(
+      vm.Ray.originDirection(game.player.eye, game.player.forward),
+      maxDistance: 2.2,
+      where: (node) {
+        for (Node? parent = node; parent != null; parent = parent.parent) {
+          if (identical(parent, _viewRig)) return false;
+        }
+        return !node.name.contains('spark') &&
+            !node.name.contains('vapor') &&
+            !node.name.contains('flame');
+      },
+    );
+    game.preferredPickupId = null;
+    for (Node? node = hit?.node; node != null; node = node.parent) {
+      for (final entry in _pickupNodes.entries) {
+        if (identical(entry.value, node)) {
+          game.preferredPickupId = entry.key;
+          return;
+        }
+      }
     }
   }
 

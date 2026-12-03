@@ -238,6 +238,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ('W / A / S / D', 'MOVE'),
                                 ('SHIFT', 'SPRINT'),
                                 ('SPACE', 'JUMP'),
+                                ('C', 'SLIDE WHILE RUNNING'),
                                 ('LEFT MOUSE', 'FIRE'),
                                 ('RIGHT MOUSE', 'AIM'),
                                 ('R', 'RELOAD'),

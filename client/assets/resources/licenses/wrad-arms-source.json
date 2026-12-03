@@ -1,0 +1,11 @@
+{
+  "author": "wriks",
+  "license": "CC0-1.0",
+  "source": "https://github.com/wwwriks/wrad-arms",
+  "download": "https://raw.githubusercontent.com/wwwriks/wrad-arms/main/arms.glb",
+  "sha256": "580efbb0852bf0b41f82dd3e17eafec86b3d2a48f4a7acaa7e64d60e850f565d",
+  "bytes": 456328,
+  "triangles": 1200,
+  "textureResolution": 512,
+  "rig": "Shoulder, bicep, forearm, wrist, and individual finger joints; runtime IK grip and reload poses."
+}

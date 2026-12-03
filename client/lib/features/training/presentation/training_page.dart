@@ -36,6 +36,7 @@ class _TrainingPageState extends State<TrainingPage> {
   StreamSubscription<CaptureState>? _captureSubscription;
   late final AppLifecycleListener _lifecycle;
   bool _loaded = false, _disposed = false;
+  bool _mouseCaptured = false;
   Offset _pendingLook = Offset.zero;
   bool get _touch =>
       defaultTargetPlatform == TargetPlatform.android ||
@@ -45,9 +46,9 @@ class _TrainingPageState extends State<TrainingPage> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onInactive: _pause,
-      onHide: _pause,
-      onPause: _pause,
+      onInactive: () => _pause('window inactive'),
+      onHide: () => _pause('window hidden'),
+      onPause: () => _pause('application paused'),
     );
     _game.onSound = _audio.play;
   }
@@ -77,14 +78,17 @@ class _TrainingPageState extends State<TrainingPage> {
           }
         }
         if (_disposed) return;
-        if(await nativePointerCaptureAvailable()) {
-          if(_disposed)return;
+        if (await nativePointerCaptureAvailable()) {
+          if (_disposed) return;
           _pointer = PointerLock.instance;
           _captureSubscription = _pointer!.onStateChanged.listen((state) {
-            if (state == CaptureState.released) _pause();
+            _mouseCaptured = state == CaptureState.captured;
+            if (state == CaptureState.released) _pause('native capture released');
           });
         } else {
-          _game.notice('Mouse plugin needs a full app restart. Drag to look is available.');
+          _game.notice(
+            'Mouse plugin needs a full app restart. Drag to look is available.',
+          );
         }
       } catch (error) {
         if (!_disposed) _game.fail(error);
@@ -98,6 +102,10 @@ class _TrainingPageState extends State<TrainingPage> {
     if (_pointer?.isSupported ?? false) {
       try {
         await _pointer!.capture();
+        _mouseCaptured =
+            await const MethodChannel('dev.flutter3d/flutter3d_pointer_lock')
+                .invokeMethod<bool>('isCaptured') ??
+            false;
       } catch (error) {
         if (!_disposed) {
           _game.notice('Mouse capture unavailable. Drag to look.');
@@ -130,9 +138,13 @@ class _TrainingPageState extends State<TrainingPage> {
     Navigator.of(context).pushNamed('/settings');
   }
 
-  void _pause() {
+  void _pause([String reason = 'pause requested']) {
     if (_disposed) return;
+    if (_game.state.phase == GamePhase.playing) {
+      debugPrint('Training paused: $reason');
+    }
     _game.pause();
+    _mouseCaptured = false;
     _pendingLook = Offset.zero;
     _world?.setPaused(true);
     _audio.stop();
@@ -162,8 +174,12 @@ class _TrainingPageState extends State<TrainingPage> {
         pressed.contains(LogicalKeyboardKey.shiftRight);
     if (event is KeyDownEvent) {
       if (key == LogicalKeyboardKey.space) _game.input.jumpRequested = true;
+      if (key == LogicalKeyboardKey.keyC) _game.input.slideRequested = true;
       if (key == LogicalKeyboardKey.keyR) _game.reload();
-      if (key == LogicalKeyboardKey.keyF) _game.pickUp();
+      if (key == LogicalKeyboardKey.keyF) {
+        _world?.pickInteraction();
+        _game.pickUp();
+      }
       if (key == LogicalKeyboardKey.keyG) _game.drop();
       if (key == LogicalKeyboardKey.digit1) _game.equipSlot(0);
       if (key == LogicalKeyboardKey.digit2) _game.equipSlot(1);
@@ -179,6 +195,7 @@ class _TrainingPageState extends State<TrainingPage> {
           LogicalKeyboardKey.keyR,
           LogicalKeyboardKey.keyF,
           LogicalKeyboardKey.keyG,
+          LogicalKeyboardKey.keyC,
           LogicalKeyboardKey.digit1,
           LogicalKeyboardKey.digit2,
         ].contains(key)
@@ -187,13 +204,17 @@ class _TrainingPageState extends State<TrainingPage> {
   }
 
   void _look(Offset delta) {
-    if (_game.state.phase != GamePhase.playing) return;
+    if (_game.state.phase != GamePhase.playing) {
+      return;
+    }
     _pendingLook += delta;
   }
 
   void _tick(Duration elapsed, double dt) {
-    if (_game.state.phase != GamePhase.playing) return;
-    if (_pointer?.isCaptured ?? false) _look(_pointer!.drainDelta());
+    if (_game.state.phase != GamePhase.playing) {
+      return;
+    }
+    if (_pointer != null) _look(_pointer!.drainDelta());
     final settings = context.read<SettingsCubit>().state;
     final delta =
         _pendingLook *
@@ -221,7 +242,7 @@ class _TrainingPageState extends State<TrainingPage> {
       focusNode: _focus,
       onKeyEvent: _key,
       onFocusChange: (focused) {
-        if (!focused) _pause();
+        if (!focused) _pause('Flutter focus lost');
       },
       child: ColoredBox(
         color: GameColors.background,
@@ -239,34 +260,36 @@ class _TrainingPageState extends State<TrainingPage> {
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    _game.input.firing =
-                        event.buttons & kPrimaryMouseButton != 0;
-                    _game.input.aiming =
-                        event.buttons & kSecondaryMouseButton != 0;
+                    _game.input.setMouseButtons(event.buttons);
                   },
                   onPointerUp: (event) {
-                    _game.input.firing =
-                        event.buttons & kPrimaryMouseButton != 0;
-                    _game.input.aiming =
-                        event.buttons & kSecondaryMouseButton != 0;
+                    _game.input.setMouseButtons(event.buttons);
                   },
                   onPointerCancel: (_) {
                     _game.input.firing = false;
                     _game.input.aiming = false;
                   },
                   onPointerMove: (event) {
-                    if (!(_pointer?.isCaptured ?? false) &&
-                        event.buttons != 0) {
+                    if (event.kind != PointerDeviceKind.mouse ||
+                        _game.state.phase != GamePhase.playing) {
+                      return;
+                    }
+                    _game.input.setMouseButtons(event.buttons);
+                    if (!_mouseCaptured && event.buttons != 0) {
                       _look(event.delta);
                     }
                   },
                   child: MouseRegion(
                     cursor: SystemMouseCursors.none,
+                    onHover: (event) {
+                      if (!_mouseCaptured) _look(event.delta);
+                    },
                     child: BlocBuilder<SettingsCubit, GameSettings>(
                       builder: (context, settings) {
                         _world!.applySettings(settings);
                         return SceneView(
                           _world!.scene,
+                          warmUp: true,
                           maxFrameRate: settings.frameRateLimit.toDouble(),
                           onTick: _tick,
                           cameraBuilder: (_) => _world!.camera(
@@ -327,6 +350,8 @@ class _TrainingPageState extends State<TrainingPage> {
                         onJump: () => _game.input.jumpRequested = true,
                         onReload: _game.reload,
                         onPickUp: _game.pickUp,
+                        onSlide: () => _game.input.slideRequested = true,
+                        onSprint: (value) => _game.input.sprint = value,
                         onDrop: _game.drop,
                         onSwitchWeapon: () {
                           if (_game.inventory.length > 1) {

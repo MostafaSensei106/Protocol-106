@@ -13,11 +13,19 @@ class TouchControls extends StatefulWidget {
     required this.onPickUp,
     required this.onDrop,
     required this.onSwitchWeapon,
+    required this.onSlide,
+    required this.onSprint,
   });
   final void Function(double strafe, double forward) onMove;
   final ValueChanged<Offset> onLook;
   final ValueChanged<bool> onFire;
-  final VoidCallback onJump, onReload, onPickUp, onDrop, onSwitchWeapon;
+  final VoidCallback onJump,
+      onReload,
+      onPickUp,
+      onDrop,
+      onSwitchWeapon,
+      onSlide;
+  final ValueChanged<bool> onSprint;
   @override
   State<TouchControls> createState() => _TouchControlsState();
 }
@@ -45,6 +53,23 @@ class _TouchControlsState extends State<TouchControls> {
         bottom: 125,
         child: Column(
           children: [
+            Listener(
+              onPointerDown: (_) => widget.onSprint(true),
+              onPointerUp: (_) => widget.onSprint(false),
+              onPointerCancel: (_) => widget.onSprint(false),
+              child: GameButton(
+                label: 'SPRINT',
+                compact: true,
+                onPressed: () {},
+              ),
+            ),
+            const SizedBox(height: 8),
+            GameButton(
+              label: 'SLIDE',
+              compact: true,
+              onPressed: widget.onSlide,
+            ),
+            const SizedBox(height: 8),
             GameButton(
               label: 'F  TAKE',
               compact: true,

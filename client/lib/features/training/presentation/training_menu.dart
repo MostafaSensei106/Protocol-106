@@ -214,7 +214,7 @@ class TrainingMenu extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 18),
                                     Text(
-                                      'WASD    Move\nMOUSE   Look / Left fire / Right aim\nSHIFT   Sprint\nSPACE   Jump\nR       Reload\n1 / 2   Switch slots\nF / G   Pick up / Drop\nESC     Release mouse / Pause',
+                                      'WASD    Move\nMOUSE   Look / Left fire / Right aim\nSHIFT   Sprint\nC       Slide while running\nSPACE   Jump\nR       Reload\n1 / 2   Switch slots\nF / G   Pick up / Drop\nESC     Release mouse / Pause',
                                       style: gameText(
                                         size: 11,
                                         color: GameColors.muted,

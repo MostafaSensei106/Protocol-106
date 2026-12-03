@@ -17,6 +17,8 @@ abstract class TrainingState with _$TrainingState {
     @Default(30) int ammo,
     @Default(WeaponType.rifle) WeaponType weapon,
     @Default(false) bool reloading,
+    @Default(false) bool aiming,
+    @Default(false) bool sliding,
     @Default(0) double reloadProgress,
     @Default(0) double hitMarker,
     @Default(0) double elapsed,

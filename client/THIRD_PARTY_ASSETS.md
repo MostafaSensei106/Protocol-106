@@ -56,3 +56,11 @@ ARM channels are ambient occlusion (R), roughness (G), and metallic (B). Source 
 ## Weapon particle sprites
 
 Kenney Particle Pack (CC0-1.0), distributed by the artist at https://opengameart.org/content/particle-pack-80-sprites and https://kenney.nl/assets/particle-pack. Unmodified `muzzle_02.png`, `smoke_04.png`, and `spark_01.png` are used by Flutter Scene particle emitters. The license and source hashes are next to the images in `assets/resources/particles/`; the source ZIP is retained in `third_party/sources/`.
+
+## First-person arms
+
+[WRAD ARMS by wriks](https://github.com/wwwriks/wrad-arms), CC0-1.0. The unmodified 456 KB GLB contains the original 1,200-triangle skinned mesh, finger rig and embedded 512×512 texture. `fps_arms.glb` is rendered in place of the prototype cuboid hands. Runtime two-bone IK poses the existing arm rig to the weapon grips; individual finger joints curl around the grip and the support hand moves during reload. The license and source SHA-256 are in `assets/resources/licenses/wrad-arms-*`; an original copy is retained in `third_party/sources/wrad-arms.glb`.
+
+## Pointer input patch
+
+`packages/flutter3d_pointer_lock` vendors flutter3d_pointer_lock 0.5.0 from [flutter3d](https://github.com/pleiondev/flutter3d), Copyright 2026 Dmitrii Zolotov, under MIT. Its original LICENSE is retained; LOCAL_CHANGES.md records the Linux GTK event-routing fix.

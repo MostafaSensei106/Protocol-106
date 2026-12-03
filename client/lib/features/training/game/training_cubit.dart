@@ -42,8 +42,15 @@ class TrainingCubit extends Cubit<TrainingState> {
   final pickups = <WeaponPickup>[];
   int _nextPickupId = 0;
   double landingImpulse = 0;
+  int? preferredPickupId;
 
   WeaponPickup? get nearbyPickup {
+    for (final pickup in pickups) {
+      if (pickup.id == preferredPickupId &&
+          (pickup.position - player.position).length < 1.8) {
+        return pickup;
+      }
+    }
     WeaponPickup? nearest;
     var distance = 1.8;
     for (final pickup in pickups) {
@@ -343,6 +350,8 @@ class TrainingCubit extends Cubit<TrainingState> {
       ammo: weapon.ammo,
       weapon: weapon.type,
       reloading: weapon.reloading,
+      aiming: input.aiming,
+      sliding: player.sliding,
       reloadProgress: weapon.reloadProgress,
       hitMarker: hitMarker,
       elapsed: elapsed,

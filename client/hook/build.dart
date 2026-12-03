@@ -3,13 +3,33 @@ import 'package:hooks/hooks.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
-    // flutter_scene:init:start
-    // Import .glb and .fscene sources under assets/, loadable by source path
-    // with loadScene (and hot-reloadable). A no-op when there are no scenes.
     buildScenes(buildInput: input, buildOutput: output);
-    // Compile .fmat materials under assets/, loadable by source path with
-    // loadFmatMaterial (and hot-reloadable). A no-op when there are none.
     await buildMaterials(buildInput: input, buildOutput: output);
-    // flutter_scene:init:end
+
+    final textures = <String>[
+      for (final material in [
+        'concrete_floor_02',
+        'painted_plaster_wall',
+        'blue_metal_plate',
+        'plywood',
+      ])
+        for (final channel in ['albedo', 'normal', 'arm'])
+          'assets/resources/materials/$material/$channel.jpg',
+      for (final sprite in ['muzzle_02', 'smoke_04', 'spark_01'])
+        'assets/resources/particles/$sprite.png',
+    ];
+    buildTextures(
+      buildInput: input,
+      buildOutput: output,
+      textures: textures,
+      contents: {
+        for (final path in textures)
+          path: path.endsWith('/normal.jpg')
+              ? TextureContent.normal
+              : path.endsWith('/arm.jpg')
+              ? TextureContent.data
+              : TextureContent.color,
+      },
+    );
   });
 }
