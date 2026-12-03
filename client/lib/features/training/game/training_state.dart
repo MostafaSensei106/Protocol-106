@@ -29,10 +29,11 @@ abstract class TrainingState with _$TrainingState {
     @Default(false) bool sliding,
     @Default(0) double reloadProgress,
     @Default(0) double hitMarker,
+    @Default(0) double crosshairSpread,
     @Default(0) double elapsed,
     @Default('') String notice,
     @Default('') String pickupPrompt,
-    @Default(['AK-47', 'M1911']) List<String> slots,
+    @Default(['M4A1', 'M1911']) List<String> slots,
     String? error,
   }) = _TrainingState;
 }

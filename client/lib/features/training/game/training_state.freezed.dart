@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TrainingState {
 
- GamePhase get phase; int get score; int get lastDamage; int get scoreAward; bool get headshot; double get combatTextTime; double get flashOpacity; double get smokeOpacity; int get flashCount; int get smokeCount; int get hits; int get shots; int get destroyed; int get ammo; WeaponType get weapon; bool get reloading; bool get aiming; bool get sliding; double get reloadProgress; double get hitMarker; double get elapsed; String get notice; String get pickupPrompt; List<String> get slots; String? get error;
+ GamePhase get phase; int get score; int get lastDamage; int get scoreAward; bool get headshot; double get combatTextTime; double get flashOpacity; double get smokeOpacity; int get flashCount; int get smokeCount; int get hits; int get shots; int get destroyed; int get ammo; WeaponType get weapon; bool get reloading; bool get aiming; bool get sliding; double get reloadProgress; double get hitMarker; double get crosshairSpread; double get elapsed; String get notice; String get pickupPrompt; List<String> get slots; String? get error;
 /// Create a copy of TrainingState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $TrainingStateCopyWith<TrainingState> get copyWith => _$TrainingStateCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TrainingState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrainingState&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.score, _this.score) || other.score == _this.score)&&(identical(other.lastDamage, _this.lastDamage) || other.lastDamage == _this.lastDamage)&&(identical(other.scoreAward, _this.scoreAward) || other.scoreAward == _this.scoreAward)&&(identical(other.headshot, _this.headshot) || other.headshot == _this.headshot)&&(identical(other.combatTextTime, _this.combatTextTime) || other.combatTextTime == _this.combatTextTime)&&(identical(other.flashOpacity, _this.flashOpacity) || other.flashOpacity == _this.flashOpacity)&&(identical(other.smokeOpacity, _this.smokeOpacity) || other.smokeOpacity == _this.smokeOpacity)&&(identical(other.flashCount, _this.flashCount) || other.flashCount == _this.flashCount)&&(identical(other.smokeCount, _this.smokeCount) || other.smokeCount == _this.smokeCount)&&(identical(other.hits, _this.hits) || other.hits == _this.hits)&&(identical(other.shots, _this.shots) || other.shots == _this.shots)&&(identical(other.destroyed, _this.destroyed) || other.destroyed == _this.destroyed)&&(identical(other.ammo, _this.ammo) || other.ammo == _this.ammo)&&(identical(other.weapon, _this.weapon) || other.weapon == _this.weapon)&&(identical(other.reloading, _this.reloading) || other.reloading == _this.reloading)&&(identical(other.aiming, _this.aiming) || other.aiming == _this.aiming)&&(identical(other.sliding, _this.sliding) || other.sliding == _this.sliding)&&(identical(other.reloadProgress, _this.reloadProgress) || other.reloadProgress == _this.reloadProgress)&&(identical(other.hitMarker, _this.hitMarker) || other.hitMarker == _this.hitMarker)&&(identical(other.elapsed, _this.elapsed) || other.elapsed == _this.elapsed)&&(identical(other.notice, _this.notice) || other.notice == _this.notice)&&(identical(other.pickupPrompt, _this.pickupPrompt) || other.pickupPrompt == _this.pickupPrompt)&&const DeepCollectionEquality().equals(other.slots, _this.slots)&&(identical(other.error, _this.error) || other.error == _this.error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrainingState&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.score, _this.score) || other.score == _this.score)&&(identical(other.lastDamage, _this.lastDamage) || other.lastDamage == _this.lastDamage)&&(identical(other.scoreAward, _this.scoreAward) || other.scoreAward == _this.scoreAward)&&(identical(other.headshot, _this.headshot) || other.headshot == _this.headshot)&&(identical(other.combatTextTime, _this.combatTextTime) || other.combatTextTime == _this.combatTextTime)&&(identical(other.flashOpacity, _this.flashOpacity) || other.flashOpacity == _this.flashOpacity)&&(identical(other.smokeOpacity, _this.smokeOpacity) || other.smokeOpacity == _this.smokeOpacity)&&(identical(other.flashCount, _this.flashCount) || other.flashCount == _this.flashCount)&&(identical(other.smokeCount, _this.smokeCount) || other.smokeCount == _this.smokeCount)&&(identical(other.hits, _this.hits) || other.hits == _this.hits)&&(identical(other.shots, _this.shots) || other.shots == _this.shots)&&(identical(other.destroyed, _this.destroyed) || other.destroyed == _this.destroyed)&&(identical(other.ammo, _this.ammo) || other.ammo == _this.ammo)&&(identical(other.weapon, _this.weapon) || other.weapon == _this.weapon)&&(identical(other.reloading, _this.reloading) || other.reloading == _this.reloading)&&(identical(other.aiming, _this.aiming) || other.aiming == _this.aiming)&&(identical(other.sliding, _this.sliding) || other.sliding == _this.sliding)&&(identical(other.reloadProgress, _this.reloadProgress) || other.reloadProgress == _this.reloadProgress)&&(identical(other.hitMarker, _this.hitMarker) || other.hitMarker == _this.hitMarker)&&(identical(other.crosshairSpread, _this.crosshairSpread) || other.crosshairSpread == _this.crosshairSpread)&&(identical(other.elapsed, _this.elapsed) || other.elapsed == _this.elapsed)&&(identical(other.notice, _this.notice) || other.notice == _this.notice)&&(identical(other.pickupPrompt, _this.pickupPrompt) || other.pickupPrompt == _this.pickupPrompt)&&const DeepCollectionEquality().equals(other.slots, _this.slots)&&(identical(other.error, _this.error) || other.error == _this.error));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TrainingState;
-  return Object.hashAll([runtimeType,_this.phase,_this.score,_this.lastDamage,_this.scoreAward,_this.headshot,_this.combatTextTime,_this.flashOpacity,_this.smokeOpacity,_this.flashCount,_this.smokeCount,_this.hits,_this.shots,_this.destroyed,_this.ammo,_this.weapon,_this.reloading,_this.aiming,_this.sliding,_this.reloadProgress,_this.hitMarker,_this.elapsed,_this.notice,_this.pickupPrompt,const DeepCollectionEquality().hash(_this.slots),_this.error]);
+  return Object.hashAll([runtimeType,_this.phase,_this.score,_this.lastDamage,_this.scoreAward,_this.headshot,_this.combatTextTime,_this.flashOpacity,_this.smokeOpacity,_this.flashCount,_this.smokeCount,_this.hits,_this.shots,_this.destroyed,_this.ammo,_this.weapon,_this.reloading,_this.aiming,_this.sliding,_this.reloadProgress,_this.hitMarker,_this.crosshairSpread,_this.elapsed,_this.notice,_this.pickupPrompt,const DeepCollectionEquality().hash(_this.slots),_this.error]);
 }
 
 @override
 String toString() {
   final _this = this as TrainingState;
-  return 'TrainingState(phase: ${_this.phase}, score: ${_this.score}, lastDamage: ${_this.lastDamage}, scoreAward: ${_this.scoreAward}, headshot: ${_this.headshot}, combatTextTime: ${_this.combatTextTime}, flashOpacity: ${_this.flashOpacity}, smokeOpacity: ${_this.smokeOpacity}, flashCount: ${_this.flashCount}, smokeCount: ${_this.smokeCount}, hits: ${_this.hits}, shots: ${_this.shots}, destroyed: ${_this.destroyed}, ammo: ${_this.ammo}, weapon: ${_this.weapon}, reloading: ${_this.reloading}, aiming: ${_this.aiming}, sliding: ${_this.sliding}, reloadProgress: ${_this.reloadProgress}, hitMarker: ${_this.hitMarker}, elapsed: ${_this.elapsed}, notice: ${_this.notice}, pickupPrompt: ${_this.pickupPrompt}, slots: ${_this.slots}, error: ${_this.error})';
+  return 'TrainingState(phase: ${_this.phase}, score: ${_this.score}, lastDamage: ${_this.lastDamage}, scoreAward: ${_this.scoreAward}, headshot: ${_this.headshot}, combatTextTime: ${_this.combatTextTime}, flashOpacity: ${_this.flashOpacity}, smokeOpacity: ${_this.smokeOpacity}, flashCount: ${_this.flashCount}, smokeCount: ${_this.smokeCount}, hits: ${_this.hits}, shots: ${_this.shots}, destroyed: ${_this.destroyed}, ammo: ${_this.ammo}, weapon: ${_this.weapon}, reloading: ${_this.reloading}, aiming: ${_this.aiming}, sliding: ${_this.sliding}, reloadProgress: ${_this.reloadProgress}, hitMarker: ${_this.hitMarker}, crosshairSpread: ${_this.crosshairSpread}, elapsed: ${_this.elapsed}, notice: ${_this.notice}, pickupPrompt: ${_this.pickupPrompt}, slots: ${_this.slots}, error: ${_this.error})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TrainingStateCopyWith<$Res>  {
   factory $TrainingStateCopyWith(TrainingState value, $Res Function(TrainingState) _then) = _$TrainingStateCopyWithImpl;
 @useResult
 $Res call({
- GamePhase phase, int score, int lastDamage, int scoreAward, bool headshot, double combatTextTime, double flashOpacity, double smokeOpacity, int flashCount, int smokeCount, int hits, int shots, int destroyed, int ammo, WeaponType weapon, bool reloading, bool aiming, bool sliding, double reloadProgress, double hitMarker, double elapsed, String notice, String pickupPrompt, List<String> slots, String? error
+ GamePhase phase, int score, int lastDamage, int scoreAward, bool headshot, double combatTextTime, double flashOpacity, double smokeOpacity, int flashCount, int smokeCount, int hits, int shots, int destroyed, int ammo, WeaponType weapon, bool reloading, bool aiming, bool sliding, double reloadProgress, double hitMarker, double crosshairSpread, double elapsed, String notice, String pickupPrompt, List<String> slots, String? error
 });
 
 
@@ -68,7 +68,7 @@ class _$TrainingStateCopyWithImpl<$Res>
 
 /// Create a copy of TrainingState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? score = null,Object? lastDamage = null,Object? scoreAward = null,Object? headshot = null,Object? combatTextTime = null,Object? flashOpacity = null,Object? smokeOpacity = null,Object? flashCount = null,Object? smokeCount = null,Object? hits = null,Object? shots = null,Object? destroyed = null,Object? ammo = null,Object? weapon = null,Object? reloading = null,Object? aiming = null,Object? sliding = null,Object? reloadProgress = null,Object? hitMarker = null,Object? elapsed = null,Object? notice = null,Object? pickupPrompt = null,Object? slots = null,Object? error = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? score = null,Object? lastDamage = null,Object? scoreAward = null,Object? headshot = null,Object? combatTextTime = null,Object? flashOpacity = null,Object? smokeOpacity = null,Object? flashCount = null,Object? smokeCount = null,Object? hits = null,Object? shots = null,Object? destroyed = null,Object? ammo = null,Object? weapon = null,Object? reloading = null,Object? aiming = null,Object? sliding = null,Object? reloadProgress = null,Object? hitMarker = null,Object? crosshairSpread = null,Object? elapsed = null,Object? notice = null,Object? pickupPrompt = null,Object? slots = null,Object? error = freezed,}) {
   return _then(TrainingState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as GamePhase,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
@@ -90,6 +90,7 @@ as bool,aiming: null == aiming ? _self.aiming : aiming // ignore: cast_nullable_
 as bool,sliding: null == sliding ? _self.sliding : sliding // ignore: cast_nullable_to_non_nullable
 as bool,reloadProgress: null == reloadProgress ? _self.reloadProgress : reloadProgress // ignore: cast_nullable_to_non_nullable
 as double,hitMarker: null == hitMarker ? _self.hitMarker : hitMarker // ignore: cast_nullable_to_non_nullable
+as double,crosshairSpread: null == crosshairSpread ? _self.crosshairSpread : crosshairSpread // ignore: cast_nullable_to_non_nullable
 as double,elapsed: null == elapsed ? _self.elapsed : elapsed // ignore: cast_nullable_to_non_nullable
 as double,notice: null == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as String,pickupPrompt: null == pickupPrompt ? _self.pickupPrompt : pickupPrompt // ignore: cast_nullable_to_non_nullable
@@ -180,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double crosshairSpread,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrainingState() when $default != null:
-return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
+return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.crosshairSpread,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
   return orElse();
 
 }
@@ -201,10 +202,10 @@ return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double crosshairSpread,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)  $default,) {final _that = this;
 switch (_that) {
 case _TrainingState():
-return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
+return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.crosshairSpread,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +222,10 @@ return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( GamePhase phase,  int score,  int lastDamage,  int scoreAward,  bool headshot,  double combatTextTime,  double flashOpacity,  double smokeOpacity,  int flashCount,  int smokeCount,  int hits,  int shots,  int destroyed,  int ammo,  WeaponType weapon,  bool reloading,  bool aiming,  bool sliding,  double reloadProgress,  double hitMarker,  double crosshairSpread,  double elapsed,  String notice,  String pickupPrompt,  List<String> slots,  String? error)?  $default,) {final _that = this;
 switch (_that) {
 case _TrainingState() when $default != null:
-return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
+return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.headshot,_that.combatTextTime,_that.flashOpacity,_that.smokeOpacity,_that.flashCount,_that.smokeCount,_that.hits,_that.shots,_that.destroyed,_that.ammo,_that.weapon,_that.reloading,_that.aiming,_that.sliding,_that.reloadProgress,_that.hitMarker,_that.crosshairSpread,_that.elapsed,_that.notice,_that.pickupPrompt,_that.slots,_that.error);case _:
   return null;
 
 }
@@ -236,7 +237,7 @@ return $default(_that.phase,_that.score,_that.lastDamage,_that.scoreAward,_that.
 
 
 class _TrainingState implements TrainingState {
-  const _TrainingState({this.phase = GamePhase.ready, this.score = 0, this.lastDamage = 0, this.scoreAward = 0, this.headshot = false, this.combatTextTime = 0, this.flashOpacity = 0, this.smokeOpacity = 0, this.flashCount = 2, this.smokeCount = 2, this.hits = 0, this.shots = 0, this.destroyed = 0, this.ammo = 30, this.weapon = WeaponType.rifle, this.reloading = false, this.aiming = false, this.sliding = false, this.reloadProgress = 0, this.hitMarker = 0, this.elapsed = 0, this.notice = '', this.pickupPrompt = '',  List<String> slots = const ['AK-47', 'M1911'], this.error}): _slots = slots;
+  const _TrainingState({this.phase = GamePhase.ready, this.score = 0, this.lastDamage = 0, this.scoreAward = 0, this.headshot = false, this.combatTextTime = 0, this.flashOpacity = 0, this.smokeOpacity = 0, this.flashCount = 2, this.smokeCount = 2, this.hits = 0, this.shots = 0, this.destroyed = 0, this.ammo = 30, this.weapon = WeaponType.rifle, this.reloading = false, this.aiming = false, this.sliding = false, this.reloadProgress = 0, this.hitMarker = 0, this.crosshairSpread = 0, this.elapsed = 0, this.notice = '', this.pickupPrompt = '',  List<String> slots = const ['M4A1', 'M1911'], this.error}): _slots = slots;
   
 
 @override@JsonKey() final  GamePhase phase;
@@ -259,6 +260,7 @@ class _TrainingState implements TrainingState {
 @override@JsonKey() final  bool sliding;
 @override@JsonKey() final  double reloadProgress;
 @override@JsonKey() final  double hitMarker;
+@override@JsonKey() final  double crosshairSpread;
 @override@JsonKey() final  double elapsed;
 @override@JsonKey() final  String notice;
 @override@JsonKey() final  String pickupPrompt;
@@ -281,18 +283,18 @@ _$TrainingStateCopyWith<_TrainingState> get copyWith => __$TrainingStateCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrainingState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.score, score) || other.score == score)&&(identical(other.lastDamage, lastDamage) || other.lastDamage == lastDamage)&&(identical(other.scoreAward, scoreAward) || other.scoreAward == scoreAward)&&(identical(other.headshot, headshot) || other.headshot == headshot)&&(identical(other.combatTextTime, combatTextTime) || other.combatTextTime == combatTextTime)&&(identical(other.flashOpacity, flashOpacity) || other.flashOpacity == flashOpacity)&&(identical(other.smokeOpacity, smokeOpacity) || other.smokeOpacity == smokeOpacity)&&(identical(other.flashCount, flashCount) || other.flashCount == flashCount)&&(identical(other.smokeCount, smokeCount) || other.smokeCount == smokeCount)&&(identical(other.hits, hits) || other.hits == hits)&&(identical(other.shots, shots) || other.shots == shots)&&(identical(other.destroyed, destroyed) || other.destroyed == destroyed)&&(identical(other.ammo, ammo) || other.ammo == ammo)&&(identical(other.weapon, weapon) || other.weapon == weapon)&&(identical(other.reloading, reloading) || other.reloading == reloading)&&(identical(other.aiming, aiming) || other.aiming == aiming)&&(identical(other.sliding, sliding) || other.sliding == sliding)&&(identical(other.reloadProgress, reloadProgress) || other.reloadProgress == reloadProgress)&&(identical(other.hitMarker, hitMarker) || other.hitMarker == hitMarker)&&(identical(other.elapsed, elapsed) || other.elapsed == elapsed)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.pickupPrompt, pickupPrompt) || other.pickupPrompt == pickupPrompt)&&const DeepCollectionEquality().equals(other.slots, _slots)&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrainingState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.score, score) || other.score == score)&&(identical(other.lastDamage, lastDamage) || other.lastDamage == lastDamage)&&(identical(other.scoreAward, scoreAward) || other.scoreAward == scoreAward)&&(identical(other.headshot, headshot) || other.headshot == headshot)&&(identical(other.combatTextTime, combatTextTime) || other.combatTextTime == combatTextTime)&&(identical(other.flashOpacity, flashOpacity) || other.flashOpacity == flashOpacity)&&(identical(other.smokeOpacity, smokeOpacity) || other.smokeOpacity == smokeOpacity)&&(identical(other.flashCount, flashCount) || other.flashCount == flashCount)&&(identical(other.smokeCount, smokeCount) || other.smokeCount == smokeCount)&&(identical(other.hits, hits) || other.hits == hits)&&(identical(other.shots, shots) || other.shots == shots)&&(identical(other.destroyed, destroyed) || other.destroyed == destroyed)&&(identical(other.ammo, ammo) || other.ammo == ammo)&&(identical(other.weapon, weapon) || other.weapon == weapon)&&(identical(other.reloading, reloading) || other.reloading == reloading)&&(identical(other.aiming, aiming) || other.aiming == aiming)&&(identical(other.sliding, sliding) || other.sliding == sliding)&&(identical(other.reloadProgress, reloadProgress) || other.reloadProgress == reloadProgress)&&(identical(other.hitMarker, hitMarker) || other.hitMarker == hitMarker)&&(identical(other.crosshairSpread, crosshairSpread) || other.crosshairSpread == crosshairSpread)&&(identical(other.elapsed, elapsed) || other.elapsed == elapsed)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.pickupPrompt, pickupPrompt) || other.pickupPrompt == pickupPrompt)&&const DeepCollectionEquality().equals(other.slots, _slots)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,phase,score,lastDamage,scoreAward,headshot,combatTextTime,flashOpacity,smokeOpacity,flashCount,smokeCount,hits,shots,destroyed,ammo,weapon,reloading,aiming,sliding,reloadProgress,hitMarker,elapsed,notice,pickupPrompt,const DeepCollectionEquality().hash(_slots),error]);
+    return Object.hashAll([runtimeType,phase,score,lastDamage,scoreAward,headshot,combatTextTime,flashOpacity,smokeOpacity,flashCount,smokeCount,hits,shots,destroyed,ammo,weapon,reloading,aiming,sliding,reloadProgress,hitMarker,crosshairSpread,elapsed,notice,pickupPrompt,const DeepCollectionEquality().hash(_slots),error]);
 }
 
 @override
 String toString() {
-    return 'TrainingState(phase: $phase, score: $score, lastDamage: $lastDamage, scoreAward: $scoreAward, headshot: $headshot, combatTextTime: $combatTextTime, flashOpacity: $flashOpacity, smokeOpacity: $smokeOpacity, flashCount: $flashCount, smokeCount: $smokeCount, hits: $hits, shots: $shots, destroyed: $destroyed, ammo: $ammo, weapon: $weapon, reloading: $reloading, aiming: $aiming, sliding: $sliding, reloadProgress: $reloadProgress, hitMarker: $hitMarker, elapsed: $elapsed, notice: $notice, pickupPrompt: $pickupPrompt, slots: $slots, error: $error)';
+    return 'TrainingState(phase: $phase, score: $score, lastDamage: $lastDamage, scoreAward: $scoreAward, headshot: $headshot, combatTextTime: $combatTextTime, flashOpacity: $flashOpacity, smokeOpacity: $smokeOpacity, flashCount: $flashCount, smokeCount: $smokeCount, hits: $hits, shots: $shots, destroyed: $destroyed, ammo: $ammo, weapon: $weapon, reloading: $reloading, aiming: $aiming, sliding: $sliding, reloadProgress: $reloadProgress, hitMarker: $hitMarker, crosshairSpread: $crosshairSpread, elapsed: $elapsed, notice: $notice, pickupPrompt: $pickupPrompt, slots: $slots, error: $error)';
 }
 
 
@@ -303,7 +305,7 @@ abstract mixin class _$TrainingStateCopyWith<$Res> implements $TrainingStateCopy
   factory _$TrainingStateCopyWith(_TrainingState value, $Res Function(_TrainingState) _then) = __$TrainingStateCopyWithImpl;
 @override @useResult
 $Res call({
- GamePhase phase, int score, int lastDamage, int scoreAward, bool headshot, double combatTextTime, double flashOpacity, double smokeOpacity, int flashCount, int smokeCount, int hits, int shots, int destroyed, int ammo, WeaponType weapon, bool reloading, bool aiming, bool sliding, double reloadProgress, double hitMarker, double elapsed, String notice, String pickupPrompt, List<String> slots, String? error
+ GamePhase phase, int score, int lastDamage, int scoreAward, bool headshot, double combatTextTime, double flashOpacity, double smokeOpacity, int flashCount, int smokeCount, int hits, int shots, int destroyed, int ammo, WeaponType weapon, bool reloading, bool aiming, bool sliding, double reloadProgress, double hitMarker, double crosshairSpread, double elapsed, String notice, String pickupPrompt, List<String> slots, String? error
 });
 
 
@@ -320,7 +322,7 @@ class __$TrainingStateCopyWithImpl<$Res>
 
 /// Create a copy of TrainingState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? score = null,Object? lastDamage = null,Object? scoreAward = null,Object? headshot = null,Object? combatTextTime = null,Object? flashOpacity = null,Object? smokeOpacity = null,Object? flashCount = null,Object? smokeCount = null,Object? hits = null,Object? shots = null,Object? destroyed = null,Object? ammo = null,Object? weapon = null,Object? reloading = null,Object? aiming = null,Object? sliding = null,Object? reloadProgress = null,Object? hitMarker = null,Object? elapsed = null,Object? notice = null,Object? pickupPrompt = null,Object? slots = null,Object? error = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? score = null,Object? lastDamage = null,Object? scoreAward = null,Object? headshot = null,Object? combatTextTime = null,Object? flashOpacity = null,Object? smokeOpacity = null,Object? flashCount = null,Object? smokeCount = null,Object? hits = null,Object? shots = null,Object? destroyed = null,Object? ammo = null,Object? weapon = null,Object? reloading = null,Object? aiming = null,Object? sliding = null,Object? reloadProgress = null,Object? hitMarker = null,Object? crosshairSpread = null,Object? elapsed = null,Object? notice = null,Object? pickupPrompt = null,Object? slots = null,Object? error = freezed,}) {
   return _then(_TrainingState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as GamePhase,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
@@ -342,6 +344,7 @@ as bool,aiming: null == aiming ? _self.aiming : aiming // ignore: cast_nullable_
 as bool,sliding: null == sliding ? _self.sliding : sliding // ignore: cast_nullable_to_non_nullable
 as bool,reloadProgress: null == reloadProgress ? _self.reloadProgress : reloadProgress // ignore: cast_nullable_to_non_nullable
 as double,hitMarker: null == hitMarker ? _self.hitMarker : hitMarker // ignore: cast_nullable_to_non_nullable
+as double,crosshairSpread: null == crosshairSpread ? _self.crosshairSpread : crosshairSpread // ignore: cast_nullable_to_non_nullable
 as double,elapsed: null == elapsed ? _self.elapsed : elapsed // ignore: cast_nullable_to_non_nullable
 as double,notice: null == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as String,pickupPrompt: null == pickupPrompt ? _self.pickupPrompt : pickupPrompt // ignore: cast_nullable_to_non_nullable

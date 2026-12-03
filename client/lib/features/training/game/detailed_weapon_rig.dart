@@ -123,7 +123,18 @@ class DetailedWeaponRig {
         ..rotation = entry.value.$2;
     }
     _nodes['Magazine']?.visible = true;
-    if (!weapon.reloading) return;
+    if (!weapon.reloading) {
+      if (weapon.flash > 0 && id != 'm24' && id != 'shotgun') {
+        final blowback = math.sin((weapon.flash / 0.055).clamp(0.0, 1.0) * math.pi);
+        final bolt = _nodes['Slide'] ?? _nodes['Bolt'] ?? _nodes['ChargingHandle'];
+        if (bolt != null && _rest.containsKey(bolt)) {
+          bolt.position =
+              _rest[bolt]!.$1 +
+              vm.Vector3(0, 0, blowback * (id == 'm1911' ? .055 : .065));
+        }
+      }
+      return;
+    }
     final t = weapon.reloadProgress;
     double smooth(double from, double to) {
       final x = ((t - from) / (to - from)).clamp(0.0, 1.0);

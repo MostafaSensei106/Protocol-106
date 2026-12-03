@@ -3,9 +3,18 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 
 enum SoundCue {
   grenadeThrow,
+  fireInTheHole,
   grenadeBounce,
+  smokeBounce,
   flashbang,
+  flashbang2,
   smoke,
+  shellDrop1,
+  shellDrop2,
+  shellDrop3,
+  shotgunShellDrop1,
+  shotgunShellDrop2,
+  shotgunShellDrop3,
   rifle,
   pistol,
   shotgun,
@@ -76,9 +85,18 @@ class GameAudio {
     }
     const names = {
       SoundCue.grenadeThrow: 'grenade_throw',
+      SoundCue.fireInTheHole: 'fire_in_the_hole',
       SoundCue.grenadeBounce: 'grenade_bounce',
+      SoundCue.smokeBounce: 'smoke_bounce',
       SoundCue.flashbang: 'flashbang',
+      SoundCue.flashbang2: 'flashbang2',
       SoundCue.smoke: 'smoke',
+      SoundCue.shellDrop1: 'shell_drop1',
+      SoundCue.shellDrop2: 'shell_drop2',
+      SoundCue.shellDrop3: 'shell_drop3',
+      SoundCue.shotgunShellDrop1: 'shotgun_shell_drop1',
+      SoundCue.shotgunShellDrop2: 'shotgun_shell_drop2',
+      SoundCue.shotgunShellDrop3: 'shotgun_shell_drop3',
       SoundCue.rifle: 'm4_fire',
       SoundCue.pistol: 'pistol_fire',
       SoundCue.shotgun: 'shotgun_fire',
@@ -131,13 +149,23 @@ class GameAudio {
   void play(SoundCue cue) {
     final source = _sources[cue];
     if (!_ready || _disposed || source == null || volume == 0) return;
+    final isStep = cue == SoundCue.step || cue == SoundCue.step2;
+    final isShell =
+        cue == SoundCue.shellDrop1 ||
+        cue == SoundCue.shellDrop2 ||
+        cue == SoundCue.shellDrop3 ||
+        cue == SoundCue.shotgunShellDrop1 ||
+        cue == SoundCue.shotgunShellDrop2 ||
+        cue == SoundCue.shotgunShellDrop3;
+    final cueScale = isShell
+        ? 0.45
+        : cue == SoundCue.fireInTheHole
+        ? 0.9
+        : 1.0;
     _engine.play(
       source,
-      volume:
-          volume *
-          ((cue == SoundCue.step || cue == SoundCue.step2)
-              ? footstepsVolume
-              : effectsVolume),
+      volume: volume * (isStep ? footstepsVolume : effectsVolume) * cueScale,
+      pan: isShell ? 0.22 : 0.0,
     );
   }
 

@@ -109,7 +109,7 @@ class WeaponState {
     ammo--;
     cooldown = type.cycle;
     recoil = math.min(1.5, recoil + type.kick);
-    flash = 0.045;
+    flash = 0.055;
     return true;
   }
 

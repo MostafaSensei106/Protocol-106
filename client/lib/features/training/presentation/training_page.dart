@@ -17,6 +17,7 @@ import '../game/training_cubit.dart';
 import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
+import '../game/weapon_state.dart';
 import 'touch_controls.dart';
 import 'training_hud.dart';
 import 'training_menu.dart';
@@ -37,6 +38,7 @@ class _TrainingPageState extends State<TrainingPage> {
   late final AppLifecycleListener _lifecycle;
   bool _loaded = false, _disposed = false;
   bool _mouseCaptured = false;
+  int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
   bool get _touch =>
       defaultTargetPlatform == TargetPlatform.android ||
@@ -111,6 +113,7 @@ class _TrainingPageState extends State<TrainingPage> {
     if (_pointer?.isSupported ?? false) {
       try {
         _pendingLook = Offset.zero;
+        _ignoreLookFrames = 2;
         _pointer!.drainDelta();
         await _pointer!.capture();
         _pointer!.drainDelta();
@@ -216,16 +219,25 @@ class _TrainingPageState extends State<TrainingPage> {
     if (_game.state.phase != GamePhase.playing) {
       return;
     }
-    if (_pointer != null) _look(_pointer!.drainDelta());
+    if (_pointer != null) {
+      final capturedDelta = _pointer!.drainDelta();
+      if (_ignoreLookFrames > 0) {
+        _ignoreLookFrames--;
+      } else {
+        _look(capturedDelta);
+      }
+    }
     final settings = context.read<SettingsCubit>().state;
     final delta = _pendingLook;
     _pendingLook = Offset.zero;
     _game.player.look(
-      delta.dx,
-      delta.dy,
+      delta.dx.clamp(-360.0, 360.0),
+      delta.dy.clamp(-360.0, 360.0),
       settings.sensitivity * (_touch ? 1.7 : 1),
       invertY: settings.invertY,
       aiming: _game.input.aiming,
+      aimBlend: _world?.aimProgress ?? (_game.input.aiming ? 1.0 : 0.0),
+      adsMultiplier: _game.weapon.type == WeaponType.sniper ? 0.50 : 0.72,
     );
     _audio.volume = settings.volume;
     _audio.effectsVolume = settings.effectsVolume;

@@ -334,6 +334,12 @@ class _SettingsPageState extends State<SettingsPage> {
                                 s.invertY,
                                 (v) => cubit.update(s.copyWith(invertY: v)),
                               ),
+                              _toggle(
+                                'SMOOTH CAMERA',
+                                'Gently filter mouse micro-jitter without adding lag.',
+                                s.smoothLook,
+                                (v) => cubit.update(s.copyWith(smoothLook: v)),
+                              ),
                               _section(
                                 'KEYBOARD MAP',
                                 'Bindings used in the training arena.',
@@ -341,11 +347,14 @@ class _SettingsPageState extends State<SettingsPage> {
                               for (final item in [
                                 ('W / A / S / D', 'MOVE'),
                                 ('SHIFT', 'SPRINT'),
+                                ('CTRL', 'CROUCH'),
                                 ('SPACE', 'JUMP'),
                                 ('C', 'SLIDE WHILE RUNNING'),
                                 ('LEFT MOUSE', 'FIRE'),
                                 ('RIGHT MOUSE', 'AIM'),
                                 ('R', 'RELOAD'),
+                                ('Q', 'THROW FLASHBANG'),
+                                ('E', 'THROW SMOKE'),
                                 ('1 / 2', 'EQUIP SLOT'),
                                 ('F', 'PICK UP / SWAP WEAPON'),
                                 ('G', 'DROP WEAPON'),

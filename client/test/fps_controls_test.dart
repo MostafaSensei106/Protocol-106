@@ -100,4 +100,35 @@ void main() {
       expect(solved.elbow.storage.every((v) => v.isFinite), isTrue);
     }
   });
+  test('Smooth look and ADS aimBlend interpolate cleanly without snapping', () {
+    final p = PlayerController();
+    p.look(100, 0, 0.0025, aimBlend: 0.5, adsMultiplier: 0.5);
+    expect(p.yaw, closeTo(0.1875, 1e-6));
+    p.mouse.stepVisual(1 / 60, smooth: true);
+    expect(p.mouse.visualYaw, greaterThan(0));
+    expect(p.mouse.visualYaw, lessThan(p.yaw));
+    for (var i = 0; i < 20; i++) {
+      p.mouse.stepVisual(1 / 60, smooth: true);
+    }
+    expect(p.mouse.visualYaw, closeTo(p.yaw, 1e-4));
+    p.mouse.stepVisual(1 / 60, smooth: false);
+    expect(p.mouse.visualYaw, p.yaw);
+  });
+  test('Curb step-up smooths vertical camera eye transition', () {
+    final p = PlayerController()..position.setValues(0, 0, 0);
+    final arena = ArenaLayout()
+      ..boxes.add(ArenaBox(Vector3(0, 0.1, 2.5), Vector3(2, 0.2, 4.0)));
+    final input = GameInput()..forward = 1;
+    var maxStepJump = 0.0;
+    var prevEyeY = p.eye.y;
+    for (var i = 0; i < 60; i++) {
+      p.step(input, arena, 1 / 120);
+      maxStepJump = (p.eye.y - prevEyeY).abs() > maxStepJump
+          ? (p.eye.y - prevEyeY).abs()
+          : maxStepJump;
+      prevEyeY = p.eye.y;
+    }
+    expect(p.position.y, closeTo(0.2, 1e-4));
+    expect(maxStepJump, lessThan(0.05));
+  });
 }

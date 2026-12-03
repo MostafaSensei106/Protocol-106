@@ -7,9 +7,23 @@
     "bytes": 82392
   },
   {
+    "name": "fire_in_the_hole",
+    "file": "assets/resources/audio/source/fire_in_the_hole.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/radio/ct_fireinhole.wav",
+    "sha256": "a2672154c93403e0bc16f64eb4e30173ce7d3ace841bb1821da29b68a02bdfa4",
+    "bytes": 31674
+  },
+  {
     "name": "grenade_bounce",
     "file": "assets/resources/audio/source/grenade_bounce.wav",
     "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/flashbang/grenade_hit1.wav",
+    "sha256": "5364d616ebecdd716c9f8b71c77b89f9dcf8df74a135956e014a0c80b65576fc",
+    "bytes": 6582
+  },
+  {
+    "name": "smoke_bounce",
+    "file": "assets/resources/audio/source/smoke_bounce.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/smokegrenade/grenade_hit1.wav",
     "sha256": "5364d616ebecdd716c9f8b71c77b89f9dcf8df74a135956e014a0c80b65576fc",
     "bytes": 6582
   },
@@ -21,11 +35,60 @@
     "bytes": 192224
   },
   {
+    "name": "flashbang2",
+    "file": "assets/resources/audio/source/flashbang2.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/flashbang/flashbang_explode2.wav",
+    "sha256": "5c493c75c172d5a65bff638c994e823e50484e263db2563a131bbc9932d9b3fa",
+    "bytes": 96204
+  },
+  {
     "name": "smoke",
     "file": "assets/resources/audio/source/smoke.wav",
     "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/weapons/smokegrenade/sg_explode.wav",
     "sha256": "c1676094892bab13b106133fbd55aabf005286d283a9e5453a2eec5f55205c8a",
     "bytes": 285556
+  },
+  {
+    "name": "shell_drop1",
+    "file": "assets/resources/audio/source/shell_drop1.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/player/pl_shell1.wav",
+    "sha256": "7884ba0769773505d4ee213494104b52e767f0ca1043e6a0af49f26818171a0c",
+    "bytes": 60176
+  },
+  {
+    "name": "shell_drop2",
+    "file": "assets/resources/audio/source/shell_drop2.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/player/pl_shell2.wav",
+    "sha256": "a2389a96d83e079f5ba235cc71cbaf7c96d45a35c254b63dea62ab23239b966b",
+    "bytes": 51220
+  },
+  {
+    "name": "shell_drop3",
+    "file": "assets/resources/audio/source/shell_drop3.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/player/pl_shell3.wav",
+    "sha256": "fd49e2e34570e64ecaccd78cc92b5566687b4751eeb0e264832a545a1254df84",
+    "bytes": 29442
+  },
+  {
+    "name": "shotgun_shell_drop1",
+    "file": "assets/resources/audio/source/shotgun_shell_drop1.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/weapons/fx/tink/shotgun_shell1.wav",
+    "sha256": "cb7208ab1696219eadb672ebe522c2d3fb546616f0c92416ea8b6b10062b756f",
+    "bytes": 49122
+  },
+  {
+    "name": "shotgun_shell_drop2",
+    "file": "assets/resources/audio/source/shotgun_shell_drop2.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/weapons/fx/tink/shotgun_shell2.wav",
+    "sha256": "6a739a0cac15f035c7a37e1d45d4f99a277439d1923b6fa5cc5c4b9c66bc88f5",
+    "bytes": 47994
+  },
+  {
+    "name": "shotgun_shell_drop3",
+    "file": "assets/resources/audio/source/shotgun_shell_drop3.wav",
+    "url": "https://raw.githubusercontent.com/sourcesounds/hl2/master/sound/weapons/fx/tink/shotgun_shell3.wav",
+    "sha256": "e688af3a843372e11bc6c1551efb99082f3f2254eb1d4c23fd0f126de2768241",
+    "bytes": 50426
   },
   {
     "name": "ak47_fire",

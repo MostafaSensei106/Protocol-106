@@ -53,6 +53,7 @@ class PlayerController {
   bool crouching = false, sprinting = false;
   double _coyoteTime = 0, _jumpBuffer = 0;
   double slideRemaining = 0, _slideCooldown = 0, _eyeHeight = eyeHeight;
+  double _stepSmoothY = 0;
 
   bool get sliding => slideRemaining > 0;
   double get bodyHeight => sliding || crouching ? 1.0 : height;
@@ -63,7 +64,7 @@ class PlayerController {
     math.cos(yaw) * math.cos(pitch),
   );
   Vector3 get right => Vector3(math.cos(yaw), 0, -math.sin(yaw));
-  Vector3 get eye => position + Vector3(0, _eyeHeight, 0);
+  Vector3 get eye => position + Vector3(0, _eyeHeight + _stepSmoothY, 0);
   double get horizontalSpeed =>
       math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 
@@ -74,13 +75,21 @@ class PlayerController {
     bool invertY = false,
     double adsMultiplier = .75,
     bool? aiming,
-  }) => mouse.apply(
-    dx,
-    dy,
-    sensitivity,
-    invertY: invertY,
-    aimScale: (aiming ?? _isAiming) ? adsMultiplier : 1,
-  );
+    double? aimBlend,
+  }) {
+    final blend = (aimBlend ?? ((aiming ?? _isAiming) ? 1.0 : 0.0)).clamp(
+      0.0,
+      1.0,
+    );
+    final aimScale = 1.0 - (1.0 - adsMultiplier) * blend;
+    mouse.apply(
+      dx,
+      dy,
+      sensitivity,
+      invertY: invertY,
+      aimScale: aimScale,
+    );
+  }
 
   void step(GameInput input, ArenaLayout arena, double dt) {
     _isAiming = input.aiming;
@@ -146,7 +155,16 @@ class PlayerController {
     }
 
     velocity.y -= 20 * dt;
+    final prevY = position.y;
+    final wasGrounded = grounded;
     body.move(arena.boxes, bodyHeight, dt, floorAt: arena.terrain.height);
+    if (wasGrounded && grounded) {
+      final dy = position.y - prevY;
+      if (dy.abs() > 0.015 && dy.abs() <= 0.35) {
+        _stepSmoothY = (_stepSmoothY - dy).clamp(-0.35, 0.35);
+      }
+    }
+    _stepSmoothY *= math.exp(-22 * dt);
     // A forest perimeter prevents leaving the authored ground without walls.
     position.x = position.x.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
     position.z = position.z.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
@@ -169,5 +187,6 @@ class PlayerController {
     slideRemaining = 0;
     _slideCooldown = 0;
     _eyeHeight = eyeHeight;
+    _stepSmoothY = 0;
   }
 }

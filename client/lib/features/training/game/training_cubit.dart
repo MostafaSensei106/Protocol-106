@@ -40,10 +40,12 @@ class TrainingCubit extends Cubit<TrainingState> {
   final arena = ArenaLayout();
   final player = PlayerController();
   final _previousEye = Vector3(0, PlayerController.eyeHeight, -8);
+  double get renderAlpha =>
+      (_accumulator / AppConfig.simulationStep).clamp(0.0, 1.0);
   Vector3 get renderEye {
     final eye = player.eye;
     if ((eye - _previousEye).length2 > 1) return eye;
-    final alpha = (_accumulator / AppConfig.simulationStep).clamp(0.0, 1.0);
+    final alpha = renderAlpha;
     return _previousEye * (1 - alpha) + eye * alpha;
   }
 
@@ -51,6 +53,11 @@ class TrainingCubit extends Cubit<TrainingState> {
   final weapon = WeaponState();
   final feedback = WeaponFeedback();
   Vector3 get aimForward => feedback.direction(player.yaw, player.pitch);
+  Vector3 renderAimForward({bool smooth = false}) => feedback.direction(
+    smooth ? player.mouse.visualYaw : player.yaw,
+    smooth ? player.mouse.visualPitch : player.pitch,
+    alpha: renderAlpha,
+  );
   final grenades = <TrainingGrenade>[];
   int flashCount = 2, smokeCount = 2, _grenadeId = 0;
   double _throwCooldown = 0,
@@ -81,13 +88,15 @@ class TrainingCubit extends Cubit<TrainingState> {
       ),
     );
     onSound?.call(SoundCue.grenadeThrow);
+    onSound?.call(SoundCue.fireInTheHole);
     _publish();
   }
 
   final inventory = <WeaponType>[WeaponType.rifle, WeaponType.pistol];
   final pickups = <WeaponPickup>[];
   int _nextPickupId = 0;
-  double landingImpulse = 0;
+  final landingSpring = DampedSpring();
+  double get landingImpulse => landingSpring.at(renderAlpha);
   bool _wasAiming = false, _lastTrigger = false;
   int _foot = 0;
   int? preferredPickupId;
@@ -276,7 +285,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       ..clear()
       ..addAll([WeaponType.rifle, WeaponType.pistol]);
     _resetPickups();
-    landingImpulse = 0;
+    landingSpring.reset();
     feedback.reset();
     grenades.clear();
     flashCount = smokeCount = 2;
@@ -336,11 +345,17 @@ class TrainingCubit extends Cubit<TrainingState> {
       final old = grenade.detonated;
       final bounces = grenade.body.bounces;
       grenade.step(dt, arena.boxes, arena.terrain);
-      if (grenade.body.bounces > bounces) onSound?.call(SoundCue.grenadeBounce);
+      if (grenade.body.bounces > bounces) {
+        onSound?.call(
+          grenade.type == GrenadeType.smoke
+              ? SoundCue.smokeBounce
+              : SoundCue.grenadeBounce,
+        );
+      }
       if (!old && grenade.detonated) {
         onSound?.call(
           grenade.type == GrenadeType.flash
-              ? SoundCue.flashbang
+              ? (grenade.id.isEven ? SoundCue.flashbang : SoundCue.flashbang2)
               : SoundCue.smoke,
         );
         if (grenade.type == GrenadeType.flash) {
@@ -364,9 +379,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     final verticalSpeed = player.velocity.y;
     _previousEye.setFrom(player.eye);
     player.step(input, arena, dt);
-    landingImpulse *= math.exp(-10 * dt);
-    if (!wasGrounded && player.grounded) {
-      landingImpulse = math.min(1, -verticalSpeed / 9);
+    landingSpring.step(dt, 18);
+    if (!wasGrounded && player.grounded && verticalSpeed < -1.5) {
+      landingSpring.velocity += math.min(1.0, -verticalSpeed / 9.0) * 14.0;
     }
     for (final target in targets) {
       target.tick(dt, elapsed);
@@ -523,6 +538,11 @@ class TrainingCubit extends Cubit<TrainingState> {
       sliding: player.sliding,
       reloadProgress: weapon.reloadProgress,
       hitMarker: hitMarker,
+      crosshairSpread:
+          (weapon.recoil * 0.85 +
+                  (player.horizontalSpeed / 7.0) * 0.45 +
+                  (player.grounded ? 0.0 : 0.65))
+              .clamp(0.0, 2.2),
       elapsed: elapsed,
       pickupPrompt: nearbyPickup == null
           ? ''

@@ -14,6 +14,8 @@ class _Casing {
   _Casing(this.node);
   final Node node;
   BallisticBody? body;
+  WeaponType type = WeaponType.rifle;
+  int bouncesPlayed = 0;
   double age = 5;
 }
 
@@ -59,11 +61,16 @@ class CombatEffects {
     int shot,
   ) {
     final shell = _casings[_cursor++ % _casings.length];
+    final spread = (shot % 5 - 2) * 0.12;
     shell.body = BallisticBody(
       at.clone(),
-      right * (1.5 + (shot % 3) * .2) + vm.Vector3(0, 1.7, 0) - forward * .5,
+      right * (1.45 + (shot % 3) * .22) +
+          vm.Vector3(0, 1.6 + (shot % 4) * .12, 0) -
+          forward * (.45 + spread),
       radius: .012,
     );
+    shell.type = type;
+    shell.bouncesPlayed = 0;
     shell.age = 0;
     shell.node
       ..visible = true
@@ -73,7 +80,12 @@ class CombatEffects {
           : vm.Vector3.all(1);
   }
 
-  void update(double dt, List<TrainingGrenade> grenades, ArenaLayout arena) {
+  void update(
+    double dt,
+    List<TrainingGrenade> grenades,
+    ArenaLayout arena, {
+    void Function(WeaponType type)? onCasingBounce,
+  }) {
     dt = dt.clamp(0, .1);
     for (final shell in _casings) {
       shell.age += dt;
@@ -82,13 +94,18 @@ class CombatEffects {
         continue;
       }
       final body = shell.body!;
+      final prevBounces = body.bounces;
       body.step(dt, arena.boxes, floorAt: arena.terrain.height);
+      if (body.bounces > prevBounces && shell.bouncesPlayed == 0) {
+        shell.bouncesPlayed++;
+        onCasingBounce?.call(shell.type);
+      }
       shell.node.position = body.position;
       if (body.velocity.length2 > .08) {
         shell.node.rotation = vm.Quaternion.euler(
-          shell.age * 11,
-          shell.age * 8,
-          shell.age * 4,
+          shell.age * 13,
+          shell.age * 9,
+          shell.age * 5,
         );
       }
     }

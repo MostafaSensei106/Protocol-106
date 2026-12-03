@@ -8,6 +8,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:flutter_scene/physics.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/physics/scene_body_component.dart';
 import '../../../core/rendering/scene_atmosphere.dart';
@@ -50,14 +51,21 @@ class TrainingScene {
   final _pickupNodes = <int, Node>{};
   final _effects = WeaponEffects();
   final _combat = CombatEffects();
-  double _lastYaw = 0, _lastPitch = 0, _lookSwayX = 0, _lookSwayY = 0;
-  int _lastShot = 0;
+  double _lastYaw = 0,
+      _lastPitch = 0,
+      _lookSwayX = 0,
+      _lookSwayY = 0,
+      _lookRoll = 0;
+  int _lastShot = 0, _shellCursor = 0;
   double _pickTimer = 0;
   late Node _flash, _impact;
+  late PointLight _muzzleLight;
+  vm.Vector3 _lastMuzzleLocal = vm.Vector3(0, .04, .5);
   bool _disposed = false;
   double _aim = 0;
-  double _bob = 0;
-  double _sprintPose = 0, _wallLowering = 0;
+  double get aimProgress => _aim;
+  double _bob = 0, _bobWeight = 0;
+  double _sprintPose = 0, _slidePose = 0, _wallLowering = 0, _strafeTilt = 0;
 
   Future<void> load() async {
     await Scene.initializeStaticResources();
@@ -178,19 +186,50 @@ class TrainingScene {
       _weaponRig.add(holder);
       _guns[type] = holder;
     }
-    _flash =
+    final flashMaterial = _material(
+      vm.Vector3(1.0, 0.85, 0.35),
+      roughness: 0.2,
+      emission: vm.Vector3(9.5, 4.5, 1.0),
+    );
+    _muzzleLight = PointLight(
+      color: vm.Vector3(1.0, 0.72, 0.30),
+      intensity: 0,
+      range: 7.5,
+    );
+    _flash = Node(name: 'muzzle flash')
+      ..addComponent(PointLightComponent(_muzzleLight))
+      ..add(
         Node(
-            name: 'muzzle flash',
-            mesh: Mesh(
-              SphereGeometry(radius: 0.055),
-              _material(
-                vm.Vector3(1, 0.7, 0.15),
-                emission: vm.Vector3(7, 3, 0.4),
-              ),
-            ),
+            name: 'muzzle core',
+            mesh: Mesh(SphereGeometry(radius: 0.022), flashMaterial),
           )
-          ..scale = vm.Vector3(1, 1, 2.5)
-          ..visible = false;
+          ..scale = vm.Vector3(1, 1, 2.4)
+          ..shadowCastingMode = ShadowCastingMode.off
+          ..raycastable = false,
+      )
+      ..add(
+        Node(
+          name: 'muzzle fin h',
+          mesh: Mesh(
+            CuboidGeometry(vm.Vector3(0.11, 0.005, 0.08)),
+            flashMaterial,
+          ),
+        )
+          ..shadowCastingMode = ShadowCastingMode.off
+          ..raycastable = false,
+      )
+      ..add(
+        Node(
+          name: 'muzzle fin v',
+          mesh: Mesh(
+            CuboidGeometry(vm.Vector3(0.005, 0.11, 0.08)),
+            flashMaterial,
+          ),
+        )
+          ..shadowCastingMode = ShadowCastingMode.off
+          ..raycastable = false,
+      )
+      ..visible = false;
     _weaponRig.add(_flash);
     _impact = Node(
       name: 'hit spark',
@@ -213,24 +252,35 @@ class TrainingScene {
   }
 
   PerspectiveCamera camera(GameSettings settings) {
-    final eye = game.renderEye - vm.Vector3(0, game.landingImpulse * .018, 0);
-    final direction = game.aimForward;
+    final alpha = game.renderAlpha;
+    final direction = game.renderAimForward(smooth: settings.smoothLook);
     final right = vm.Vector3(0, 1, 0).cross(direction).normalized();
     final up = direction.cross(right).normalized();
+    final swayScale = settings.weaponSway * (1 - _aim * 0.75) * _bobWeight;
+    final bobVertical = math.cos(_bob * 2) * 0.015 * swayScale;
+    final bobHorizontal = math.sin(_bob) * 0.009 * swayScale;
+    final eye =
+        game.renderEye +
+        right * bobHorizontal +
+        vm.Vector3(0, bobVertical - game.landingImpulse * 0.07, 0);
+    final rollAngle =
+        game.feedback.roll.at(alpha) + _strafeTilt + _slidePose * 0.045;
     final rolledUp = vm.Quaternion.axisAngle(
       direction,
-      game.feedback.roll.value,
+      rollAngle,
     ).rotated(up);
+    final fovDeg =
+        (settings.fieldOfView +
+                3.5 * _sprintPose +
+                5.0 * _slidePose -
+                (game.weapon.type == WeaponType.sniper ? 40.0 : 18.0) * _aim -
+                game.feedback.fovKick.at(alpha))
+            .clamp(30.0, 115.0);
     return PerspectiveCamera(
       position: eye,
       target: eye + direction,
       up: rolledUp,
-      fovRadiansY:
-          (settings.fieldOfView +
-              0 -
-              (game.weapon.type == WeaponType.sniper ? 40 : 18) * _aim) *
-          math.pi /
-          180,
+      fovRadiansY: fovDeg * math.pi / 180,
     );
   }
 
@@ -270,8 +320,16 @@ class TrainingScene {
 
   void update(double dt, GameSettings settings, {double aspectRatio = 16 / 9}) {
     applySettings(settings);
-    _aim += (game.input.aiming ? 1 - _aim : -_aim) * (1 - math.exp(-15 * dt));
-    _bob += game.player.horizontalSpeed * dt * 1.9;
+    final safeDt = dt.clamp(0.0, 0.05);
+    final alpha = game.renderAlpha;
+    game.player.mouse.stepVisual(safeDt, smooth: settings.smoothLook);
+    _aim +=
+        (game.input.aiming ? 1 - _aim : -_aim) * (1 - math.exp(-15 * safeDt));
+    final speedNorm = game.player.grounded && !game.player.sliding
+        ? (game.player.horizontalSpeed / 7).clamp(0.0, 1.0)
+        : 0.0;
+    _bobWeight += (speedNorm - _bobWeight) * (1 - math.exp(-10 * safeDt));
+    _bob += game.player.horizontalSpeed * safeDt * 1.9;
     final playerCamera = camera(settings);
     _viewRig.lookAtFrom(
       playerCamera.position,
@@ -368,17 +426,23 @@ class TrainingScene {
     final reload = w.reloading
         ? ReloadMotion.sample(w.reloadProgress, w.type)
         : const ReloadMotion(0, 0, 0);
-    final dyaw = (game.player.yaw - _lastYaw).clamp(-.08, .08);
-    final dpitch = (game.player.pitch - _lastPitch).clamp(-.08, .08);
+    final dyaw = game.player.yaw - _lastYaw;
+    final dpitch = game.player.pitch - _lastPitch;
     _lastYaw = game.player.yaw;
     _lastPitch = game.player.pitch;
-    final returnRate = 1 - math.exp(-18 * dt);
-    _lookSwayX += (-dyaw * .22 - _lookSwayX) * returnRate;
-    _lookSwayY += (dpitch * .18 - _lookSwayY) * returnRate;
+    final yawRate = safeDt > 1e-4 ? (dyaw / safeDt).clamp(-6.0, 6.0) : 0.0;
+    final pitchRate = safeDt > 1e-4 ? (dpitch / safeDt).clamp(-6.0, 6.0) : 0.0;
+    final returnRate = 1 - math.exp(-14 * safeDt);
+    _lookSwayX += (-yawRate * .0055 - _lookSwayX) * returnRate;
+    _lookSwayY += (pitchRate * .0045 - _lookSwayY) * returnRate;
+    _lookRoll += (-yawRate * .011 - _lookRoll) * returnRate;
     final rig = _rigs[w.type];
     final sprint = game.player.sprinting && game.player.grounded
         ? (game.player.horizontalSpeed / 7).clamp(0.0, 1.0) * (1 - _aim)
         : 0.0;
+    final slideTarget = game.player.sliding ? 1.0 : 0.0;
+    final strafeTarget =
+        -game.input.strafe * 0.015 * settings.weaponSway * (1 - _aim * 0.6);
     final obstruction = game.arena.boxes
         .map(
           (box) =>
@@ -387,27 +451,30 @@ class TrainingScene {
         .whereType<double>()
         .fold<double>(1.1, math.min);
     final wallLowering = ((1.1 - obstruction) / 0.7).clamp(0.0, 1.0);
-    final poseBlend = 1 - math.exp(-12 * dt);
+    final poseBlend = 1 - math.exp(-12 * safeDt);
     _sprintPose += (sprint - _sprintPose) * poseBlend;
+    _slidePose += (slideTarget - _slidePose) * poseBlend;
+    _strafeTilt += (strafeTarget - _strafeTilt) * poseBlend;
     _wallLowering += (wallLowering - _wallLowering) * poseBlend;
-    final bob = game.player.grounded && !game.player.sliding
-        ? game.player.horizontalSpeed / 7
-        : 0.0;
-    final swayX = math.sin(_bob) * 0.012 * bob * settings.weaponSway,
-        swayY = math.cos(_bob * 2) * 0.009 * bob * settings.weaponSway;
+    final swayX = math.sin(_bob) * 0.012 * _bobWeight * settings.weaponSway,
+        swayY = math.cos(_bob * 2) * 0.009 * _bobWeight * settings.weaponSway;
     final hip = rig?.hipPosition ?? vm.Vector3.zero();
     final aim = rig?.aimPosition ?? vm.Vector3.zero();
     final base = hip * (1 - _aim) + aim * _aim;
+    final fb = game.feedback;
     _weaponRig.position =
         base +
         vm.Vector3(
-          swayX * (1 - _aim * .8) + _lookSwayX * (1 - _aim * .9),
+          swayX * (1 - _aim * .8) +
+              _lookSwayX * (1 - _aim * .85) +
+              fb.weaponJoltX.at(alpha) * .018,
           swayY * (1 - _aim * .8) +
-              _lookSwayY -
+              _lookSwayY * (1 - _aim * .7) +
+              fb.weaponRise.at(alpha) * .022 -
               reload.lower -
               _sprintPose * .04 -
               _wallLowering * .07,
-          -game.feedback.kick.value - _wallLowering * .10 - w.equip * .18,
+          -fb.kick.at(alpha) - _wallLowering * .10 - w.equip * .18,
         );
     final hipRotation = rig?.hipRotation ?? vm.Quaternion.identity();
     _weaponRig.rotation =
@@ -418,12 +485,17 @@ class TrainingScene {
           hipRotation.w * (1 - _aim) + _aim,
         ).normalized() *
         vm.Quaternion.euler(
-          -game.feedback.pitch.value * .65 +
+          -fb.weaponPitch.at(alpha) -
+              fb.pitch.at(alpha) * .35 +
               _sprintPose * .25 +
               reload.tilt +
               w.equip * .35,
-          0,
-          reload.roll - _sprintPose * .18 + game.feedback.roll.value,
+          fb.weaponYaw.at(alpha) + _lookSwayX * .65,
+          reload.roll -
+              _sprintPose * .18 +
+              _lookRoll * (1 - _aim * .7) +
+              fb.weaponRoll.at(alpha) +
+              fb.roll.at(alpha) * .4,
         );
     rig?.update(w);
     assert(
@@ -433,20 +505,41 @@ class TrainingScene {
           (rig.muzzle! - rig.grip!).dot(game.player.forward) > 0,
       'The weapon muzzle must face away from the player.',
     );
-    _flash.position = vm.Vector3(0, .04, w.type.length * .7);
-    _flash.visible = false;
+    final worldMuzzle =
+        rig?.muzzle ??
+        _weaponRig.globalTransform.transform3(
+          vm.Vector3(0, .04, w.type.length * .7),
+        );
+    _lastMuzzleLocal = vm.Matrix4.inverted(_weaponRig.globalTransform)
+        .transform3(worldMuzzle.clone());
+    if (w.flash > 0 && w.type != WeaponType.unarmed) {
+      final flashLife = (w.flash / 0.055).clamp(0.0, 1.0);
+      final weaponFlashScale = switch (w.type) {
+        WeaponType.shotgun || WeaponType.sniper => 1.35,
+        WeaponType.pistol || WeaponType.smg => 0.8,
+        _ => 1.0,
+      };
+      _flash
+        ..visible = true
+        ..position = _lastMuzzleLocal
+        ..rotation = vm.Quaternion.euler(0, 0, game.shots * 1.15)
+        ..scale = vm.Vector3.all((0.55 + 0.55 * flashLife) * weaponFlashScale);
+      _muzzleLight.intensity = flashLife * 6.5;
+    } else {
+      _flash.visible = false;
+      _muzzleLight.intensity = 0;
+    }
     if (game.shots > _lastShot) {
       _lastShot = game.shots;
-      final world =
-          rig?.muzzle ??
-          _weaponRig.globalTransform.transform3(
-            vm.Vector3(0, .04, w.type.length * .7),
-          );
-      final local = vm.Matrix4.inverted(_weaponRig.globalTransform)
-          .transform3(world.clone());
-      _effects.fire(local, world, game.impact);
+      _effects.fire(
+        _lastMuzzleLocal,
+        worldMuzzle,
+        game.aimForward,
+        w.type,
+        game.impact,
+      );
       _combat.eject(
-        rig?.ejection ?? (world - game.aimForward * .22),
+        rig?.ejection ?? (worldMuzzle - game.aimForward * .22),
         game.player.right,
         game.aimForward,
         w.type,
@@ -454,7 +547,26 @@ class TrainingScene {
       );
     }
     _lastShot = game.shots;
-    _combat.update(dt, game.grenades, game.arena);
+    _combat.update(
+      safeDt,
+      game.grenades,
+      game.arena,
+      onCasingBounce: (type) {
+        final idx = _shellCursor++ % 3;
+        final cue = type == WeaponType.shotgun
+            ? switch (idx) {
+                0 => SoundCue.shotgunShellDrop1,
+                1 => SoundCue.shotgunShellDrop2,
+                _ => SoundCue.shotgunShellDrop3,
+              }
+            : switch (idx) {
+                0 => SoundCue.shellDrop1,
+                1 => SoundCue.shellDrop2,
+                _ => SoundCue.shellDrop3,
+              };
+        game.onSound?.call(cue);
+      },
+    );
     _impact.visible = game.impactTime > 0 && game.impact != null;
     if (game.impact != null) {
       _impact.position = game.impact! - game.player.forward * 0.04;

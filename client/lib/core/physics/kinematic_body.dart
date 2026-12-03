@@ -53,8 +53,15 @@ class KinematicBody {
     final floor = floorAt?.call(position.x, position.z) ?? 0;
     if (velocity.y <= 0 &&
         (position.y <= floor ||
-            (onGround && floor - position.y > -stepHeight))) {
+            (onGround &&
+                floor - position.y > -stepHeight &&
+                canOccupy(boxes, height, at: position.clone()..y = floor)))) {
       position.y = floor;
+      velocity.y = 0;
+      grounded = true;
+    } else if (velocity.y <= 0 &&
+        !grounded &&
+        !canOccupy(boxes, height, at: position.clone()..y = position.y - 0.002)) {
       velocity.y = 0;
       grounded = true;
     }

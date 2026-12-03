@@ -125,6 +125,27 @@ class TrainingHud extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < state.slots.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        Text(
+                          '${i + 1} ${state.slots[i]}',
+                          style: gameText(
+                            size: 9,
+                            color: state.slots[i] == state.weapon.label
+                                ? GameColors.teal
+                                : GameColors.muted,
+                            weight: state.slots[i] == state.weapon.label
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Text(state.weapon.label, style: gameText(size: 10)),
                   const SizedBox(height: 4),
                   Text(
@@ -159,8 +180,12 @@ class TrainingHud extends StatelessWidget {
             Center(
               child: IgnorePointer(
                 child: CustomPaint(
-                  size: Size.square(28 * settings.crosshairScale),
-                  painter: _Crosshair(hit),
+                  size: Size.square(32 * settings.crosshairScale),
+                  painter: _Crosshair(
+                    hit,
+                    spread: state.crosshairSpread,
+                    headshot: state.headshot,
+                  ),
                 ),
               ),
             ),
@@ -199,34 +224,43 @@ class TrainingHud extends StatelessWidget {
 }
 
 class _Crosshair extends CustomPainter {
-  _Crosshair(this.hit);
-  final bool hit;
+  _Crosshair(this.hit, {this.spread = 0, this.headshot = false});
+  final bool hit, headshot;
+  final double spread;
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final paint = Paint()
-      ..color = hit ? GameColors.accent : const Color(0xffe3eadb)
-      ..strokeWidth = 1.3;
+      ..color = hit
+          ? (headshot ? const Color(0xffffd352) : GameColors.accent)
+          : const Color(0xffe3eadb)
+      ..strokeWidth = hit ? (headshot ? 1.8 : 1.4) : 1.3;
     if (hit) {
+      final inner = headshot ? 4.5 : 4.0;
+      final outer = headshot ? 10.5 : 9.0;
       for (final x in [-1.0, 1.0]) {
         for (final y in [-1.0, 1.0]) {
           canvas.drawLine(
-            center + Offset(x * 4, y * 4),
-            center + Offset(x * 9, y * 9),
+            center + Offset(x * inner, y * inner),
+            center + Offset(x * outer, y * outer),
             paint,
           );
         }
       }
     } else {
       canvas.drawCircle(center, 1.2, paint);
-      final length = size.width / 2;
+      final gap = (5.0 + spread * 5.5).clamp(4.5, size.width * 0.38);
+      final length = (gap + 6.5).clamp(gap + 2, size.width / 2);
       for (final axis in [const Offset(1, 0), const Offset(0, 1)]) {
-        canvas.drawLine(center + axis * 5, center + axis * length, paint);
-        canvas.drawLine(center - axis * 5, center - axis * length, paint);
+        canvas.drawLine(center + axis * gap, center + axis * length, paint);
+        canvas.drawLine(center - axis * gap, center - axis * length, paint);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_Crosshair oldDelegate) => oldDelegate.hit != hit;
+  bool shouldRepaint(_Crosshair oldDelegate) =>
+      oldDelegate.hit != hit ||
+      oldDelegate.headshot != headshot ||
+      (oldDelegate.spread - spread).abs() > 0.02;
 }

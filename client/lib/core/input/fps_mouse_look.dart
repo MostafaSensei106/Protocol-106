@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 /// Raw relative mouse input. Orientation never waits on a physics tick or filter.
 class FpsMouseLook {
   double yaw = 0, pitch = 0;
+  double visualYaw = 0, visualPitch = 0;
 
   void apply(
     double dx,
@@ -16,8 +19,21 @@ class FpsMouseLook {
         .clamp(-1.45, 1.45);
   }
 
+  void stepVisual(double dt, {required bool smooth}) {
+    if (!smooth || dt <= 0) {
+      visualYaw = yaw;
+      visualPitch = pitch;
+      return;
+    }
+    final blend = 1 - math.exp(-46 * dt.clamp(0.0, 0.05));
+    visualYaw += (yaw - visualYaw) * blend;
+    visualPitch += (pitch - visualPitch) * blend;
+  }
+
   void reset() {
     yaw = 0;
     pitch = 0;
+    visualYaw = 0;
+    visualPitch = 0;
   }
 }

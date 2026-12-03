@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
+
+import 'weapon_state.dart';
 
 class WeaponEffects {
   final _bursts = <_Burst>[];
   final _textures = <String>[];
   late _Burst _muzzle;
-  final _smoke = <_Burst>[], _sparks = <_Burst>[];
+  final _muzzleSparks = <_Burst>[], _smoke = <_Burst>[], _sparks = <_Burst>[];
   int _cursor = 0;
   bool enabled = true;
 
@@ -27,37 +30,56 @@ class WeaponEffects {
     _muzzle = _create(
       'muzzle flame',
       images[0],
-      count: 2,
-      lifetime: 0.045,
-      size: 0.17,
+      count: 3,
+      lifetime: 0.075,
+      size: 0.24,
       speed: 0,
-      color: vm.Vector4(3.8, 1.7, 0.45, 1),
+      color: vm.Vector4(5.5, 2.5, 0.7, 1),
+      endSizeScale: 0.25,
+      endAlpha: 0.0,
     );
     weaponRig.add(_muzzle.node);
     for (var i = 0; i < 4; i++) {
+      final muzzleSpark = _create(
+        'muzzle sparks $i',
+        images[2],
+        count: 6,
+        lifetime: 0.09,
+        size: 0.026,
+        speed: 5.5,
+        color: vm.Vector4(5.0, 2.2, 0.55, 1),
+        endSizeScale: 0.3,
+        shape: const ConeEmitterShape(angle: 0.34, radius: 0.008),
+        velocityStretched: true,
+      );
       final smoke = _create(
         'muzzle vapor $i',
         images[1],
         count: 3,
-        lifetime: 0.65,
-        size: 0.07,
-        speed: 0.12,
-        color: vm.Vector4(0.18, 0.19, 0.2, 0.7),
-        growth: 5,
-        gravity: vm.Vector3(0, 0.5, 0),
+        lifetime: 0.72,
+        size: 0.075,
+        speed: 0.16,
+        color: vm.Vector4(0.62, 0.64, 0.66, 0.34),
+        endSizeScale: 4.5,
+        gravity: vm.Vector3(0, 0.55, 0),
+        additive: false,
       );
       final spark = _create(
         'impact sparks $i',
         images[2],
-        count: 7,
-        lifetime: 0.23,
-        size: 0.045,
-        speed: 2.1,
-        color: vm.Vector4(3.5, 1.4, 0.2, 1),
-        gravity: vm.Vector3(0, -4, 0),
+        count: 10,
+        lifetime: 0.24,
+        size: 0.04,
+        speed: 3.1,
+        color: vm.Vector4(4.2, 1.7, 0.3, 1),
+        endSizeScale: 0.15,
+        gravity: vm.Vector3(0, -5, 0),
+        velocityStretched: true,
       );
+      _muzzleSparks.add(muzzleSpark);
       _smoke.add(smoke);
       _sparks.add(spark);
+      scene.add(muzzleSpark.node);
       scene.add(smoke.node);
       scene.add(spark.node);
     }
@@ -71,29 +93,34 @@ class WeaponEffects {
     required double size,
     required double speed,
     required vm.Vector4 color,
-    double growth = 0,
+    double endSizeScale = 0,
+    double endAlpha = 0,
     vm.Vector3? gravity,
+    EmitterShape shape = const SphereEmitterShape(radius: 0.01),
+    bool additive = true,
+    bool velocityStretched = false,
   }) {
     final system = ParticleSystem(
       maxParticles: 16,
-      shape: const SphereEmitterShape(radius: 0.01),
+      shape: shape,
       spawner: Spawner(bursts: [ParticleBurst(time: 0, count: count)]),
       looping: false,
-      duration: 0.05,
-      lifetime: ConstantFloat(lifetime),
-      startSize: ConstantFloat(size),
-      startSpeed: UniformFloat(speed * 0.5, speed),
+      duration: math.max(0.08, lifetime),
+      fixedStep: 1.0 / 120.0,
+      lifetime: UniformFloat(lifetime * 0.85, lifetime),
+      startSize: UniformFloat(size * 0.85, size * 1.15),
+      startSpeed: UniformFloat(speed * 0.55, speed),
       startRotation: const UniformFloat(0, 6.28),
       gravity: gravity,
       modules: [
         SizeOverLifeModule(
-          CurveFloat(ParticleCurve.linear(from: 1, to: growth)),
+          CurveFloat(ParticleCurve.linear(from: 1, to: endSizeScale)),
         ),
         ColorOverLifeModule(
           GradientColor(
             ColorGradient([
               ColorStop(0, color),
-              ColorStop(1, vm.Vector4(color.x, color.y, color.z, 0)),
+              ColorStop(1, vm.Vector4(color.x, color.y, color.z, endAlpha)),
             ]),
           ),
         ),
@@ -101,10 +128,14 @@ class WeaponEffects {
     );
     // Kenney's original sprite RGB is authored on black for additive blending.
     final material = SpriteMaterial(colorTexture: texture)
-      ..blendMode = SpriteBlendMode.additive
-      ..cameraNearFade = 0.05;
+      ..blendMode = additive ? SpriteBlendMode.additive : SpriteBlendMode.alpha
+      ..cameraNearFade = 0.04;
     final emitter = ParticleEmitterComponent(system: system, material: material)
       ..paused = true;
+    if (velocityStretched) {
+      emitter.facing = BillboardFacing.velocityStretched;
+      emitter.velocityStretch = 0.03;
+    }
     final node = Node(name: name)
       ..shadowCastingMode = ShadowCastingMode.off
       ..addComponent(emitter);
@@ -113,10 +144,30 @@ class WeaponEffects {
     return burst;
   }
 
-  void fire(vm.Vector3 muzzleLocal, vm.Vector3 muzzleWorld, vm.Vector3? hit) {
+  void fire(
+    vm.Vector3 muzzleLocal,
+    vm.Vector3 muzzleWorld,
+    vm.Vector3 forward,
+    WeaponType type,
+    vm.Vector3? hit,
+  ) {
     if (!enabled) return;
+    final flashScale = switch (type) {
+      WeaponType.shotgun || WeaponType.sniper => 1.35,
+      WeaponType.pistol || WeaponType.smg => 0.8,
+      _ => 1.0,
+    };
+    _muzzle.node.scale = vm.Vector3.all(flashScale);
     _muzzle.trigger(muzzleLocal);
     final index = _cursor++ % _smoke.length;
+    final sparkNode = _muzzleSparks[index];
+    if (forward.length2 > 1e-6) {
+      sparkNode.node.rotation = vm.Quaternion.fromTwoVectors(
+        vm.Vector3(0, 1, 0),
+        forward.normalized(),
+      );
+    }
+    sparkNode.trigger(muzzleWorld);
     _smoke[index].trigger(muzzleWorld);
     if (hit != null) _sparks[index].trigger(hit);
   }
