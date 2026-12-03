@@ -32,9 +32,22 @@ class ArenaBox {
   }
 }
 
-enum ArenaBoxKind { wall, cover, platform }
+enum ArenaBoxKind { wall, cover, platform, rack }
 
 class ArenaLayout {
+  ArenaLayout() {
+    for (final x in [-9.0, 9.0]) {
+      for (final z in [-6.0, -2.0, 2.0]) {
+        boxes.add(
+          ArenaBox(
+            Vector3(x, 0.4, z),
+            Vector3(1.8, 0.8, 1.0),
+            kind: ArenaBoxKind.rack,
+          ),
+        );
+      }
+    }
+  }
   static const halfSize = 12.0;
   static const ceiling = 7.0;
   final boxes = <ArenaBox>[

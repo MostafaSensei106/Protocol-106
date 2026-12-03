@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -9,12 +10,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 
 import '../../../core/audio/game_audio.dart';
+import '../../../core/input/pointer_capture.dart';
 import '../../../core/settings/settings_cubit.dart';
+import '../../../core/settings/game_settings.dart';
 import '../../../widgets/game_button.dart';
 import '../game/training_cubit.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
-import '../game/weapon_state.dart';
 import 'touch_controls.dart';
 import 'training_hud.dart';
 import 'training_menu.dart';
@@ -34,6 +36,7 @@ class _TrainingPageState extends State<TrainingPage> {
   StreamSubscription<CaptureState>? _captureSubscription;
   late final AppLifecycleListener _lifecycle;
   bool _loaded = false, _disposed = false;
+  Offset _pendingLook = Offset.zero;
   bool get _touch =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
@@ -51,6 +54,7 @@ class _TrainingPageState extends State<TrainingPage> {
 
   Future<void> _begin() async {
     if (_game.state.phase == GamePhase.loading) return;
+    final settings = context.read<SettingsCubit>().state;
     if (!_loaded) {
       _game.loading();
       _world?.dispose();
@@ -60,15 +64,28 @@ class _TrainingPageState extends State<TrainingPage> {
         await world.load();
         if (_disposed) return;
         _loaded = true;
-        unawaited(
-          _audio.initialize().catchError((Object error) {
-            if (!_disposed) _game.notice('Sound unavailable on this device.');
-          }),
-        );
-        _pointer = PointerLock.instance;
-        _captureSubscription = _pointer!.onStateChanged.listen((state) {
-          if (state == CaptureState.released) _pause();
-        });
+        try {
+          _audio.volume = settings.volume;
+          _audio.effectsVolume = settings.effectsVolume;
+          _audio.footstepsVolume = settings.footstepsVolume;
+          await _audio.initialize();
+        } catch (error) {
+          if (!_disposed) {
+            _game.notice(
+              'Audio unavailable: ${error.runtimeType}. Retry SOUND TEST in pause menu.',
+            );
+          }
+        }
+        if (_disposed) return;
+        if(await nativePointerCaptureAvailable()) {
+          if(_disposed)return;
+          _pointer = PointerLock.instance;
+          _captureSubscription = _pointer!.onStateChanged.listen((state) {
+            if (state == CaptureState.released) _pause();
+          });
+        } else {
+          _game.notice('Mouse plugin needs a full app restart. Drag to look is available.');
+        }
       } catch (error) {
         if (!_disposed) _game.fail(error);
         return;
@@ -76,20 +93,49 @@ class _TrainingPageState extends State<TrainingPage> {
     }
     if (_disposed) return;
     _game.start();
+    _world?.setPaused(false);
     _focus.requestFocus();
     if (_pointer?.isSupported ?? false) {
       try {
         await _pointer!.capture();
       } catch (error) {
-        if (!_disposed)
+        if (!_disposed) {
           _game.notice('Mouse capture unavailable. Drag to look.');
+        }
       }
     }
+  }
+
+  Future<void> _testSound() async {
+    final settings = context.read<SettingsCubit>().state;
+    if (settings.volume == 0) {
+      _game.notice('Sound is muted. Raise SOUND above 0%.');
+      return;
+    }
+    try {
+      _audio.volume = settings.volume;
+      _audio.effectsVolume = settings.effectsVolume;
+      _audio.footstepsVolume = settings.footstepsVolume;
+      await _audio.initialize();
+      if (_disposed) return;
+      _audio.play(SoundCue.rifle);
+      _game.notice('Sound test played.');
+    } catch (error) {
+      if (!_disposed) _game.notice('Audio error: $error');
+    }
+  }
+
+  void _openSettings() {
+    _pause();
+    Navigator.of(context).pushNamed('/settings');
   }
 
   void _pause() {
     if (_disposed) return;
     _game.pause();
+    _pendingLook = Offset.zero;
+    _world?.setPaused(true);
+    _audio.stop();
     unawaited(_pointer?.release());
   }
 
@@ -117,8 +163,10 @@ class _TrainingPageState extends State<TrainingPage> {
     if (event is KeyDownEvent) {
       if (key == LogicalKeyboardKey.space) _game.input.jumpRequested = true;
       if (key == LogicalKeyboardKey.keyR) _game.reload();
-      if (key == LogicalKeyboardKey.digit1) _game.equip(WeaponType.rifle);
-      if (key == LogicalKeyboardKey.digit2) _game.equip(WeaponType.pistol);
+      if (key == LogicalKeyboardKey.keyF) _game.pickUp();
+      if (key == LogicalKeyboardKey.keyG) _game.drop();
+      if (key == LogicalKeyboardKey.digit1) _game.equipSlot(0);
+      if (key == LogicalKeyboardKey.digit2) _game.equipSlot(1);
     }
     return [
           LogicalKeyboardKey.keyW,
@@ -129,6 +177,8 @@ class _TrainingPageState extends State<TrainingPage> {
           LogicalKeyboardKey.shiftLeft,
           LogicalKeyboardKey.shiftRight,
           LogicalKeyboardKey.keyR,
+          LogicalKeyboardKey.keyF,
+          LogicalKeyboardKey.keyG,
           LogicalKeyboardKey.digit1,
           LogicalKeyboardKey.digit2,
         ].contains(key)
@@ -138,7 +188,17 @@ class _TrainingPageState extends State<TrainingPage> {
 
   void _look(Offset delta) {
     if (_game.state.phase != GamePhase.playing) return;
+    _pendingLook += delta;
+  }
+
+  void _tick(Duration elapsed, double dt) {
+    if (_game.state.phase != GamePhase.playing) return;
+    if (_pointer?.isCaptured ?? false) _look(_pointer!.drainDelta());
     final settings = context.read<SettingsCubit>().state;
+    final delta =
+        _pendingLook *
+        (settings.smoothLook ? 1 - math.exp(-dt.clamp(0, 0.1) * 35) : 1);
+    _pendingLook -= delta;
     _game.player.look(
       delta.dx,
       delta.dy,
@@ -147,13 +207,9 @@ class _TrainingPageState extends State<TrainingPage> {
           (_touch ? 1.7 : 1),
       invertY: settings.invertY,
     );
-  }
-
-  void _tick(Duration elapsed, double dt) {
-    if (_game.state.phase != GamePhase.playing) return;
-    if (_pointer?.isCaptured ?? false) _look(_pointer!.drainDelta());
-    final settings = context.read<SettingsCubit>().state;
     _audio.volume = settings.volume;
+    _audio.effectsVolume = settings.effectsVolume;
+    _audio.footstepsVolume = settings.footstepsVolume;
     _game.advance(dt);
     _world?.update(dt, settings);
   }
@@ -180,8 +236,9 @@ class _TrainingPageState extends State<TrainingPage> {
                 return Listener(
                   onPointerDown: (event) {
                     if (_game.state.phase != GamePhase.playing ||
-                        event.kind == PointerDeviceKind.touch)
+                        event.kind == PointerDeviceKind.touch) {
                       return;
+                    }
                     _game.input.firing =
                         event.buttons & kPrimaryMouseButton != 0;
                     _game.input.aiming =
@@ -198,18 +255,27 @@ class _TrainingPageState extends State<TrainingPage> {
                     _game.input.aiming = false;
                   },
                   onPointerMove: (event) {
-                    if (!(_pointer?.isCaptured ?? false) && event.buttons != 0)
+                    if (!(_pointer?.isCaptured ?? false) &&
+                        event.buttons != 0) {
                       _look(event.delta);
+                    }
                   },
                   child: MouseRegion(
                     cursor: SystemMouseCursors.none,
-                    child: SceneView(
-                      _world!.scene,
-                      onTick: _tick,
-                      cameraBuilder: (_) =>
-                          _world!.camera(context.read<SettingsCubit>().state),
-                      errorBuilder: (context, error, retry) =>
-                          _error('Renderer could not start: $error', retry),
+                    child: BlocBuilder<SettingsCubit, GameSettings>(
+                      builder: (context, settings) {
+                        _world!.applySettings(settings);
+                        return SceneView(
+                          _world!.scene,
+                          maxFrameRate: settings.frameRateLimit.toDouble(),
+                          onTick: _tick,
+                          cameraBuilder: (_) => _world!.camera(
+                            context.read<SettingsCubit>().state,
+                          ),
+                          errorBuilder: (context, error, retry) =>
+                              _error('Renderer could not start: $error', retry),
+                        );
+                      },
                     ),
                   ),
                 );
@@ -220,6 +286,8 @@ class _TrainingPageState extends State<TrainingPage> {
                 GamePhase.ready || GamePhase.paused => TrainingMenu(
                   state: state,
                   onStart: () => unawaited(_begin()),
+                  onTestSound: () => unawaited(_testSound()),
+                  onSettings: _openSettings,
                   onReset: () {
                     _game.reset();
                     unawaited(_begin());
@@ -258,6 +326,17 @@ class _TrainingPageState extends State<TrainingPage> {
                         onFire: (value) => _game.input.firing = value,
                         onJump: () => _game.input.jumpRequested = true,
                         onReload: _game.reload,
+                        onPickUp: _game.pickUp,
+                        onDrop: _game.drop,
+                        onSwitchWeapon: () {
+                          if (_game.inventory.length > 1) {
+                            final next =
+                                (_game.inventory.indexOf(_game.weapon.type) +
+                                    1) %
+                                _game.inventory.length;
+                            _game.equipSlot(next);
+                          }
+                        },
                       ),
                   ],
                 ),

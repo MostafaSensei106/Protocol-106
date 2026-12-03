@@ -20,14 +20,57 @@ class SettingsCubit extends Cubit<GameSettings> {
           sensitivity: decoded.sensitivity.clamp(0.0005, 0.006),
           volume: decoded.volume.clamp(0, 1),
           fieldOfView: decoded.fieldOfView.clamp(60, 100),
+          renderScale: decoded.renderScale.clamp(0.6, 1),
+          exposure: decoded.exposure.clamp(0.6, 1.5),
+          effectsVolume: decoded.effectsVolume.clamp(0, 1),
+          footstepsVolume: decoded.footstepsVolume.clamp(0, 1),
+          weaponSway: decoded.weaponSway.clamp(0, 1),
+          crosshairScale: decoded.crosshairScale.clamp(0.6, 1.5),
+          frameRateLimit: [30, 60, 120].contains(decoded.frameRateLimit)
+              ? decoded.frameRateLimit
+              : 60,
         ),
       );
     } on FormatException {
       return;
     } on TypeError {
       return;
+    } on ArgumentError {
+      return;
     }
   }
+
+  Future<void> reset() => update(const GameSettings());
+
+  Future<void> applyPreset(GraphicsPreset preset) => update(switch (preset) {
+    GraphicsPreset.low => state.copyWith(
+      graphicsPreset: preset,
+      renderScale: 0.75,
+      smoothing: EdgeSmoothing.fxaa,
+      shadows: false,
+      ambientOcclusion: false,
+      bloom: false,
+      adaptiveQuality: true,
+    ),
+    GraphicsPreset.balanced => state.copyWith(
+      graphicsPreset: preset,
+      renderScale: 0.9,
+      smoothing: EdgeSmoothing.fxaa,
+      shadows: true,
+      ambientOcclusion: true,
+      bloom: true,
+      adaptiveQuality: true,
+    ),
+    GraphicsPreset.high => state.copyWith(
+      graphicsPreset: preset,
+      renderScale: 1,
+      smoothing: EdgeSmoothing.smaa,
+      shadows: true,
+      ambientOcclusion: true,
+      bloom: true,
+      adaptiveQuality: false,
+    ),
+  });
 
   Future<void> update(GameSettings settings) async {
     emit(settings);

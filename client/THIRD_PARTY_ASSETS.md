@@ -39,3 +39,20 @@ The runtime images are the downloaded 1K JPEG maps. They have not been AI-genera
 Models were originally converted with Blender 3.6; audio was prepared using ffmpeg. The original conversion scripts transformed existing third-party assets; they do not generate replacement meshes or synthesize shots. Source provenance and file checksums are included in `assets/resources/licenses/`.
 
 License references: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes are described above. The recorded-shot attribution and this credits file must accompany distributions. Game source code licensing is separate from these asset licenses.
+
+## Field Lab PBR materials
+
+Additional maps downloaded directly from Poly Haven, licensed [CC0](https://polyhaven.com/license). Original JPEGs are retained unchanged; the Flutter Scene build hook creates GPU-ready textures.
+
+| Surface | Asset | Resolution | Maps |
+| --- | --- | --- | --- |
+| Floor | [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) | 2048 | Albedo, OpenGL normal, ARM |
+| Walls | [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | 1024 | Albedo, OpenGL normal, ARM |
+| Metal covers | [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) | 1024 | Albedo, OpenGL normal, ARM |
+| Wood covers | [Plywood](https://polyhaven.com/a/plywood) | 1024 | Albedo, OpenGL normal, ARM |
+
+ARM channels are ambient occlusion (R), roughness (G), and metallic (B). Source URLs, sizes and SHA-256 hashes are stored in `assets/resources/materials/sources.json`. `python3 tool/import_materials.py` can fetch and verify the originals again.
+
+## Weapon particle sprites
+
+Kenney Particle Pack (CC0-1.0), distributed by the artist at https://opengameart.org/content/particle-pack-80-sprites and https://kenney.nl/assets/particle-pack. Unmodified `muzzle_02.png`, `smoke_04.png`, and `spark_01.png` are used by Flutter Scene particle emitters. The license and source hashes are next to the images in `assets/resources/particles/`; the source ZIP is retained in `third_party/sources/`.

@@ -40,15 +40,22 @@ flutter:
   - assets/resources/audio/
   - assets/resources/textures/
   - assets/resources/licenses/
+  - assets/resources/particles/
+  - assets/resources/materials/
+  - assets/resources/materials/concrete_floor_02/
+  - assets/resources/materials/painted_plaster_wall/
+  - assets/resources/materials/blue_metal_plate/
+  - assets/resources/materials/plywood/
   - flutter_scene_generated/
+
   - path: flutter_scene_generated/metal_ios/
     platforms:
-      - ios
+    - ios
   - path: flutter_scene_generated/metal_desktop/
     platforms:
-      - macos
+    - macos
   - path: flutter_scene_generated/opengl_es_vulkan/
     platforms:
-      - android
-      - linux
-      - windows
+    - android
+    - linux
+    - windows

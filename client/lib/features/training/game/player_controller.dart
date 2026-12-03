@@ -82,10 +82,10 @@ class PlayerController {
     position[axis] += distance;
     for (final box in arena.boxes) {
       final low = box.min, high = box.max;
-      if (position.x + radius <= low.x ||
-          position.x - radius >= high.x ||
-          position.z + radius <= low.z ||
-          position.z - radius >= high.z ||
+      if (position.x + radius <= low.x + 1e-4 ||
+          position.x - radius >= high.x - 1e-4 ||
+          position.z + radius <= low.z + 1e-4 ||
+          position.z - radius >= high.z - 1e-4 ||
           position.y + height <= low.y + 1e-6 ||
           position.y >= high.y - 1e-6) {
         continue;

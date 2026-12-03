@@ -1,0 +1,456 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/settings/game_settings.dart';
+import '../../../core/settings/settings_cubit.dart';
+import '../../../widgets/game_button.dart';
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  int _tab = 0;
+  static const _tabs = ['GRAPHICS', 'CONTROLS', 'AUDIO', 'GAMEPLAY'];
+  @override
+  Widget build(BuildContext context) => Focus(
+    autofocus: true,
+    onKeyEvent: (_, event) {
+      if (event is KeyDownEvent &&
+          event.logicalKey == LogicalKeyboardKey.escape) {
+        Navigator.of(context).pop();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+    child: ColoredBox(
+      color: GameColors.background,
+      child: SafeArea(
+        child: BlocBuilder<SettingsCubit, GameSettings>(
+          builder: (context, s) {
+            final cubit = context.read<SettingsCubit>();
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 22, 28, 16),
+                  child: Row(
+                    children: [
+                      GameButton(
+                        label: '← BACK',
+                        compact: true,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: 22),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SETTINGS',
+                              style: gameText(
+                                size: 26,
+                                weight: FontWeight.w800,
+                                spacing: 2,
+                              ),
+                            ),
+                            Text(
+                              'FIELD LAB / PERSONAL SETUP',
+                              style: gameText(size: 9, color: GameColors.teal),
+                            ),
+                          ],
+                        ),
+                      ),
+                      GameButton(
+                        label: 'RESET',
+                        compact: true,
+                        onPressed: cubit.reset,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(height: 1, color: GameColors.line),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 16,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: List.generate(
+                      _tabs.length,
+                      (i) => GameButton(
+                        label: _tabs[i],
+                        compact: true,
+                        primary: _tab == i,
+                        onPressed: () => setState(() => _tab = i),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(28, 8, 28, 32),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: switch (_tab) {
+                            0 => [
+                              _section(
+                                'RENDERING',
+                                '1K surface maps / 2K floor. Settings apply immediately.',
+                              ),
+                              _choices(
+                                'QUALITY PRESET',
+                                GraphicsPreset.values
+                                    .map(
+                                      (v) => (
+                                        v.name.toUpperCase(),
+                                        v == s.graphicsPreset,
+                                        () => cubit.applyPreset(v),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              _slider(
+                                'RENDER RESOLUTION',
+                                '${(s.renderScale * 100).round()}%',
+                                s.renderScale,
+                                0.6,
+                                1,
+                                (v) => cubit.update(s.copyWith(renderScale: v)),
+                              ),
+                              _choices(
+                                'EDGE SMOOTHING',
+                                EdgeSmoothing.values
+                                    .map(
+                                      (v) => (
+                                        v.name.toUpperCase(),
+                                        v == s.smoothing,
+                                        () => cubit.update(
+                                          s.copyWith(smoothing: v),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              _toggle(
+                                'DYNAMIC SHADOWS',
+                                'Two overhead lights cast shadows.',
+                                s.shadows,
+                                (v) => cubit.update(s.copyWith(shadows: v)),
+                              ),
+                              _toggle(
+                                'AMBIENT OCCLUSION',
+                                'Soft contact shading under objects.',
+                                s.ambientOcclusion,
+                                (v) => cubit.update(
+                                  s.copyWith(ambientOcclusion: v),
+                                ),
+                              ),
+                              _toggle(
+                                'LIGHT BLOOM',
+                                'A restrained glow around bright lights.',
+                                s.bloom,
+                                (v) => cubit.update(s.copyWith(bloom: v)),
+                              ),
+                              _toggle(
+                                'ADAPTIVE QUALITY',
+                                'Lower the render scale when frames exceed the budget.',
+                                s.adaptiveQuality,
+                                (v) => cubit.update(
+                                  s.copyWith(adaptiveQuality: v),
+                                ),
+                              ),
+                              _choices(
+                                'FRAME RATE LIMIT',
+                                [30, 60, 120]
+                                    .map(
+                                      (v) => (
+                                        '$v FPS',
+                                        v == s.frameRateLimit,
+                                        () => cubit.update(
+                                          s.copyWith(frameRateLimit: v),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              _slider(
+                                'EXPOSURE',
+                                s.exposure.toStringAsFixed(2),
+                                s.exposure,
+                                0.6,
+                                1.5,
+                                (v) => cubit.update(s.copyWith(exposure: v)),
+                              ),
+                              Text(
+                                'MSAA uses the renderer fallback on unsupported GPUs. Frame rate is a limit, not a performance guarantee.',
+                                style: gameText(
+                                  size: 10,
+                                  color: GameColors.muted,
+                                ),
+                              ),
+                            ],
+                            1 => [
+                              _section(
+                                'LOOK & MOVEMENT',
+                                'Desktop mouse capture and touch controls.',
+                              ),
+                              _slider(
+                                'LOOK SENSITIVITY',
+                                (s.sensitivity * 1000).toStringAsFixed(1),
+                                s.sensitivity,
+                                0.0005,
+                                0.006,
+                                (v) => cubit.update(s.copyWith(sensitivity: v)),
+                              ),
+                              _toggle(
+                                'SMOOTH LOOK',
+                                'Dampen raw pointer movement for a steadier view.',
+                                s.smoothLook,
+                                (v) => cubit.update(s.copyWith(smoothLook: v)),
+                              ),
+                              _slider(
+                                'FIELD OF VIEW',
+                                '${s.fieldOfView.round()}°',
+                                s.fieldOfView,
+                                60,
+                                100,
+                                (v) => cubit.update(s.copyWith(fieldOfView: v)),
+                              ),
+                              _toggle(
+                                'INVERT VERTICAL LOOK',
+                                'Invert the camera Y axis.',
+                                s.invertY,
+                                (v) => cubit.update(s.copyWith(invertY: v)),
+                              ),
+                              _section(
+                                'KEYBOARD MAP',
+                                'Bindings used in the training arena.',
+                              ),
+                              for (final item in [
+                                ('W / A / S / D', 'MOVE'),
+                                ('SHIFT', 'SPRINT'),
+                                ('SPACE', 'JUMP'),
+                                ('LEFT MOUSE', 'FIRE'),
+                                ('RIGHT MOUSE', 'AIM'),
+                                ('R', 'RELOAD'),
+                                ('1 / 2', 'EQUIP SLOT'),
+                                ('F', 'PICK UP / SWAP WEAPON'),
+                                ('G', 'DROP WEAPON'),
+                                ('ESC', 'PAUSE / RELEASE POINTER'),
+                              ])
+                                _binding(item.$1, item.$2),
+                            ],
+                            2 => [
+                              _section(
+                                'MIX',
+                                'Recorded local weapon and movement samples.',
+                              ),
+                              _slider(
+                                'MASTER VOLUME',
+                                '${(s.volume * 100).round()}%',
+                                s.volume,
+                                0,
+                                1,
+                                (v) => cubit.update(s.copyWith(volume: v)),
+                              ),
+                              _slider(
+                                'WEAPON & IMPACT EFFECTS',
+                                '${(s.effectsVolume * 100).round()}%',
+                                s.effectsVolume,
+                                0,
+                                1,
+                                (v) =>
+                                    cubit.update(s.copyWith(effectsVolume: v)),
+                              ),
+                              _slider(
+                                'FOOTSTEPS',
+                                '${(s.footstepsVolume * 100).round()}%',
+                                s.footstepsVolume,
+                                0,
+                                1,
+                                (v) => cubit.update(
+                                  s.copyWith(footstepsVolume: v),
+                                ),
+                              ),
+                              Text(
+                                'SOUND TEST in the range menu plays a sample with your current master and effects volumes.',
+                                style: gameText(
+                                  size: 11,
+                                  color: GameColors.muted,
+                                ),
+                              ),
+                            ],
+                            _ => [
+                              _section(
+                                'CAMERA & HUD',
+                                'Keep the feedback, or choose a steadier view.',
+                              ),
+                              _slider(
+                                'CAMERA & WEAPON MOTION',
+                                '${(s.weaponSway * 100).round()}%',
+                                s.weaponSway,
+                                0,
+                                1,
+                                (v) => cubit.update(s.copyWith(weaponSway: v)),
+                              ),
+                              _slider(
+                                'CROSSHAIR SIZE',
+                                '${(s.crosshairScale * 100).round()}%',
+                                s.crosshairScale,
+                                0.6,
+                                1.5,
+                                (v) =>
+                                    cubit.update(s.copyWith(crosshairScale: v)),
+                              ),
+                              _toggle(
+                                'HIT CONFIRMATION',
+                                'Show a hit marker when a target takes damage.',
+                                s.hitMarkers,
+                                (v) => cubit.update(s.copyWith(hitMarkers: v)),
+                              ),
+                            ],
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'SETTINGS SAVE AUTOMATICALLY ON THIS DEVICE',
+                    style: gameText(size: 9, color: GameColors.teal),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+  Widget _section(String title, String caption) => Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 24),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: gameText(size: 19, weight: FontWeight.w800, spacing: 1.5),
+        ),
+        const SizedBox(height: 8),
+        Text(caption, style: gameText(size: 11, color: GameColors.muted)),
+      ],
+    ),
+  );
+  Widget _slider(
+    String name,
+    String display,
+    double value,
+    double min,
+    double max,
+    ValueChanged<double> change,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 15),
+    child: SettingBar(
+      label: name,
+      value: value,
+      min: min,
+      max: max,
+      onChanged: change,
+      display: display,
+    ),
+  );
+  Widget _choices(String label, List<(String, bool, VoidCallback)> options) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: gameText(size: 11, color: GameColors.muted)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: options
+                  .map(
+                    (v) => GameButton(
+                      label: v.$1,
+                      compact: true,
+                      primary: v.$2,
+                      onPressed: v.$3,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+      );
+  Widget _toggle(
+    String label,
+    String detail,
+    bool value,
+    ValueChanged<bool> change,
+  ) => Semantics(
+    label: label,
+    toggled: value,
+    child: GestureDetector(
+      onTap: () => change(!value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: GameColors.line)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: gameText(size: 12)),
+                  const SizedBox(height: 6),
+                  Text(
+                    detail,
+                    style: gameText(size: 10, color: GameColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 18),
+            GameButton(
+              label: value ? 'ON' : 'OFF',
+              compact: true,
+              primary: value,
+              onPressed: () => change(!value),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  Widget _binding(String key, String action) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 180,
+          child: Text(key, style: gameText(size: 12, color: GameColors.teal)),
+        ),
+        Expanded(
+          child: Text(
+            action,
+            style: gameText(size: 11, color: GameColors.muted),
+          ),
+        ),
+      ],
+    ),
+  );
+}

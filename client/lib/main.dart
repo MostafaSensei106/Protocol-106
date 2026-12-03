@@ -6,6 +6,7 @@ import 'core/services/shared_prefs/shared_prefs_service.dart';
 import 'core/settings/settings_cubit.dart';
 import 'core/utils/bloc/bloc_observer.dart';
 import 'features/training/presentation/training_page.dart';
+import 'features/settings/presentation/settings_page.dart';
 import 'widgets/game_button.dart';
 
 Future<void> main() async {
@@ -36,7 +37,14 @@ class Protocol106App extends StatelessWidget {
         style: TextStyle(color: GameColors.ink, fontFamily: 'monospace'),
         child: MediaQuery.fromView(
           view: View.of(context),
-          child: const TrainingPage(),
+          child: Navigator(
+            onGenerateRoute: (settings) => PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  settings.name == '/settings'
+                  ? const SettingsPage()
+                  : const TrainingPage(),
+            ),
+          ),
         ),
       ),
     ),

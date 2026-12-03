@@ -5,18 +5,26 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../../core/settings/game_settings.dart';
 import 'arena_layout.dart';
+import 'arena_materials.dart';
 import 'training_cubit.dart';
 import 'weapon_state.dart';
+import 'weapon_effects.dart';
 
 class TrainingScene {
   TrainingScene(this.game);
   final TrainingCubit game;
   final scene = Scene();
+  final _materials = ArenaMaterials();
+  final _lights = <SpotLight>[];
+  GameSettings? _settings;
   final _viewRig = Node(name: 'view rig');
   final _weaponRig = Node(name: 'weapon animation rig');
   final _targetNodes = <Node>[];
   final _targetMaterials = <PhysicallyBasedMaterial>[];
   final _guns = <WeaponType, Node>{};
+  final _pickupNodes = <int, Node>{};
+  final _effects = WeaponEffects();
+  int _lastShot = 0;
   late Node _flash, _impact;
   bool _disposed = false;
   double _aim = 0;
@@ -25,19 +33,49 @@ class TrainingScene {
   Future<void> load() async {
     await Scene.initializeStaticResources();
     if (_disposed) return;
-    scene.environmentIntensity = 0.8;
-    scene.exposure = 1;
-    scene.directionalLight = DirectionalLight(
-      direction: vm.Vector3(-0.4, -1, 0.6),
-      intensity: 1.6,
-      castsShadow: true,
-      shadowCascadeCount: 2,
-      shadowMapResolution: 1024,
-      shadowMaxDistance: 35,
-      shadowAmbientStrength: 0.2,
-    );
-    final concrete = _material(vm.Vector3(0.30, 0.34, 0.37), roughness: 0.92);
-    final floor = _material(vm.Vector3(0.26, 0.29, 0.31), roughness: 0.93);
+    await _materials.load();
+    if (_disposed) {
+      _materials.dispose();
+      _effects.dispose();
+      return;
+    }
+    scene.environmentIntensity = 0.4;
+    scene.directionalLight = null;
+    scene.postProcess.bloom
+      ..threshold = 1.6
+      ..intensity = 0.10
+      ..scatter = 0.5;
+    scene.postProcess.colorGrading
+      ..enabled = true
+      ..contrast = 1.04
+      ..saturation = 0.93;
+    scene.ambientOcclusion.intensity = 0.65;
+    for (final setup in [
+      (vm.Vector3(-5, 6.6, -5), vm.Vector3(1, 0.86, 0.72), 72.0),
+      (vm.Vector3(5, 6.6, 5), vm.Vector3(0.73, 0.88, 1), 65.0),
+      (vm.Vector3(-5, 6.6, 6), vm.Vector3(1, 0.88, 0.76), 45.0),
+      (vm.Vector3(5, 6.6, -6), vm.Vector3(0.73, 0.88, 1), 45.0),
+    ]) {
+      final light = SpotLight(
+        color: setup.$2,
+        intensity: setup.$3,
+        range: 20,
+        innerConeAngle: 0.6,
+        outerConeAngle: 1.15,
+        radius: 0.3,
+        shadowMapResolution: 1024,
+        shadowNormalBias: 0.025,
+        shadowDepthBias: 0.002,
+        shadowSoftness: 1.8,
+      );
+      final node = Node(name: 'overhead luminaire ${_lights.length}')
+        ..position = setup.$1
+        ..addComponent(SpotLightComponent(light));
+      _lights.add(light);
+      scene.add(node);
+    }
+    final concrete = _materials.wall;
+    final floor = _materials.floor;
     final dark = _material(
       vm.Vector3(0.045, 0.065, 0.075),
       metallic: 0.35,
@@ -57,19 +95,6 @@ class TrainingScene {
       vm.Vector3(0.8, 0.85, 0.82),
       emission: vm.Vector3(2.5, 2.8, 2.6),
     );
-    try {
-      final texture = await loadTexture(
-        'assets/resources/textures/stone-color.jpg',
-      );
-      if (_disposed) return;
-      floor.baseColorTexture = texture;
-      floor.baseColorTextureTransform = TextureTransform(
-        scale: vm.Vector2(10, 10),
-      );
-    } catch (error) {
-      game.notice('Floor texture unavailable; using the base material.');
-    }
-    if (_disposed) return;
     scene.add(
       _box('floor', vm.Vector3(0, -0.15, 0), vm.Vector3(24, 0.3, 24), floor),
     );
@@ -88,7 +113,9 @@ class TrainingScene {
           'arena block $i',
           box.center,
           box.size,
-          box.kind == ArenaBoxKind.wall ? concrete : dark,
+          box.kind == ArenaBoxKind.wall
+              ? concrete
+              : (i.isEven ? _materials.metal : _materials.wood),
         ),
       );
       if (box.kind != ArenaBoxKind.wall) {
@@ -183,7 +210,9 @@ class TrainingScene {
     }
     scene.add(_viewRig);
     _viewRig.add(_weaponRig);
-    for (final type in WeaponType.values) {
+    for (final type in WeaponType.values.where(
+      (type) => type != WeaponType.unarmed,
+    )) {
       final gun = await loadScene('assets/resources/models/${type.model}.glb');
       if (_disposed) return;
       gun.name = type.label;
@@ -191,7 +220,7 @@ class TrainingScene {
       if (bounds != null) {
         final center = (bounds.min + bounds.max) * 0.5;
         final extent = bounds.max - bounds.min;
-        final scale = (type == WeaponType.rifle ? 0.85 : 0.36) / extent.z;
+        final scale = type.length / extent.z;
         gun.scale = vm.Vector3.all(scale);
         gun.position = -center * scale;
       }
@@ -256,34 +285,93 @@ class TrainingScene {
       ),
     )..visible = false;
     scene.add(_impact);
+    await _effects.load(scene, _weaponRig);
+    if (_disposed) {
+      _effects.dispose();
+      return;
+    }
+    _syncPickups();
+    applySettings(const GameSettings());
     update(0, const GameSettings());
   }
 
   PerspectiveCamera camera(GameSettings settings) {
     final bob = game.player.grounded
-        ? math.sin(_bob * 2) * 0.018 * (game.player.horizontalSpeed / 7)
+        ? math.sin(_bob * 2) *
+              0.018 *
+              settings.weaponSway *
+              (game.player.horizontalSpeed / 7)
         : 0.0;
-    final eye = game.player.eye + vm.Vector3(0, bob, 0);
+    final motion = settings.weaponSway;
+    final landing = game.landingImpulse * 0.065 * motion;
+    final eye = game.player.eye + vm.Vector3(0, bob - landing, 0);
+    final lean =
+        -game.player.velocity.dot(game.player.right) / 7 * 0.022 * motion;
+    final up =
+        vm.Vector3(0, 1, 0) * math.cos(lean) +
+        game.player.right * math.sin(lean);
+    final recoil = game.weapon.recoil * 0.009 * motion;
+    final direction = (game.player.forward + vm.Vector3(0, recoil, 0))
+        .normalized();
     return PerspectiveCamera(
       position: eye,
-      target: eye + game.player.forward,
-      fovRadiansY: (settings.fieldOfView - 18 * _aim) * math.pi / 180,
+      target: eye + direction,
+      up: up,
+      fovRadiansY:
+          (settings.fieldOfView -
+              (game.weapon.type == WeaponType.sniper ? 40 : 18) * _aim) *
+          math.pi /
+          180,
     );
   }
 
+  void applySettings(GameSettings settings) {
+    if (settings == _settings) return;
+    _settings = settings;
+    scene.renderScale = settings.renderScale;
+    scene.renderQuality
+      ..tier = switch (settings.graphicsPreset) {
+        GraphicsPreset.low => RenderQualityTier.low,
+        GraphicsPreset.balanced => RenderQualityTier.medium,
+        GraphicsPreset.high => RenderQualityTier.high,
+      }
+      ..adaptive = settings.adaptiveQuality
+      ..targetFrameRate = settings.frameRateLimit.toDouble()
+      ..minRenderScale = 0.65;
+    scene.antiAliasingMode = switch (settings.smoothing) {
+      EdgeSmoothing.off => AntiAliasingMode.none,
+      EdgeSmoothing.fxaa => AntiAliasingMode.fxaa,
+      EdgeSmoothing.smaa => AntiAliasingMode.smaa,
+      EdgeSmoothing.msaa => AntiAliasingMode.msaa,
+    };
+    scene.exposure = settings.exposure;
+    scene.ambientOcclusion.enabled = settings.ambientOcclusion;
+    scene.postProcess.bloom.enabled = settings.bloom;
+    for (var i = 0; i < _lights.length; i++) {
+      _lights[i].castsShadow = settings.shadows && i < 2;
+    }
+  }
+
   void update(double dt, GameSettings settings) {
+    applySettings(settings);
     _aim += (game.input.aiming ? 1 - _aim : -_aim) * (1 - math.exp(-15 * dt));
     _bob += game.player.horizontalSpeed * dt * 1.9;
     final playerCamera = camera(settings);
-    _viewRig.lookAtFrom(playerCamera.position, playerCamera.target);
+    _viewRig.lookAtFrom(
+      playerCamera.position,
+      playerCamera.target,
+      up: playerCamera.up,
+    );
     final w = game.weapon;
+    _weaponRig.visible = w.type != WeaponType.unarmed;
+    _syncPickups();
     for (final entry in _guns.entries) {
       entry.value.visible = entry.key == w.type;
     }
     final reload = math.sin(w.reloadProgress * math.pi);
     final bob = game.player.grounded ? game.player.horizontalSpeed / 7 : 0.0;
-    final swayX = math.sin(_bob) * 0.012 * bob,
-        swayY = math.cos(_bob * 2) * 0.009 * bob;
+    final swayX = math.sin(_bob) * 0.012 * bob * settings.weaponSway,
+        swayY = math.cos(_bob * 2) * 0.009 * bob * settings.weaponSway;
     _weaponRig.position = vm.Vector3(
       0.23 * (1 - _aim) + swayX,
       -0.26 + 0.07 * _aim - reload * 0.28 - w.equip * 0.24 + swayY,
@@ -294,12 +382,15 @@ class TrainingScene {
       0,
       -reload * 0.6,
     );
-    _flash.position = vm.Vector3(
-      0,
-      0,
-      w.type == WeaponType.rifle ? 0.45 : 0.20,
-    );
-    _flash.visible = w.flash > 0;
+    _flash.position = vm.Vector3(0, 0, w.type.length / 2 + 0.025);
+    _flash.visible = false;
+    if (game.shots > _lastShot) {
+      _lastShot = game.shots;
+      final local = vm.Vector3(0, 0, w.type.length / 2 + 0.025);
+      final world = _weaponRig.globalTransform.transform3(local.clone());
+      _effects.fire(local, world, game.impact);
+    }
+    _lastShot = game.shots;
     _impact.visible = game.impactTime > 0 && game.impact != null;
     if (game.impact != null) {
       _impact.position = game.impact! - game.player.forward * 0.04;
@@ -313,6 +404,27 @@ class TrainingScene {
           : vm.Vector4.zero();
     }
   }
+
+  void _syncPickups() {
+    final ids = game.pickups.map((pickup) => pickup.id).toSet();
+    for (final id
+        in _pickupNodes.keys.where((id) => !ids.contains(id)).toList()) {
+      scene.root.remove(_pickupNodes.remove(id)!);
+    }
+    for (final pickup in game.pickups) {
+      if (_pickupNodes.containsKey(pickup.id)) continue;
+      final template = _guns[pickup.type]?.children.first;
+      if (template == null) continue;
+      final node = Node(name: 'pickup ${pickup.type.label}')
+        ..position = pickup.position
+        ..rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), math.pi / 2)
+        ..add(template.clone());
+      scene.add(node);
+      _pickupNodes[pickup.id] = node;
+    }
+  }
+
+  void setPaused(bool paused) => _effects.pause(paused);
 
   PhysicallyBasedMaterial _material(
     vm.Vector3 color, {
@@ -337,5 +449,7 @@ class TrainingScene {
   void dispose() {
     _disposed = true;
     scene.dispose();
+    _materials.dispose();
+    _effects.dispose();
   }
 }

@@ -9,6 +9,7 @@ import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_state.dart';
 import 'weapon_state.dart';
+import 'weapon_pickup.dart';
 
 class TrainingTarget {
   TrainingTarget(this.origin, {this.moving = false})
@@ -30,11 +31,125 @@ class TrainingTarget {
 }
 
 class TrainingCubit extends Cubit<TrainingState> {
-  TrainingCubit() : super(const TrainingState());
+  TrainingCubit() : super(const TrainingState()) {
+    _resetPickups();
+  }
   final arena = ArenaLayout();
   final player = PlayerController();
   final input = GameInput();
   final weapon = WeaponState();
+  final inventory = <WeaponType>[WeaponType.rifle, WeaponType.pistol];
+  final pickups = <WeaponPickup>[];
+  int _nextPickupId = 0;
+  double landingImpulse = 0;
+
+  WeaponPickup? get nearbyPickup {
+    WeaponPickup? nearest;
+    var distance = 1.8;
+    for (final pickup in pickups) {
+      final delta = pickup.position - player.position;
+      final d = delta.length;
+      if (d < distance) {
+        nearest = pickup;
+        distance = d;
+      }
+    }
+    return nearest;
+  }
+
+  void _resetPickups() {
+    pickups.clear();
+    _nextPickupId = 0;
+    final positions = [
+      Vector3(-9, 0.95, -6),
+      Vector3(-9, 0.95, -2),
+      Vector3(-9, 0.95, 2),
+      Vector3(9, 0.95, -6),
+      Vector3(9, 0.95, -2),
+      Vector3(9, 0.95, 2),
+    ];
+    for (var i = 0; i < 6; i++) {
+      final type = WeaponType.values[i];
+      pickups.add(
+        WeaponPickup(
+          id: _nextPickupId++,
+          type: type,
+          position: positions[i],
+          ammo: type.magazine,
+          onRack: true,
+        ),
+      );
+    }
+  }
+
+  void equipSlot(int slot) {
+    if (slot >= 0 && slot < inventory.length) equip(inventory[slot]);
+  }
+
+  void pickUp() {
+    if (state.phase != GamePhase.playing) return;
+    final pickup = nearbyPickup;
+    if (pickup == null) return;
+    pickups.remove(pickup);
+    if (inventory.contains(pickup.type)) {
+      if (weapon.type != pickup.type) weapon.switchTo(pickup.type);
+      _dropCurrent();
+    } else if (inventory.length >= 2) {
+      _dropCurrent();
+    }
+    inventory.add(pickup.type);
+    weapon.switchTo(pickup.type, rounds: pickup.ammo);
+    _publish();
+  }
+
+  void drop() {
+    if (state.phase != GamePhase.playing || weapon.type == WeaponType.unarmed) {
+      return;
+    }
+    _dropCurrent();
+    weapon.switchTo(inventory.isEmpty ? WeaponType.unarmed : inventory.first);
+    _publish();
+  }
+
+  void _dropCurrent() {
+    final type = weapon.type;
+    if (type == WeaponType.unarmed) return;
+    final direction = Vector3(math.sin(player.yaw), 0, math.cos(player.yaw));
+    final point = player.position + direction * 1.0;
+    point.x = point.x.clamp(-11.3, 11.3);
+    point.z = point.z.clamp(-11.3, 11.3);
+    point.y = 0.18;
+    // Drop above any cover under the muzzle, rather than inside its collider.
+    for (final box in arena.boxes) {
+      final a = box.min, b = box.max;
+      if (point.x >= a.x &&
+          point.x <= b.x &&
+          point.z >= a.z &&
+          point.z <= b.z) {
+        point.y = math.max(point.y, b.y + 0.18);
+      }
+    }
+    for (var attempt = 0; attempt < 8; attempt++) {
+      final crowded = pickups.any(
+        (pickup) =>
+            (pickup.position.x - point.x).abs() < 0.45 &&
+            (pickup.position.z - point.z).abs() < 0.45,
+      );
+      if (!crowded) break;
+      point.x = (point.x + player.right.x * 0.55).clamp(-11.3, 11.3);
+      point.z = (point.z + player.right.z * 0.55).clamp(-11.3, 11.3);
+    }
+    pickups.add(
+      WeaponPickup(
+        id: _nextPickupId++,
+        type: type,
+        position: point,
+        ammo: weapon.ammo,
+      ),
+    );
+    inventory.remove(type);
+  }
+
   final targets = <TrainingTarget>[
     TrainingTarget(Vector3(0, 1.58, 8)),
     TrainingTarget(Vector3(-7, 2.0, 7)),
@@ -81,6 +196,7 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void equip(WeaponType type) {
     if (state.phase != GamePhase.playing) return;
+    if (!inventory.contains(type)) return;
     weapon.switchTo(type);
     _publish();
   }
@@ -88,6 +204,11 @@ class TrainingCubit extends Cubit<TrainingState> {
   void reset() {
     player.reset();
     weapon.reset();
+    inventory
+      ..clear()
+      ..addAll([WeaponType.rifle, WeaponType.pistol]);
+    _resetPickups();
+    landingImpulse = 0;
     input.clear();
     elapsed = 0;
     score = 0;
@@ -125,7 +246,13 @@ class TrainingCubit extends Cubit<TrainingState> {
     elapsed += dt;
     hitMarker = math.max(0, hitMarker - dt);
     impactTime = math.max(0, impactTime - dt);
+    final wasGrounded = player.grounded;
+    final verticalSpeed = player.velocity.y;
     player.step(input, arena, dt);
+    landingImpulse *= math.exp(-10 * dt);
+    if (!wasGrounded && player.grounded) {
+      landingImpulse = math.min(1, -verticalSpeed / 9);
+    }
     for (final target in targets) {
       target.tick(dt, elapsed);
     }
@@ -138,9 +265,12 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
     final wasReloading = weapon.reloading;
     if (weapon.step(dt, trigger: input.firing)) {
-      onSound?.call(
-        weapon.type == WeaponType.rifle ? SoundCue.rifle : SoundCue.pistol,
-      );
+      onSound?.call(switch (weapon.type) {
+        WeaponType.pistol => SoundCue.pistol,
+        WeaponType.shotgun => SoundCue.shotgun,
+        WeaponType.sniper => SoundCue.sniper,
+        _ => SoundCue.rifle,
+      });
       _shoot();
     } else if (!wasReloading && weapon.reloading) {
       onSound?.call(SoundCue.reload);
@@ -149,7 +279,19 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void _shoot() {
     shots++;
-    final origin = player.eye, direction = player.forward;
+    var connected = false;
+    for (var pellet = 0; pellet < weapon.type.pellets; pellet++) {
+      final offset = weapon.type.spread;
+      final x = (pellet % 3 - 1) * offset, y = (pellet ~/ 3 - 0.5) * offset;
+      final direction = (player.forward + player.right * x + Vector3(0, y, 0))
+          .normalized();
+      connected = _traceShot(direction) || connected;
+    }
+    if (connected) hits++;
+  }
+
+  bool _traceShot(Vector3 direction) {
+    final origin = player.eye;
     var nearest = 100.0;
     TrainingTarget? victim;
     for (final box in arena.boxes) {
@@ -176,8 +318,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
     impact = origin + direction * nearest;
     impactTime = 0.12;
-    if (victim == null) return;
-    hits++;
+    if (victim == null) return false;
     score += 10;
     hitMarker = 0.16;
     victim.flash = 0.12;
@@ -190,6 +331,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     } else {
       onSound?.call(SoundCue.hit);
     }
+    return true;
   }
 
   void _publish() => emit(
@@ -204,6 +346,10 @@ class TrainingCubit extends Cubit<TrainingState> {
       reloadProgress: weapon.reloadProgress,
       hitMarker: hitMarker,
       elapsed: elapsed,
+      pickupPrompt: nearbyPickup == null
+          ? ''
+          : 'F  TAKE ${nearbyPickup!.type.label}  /  ${nearbyPickup!.ammo} ROUNDS',
+      slots: inventory.map((type) => type.label).toList(),
     ),
   );
 }

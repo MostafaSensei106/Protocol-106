@@ -12,9 +12,11 @@ class TrainingMenu extends StatelessWidget {
     required this.state,
     required this.onStart,
     required this.onReset,
+    required this.onTestSound,
+    required this.onSettings,
   });
   final TrainingState state;
-  final VoidCallback onStart, onReset;
+  final VoidCallback onStart, onReset, onTestSound, onSettings;
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: state.phase == GamePhase.paused
@@ -51,20 +53,22 @@ class TrainingMenu extends StatelessWidget {
                           ),
                           const Spacer(),
                           Text(
-                            'OFFLINE  /  BUILD 001',
+                            constraints.maxWidth < 600
+                                ? 'LOCAL'
+                                : 'OFFLINE  /  BUILD 001',
                             style: gameText(size: 10, color: GameColors.teal),
                           ),
                         ],
                       ),
                       const SizedBox(height: 48),
                       Flex(
-                        direction: constraints.maxWidth < 800
+                        direction: constraints.maxWidth < 1000
                             ? Axis.vertical
                             : Axis.horizontal,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(
-                            width: constraints.maxWidth < 800 ? null : 560,
+                            width: constraints.maxWidth < 1000 ? null : 560,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -93,7 +97,7 @@ class TrainingMenu extends StatelessWidget {
                                     maxWidth: 390,
                                   ),
                                   child: Text(
-                                    'A room. Two weapons. Five targets.\nFind your aim. Make every shot count.',
+                                    'A room. Six weapons. Five targets.\nFind your aim. Make every shot count.',
                                     style: gameText(
                                       size: 13,
                                       color: GameColors.muted,
@@ -130,7 +134,7 @@ class TrainingMenu extends StatelessWidget {
                               ],
                             ),
                           ),
-                          if (constraints.maxWidth < 800)
+                          if (constraints.maxWidth < 1000)
                             const SizedBox(height: 40),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 340),
@@ -210,7 +214,7 @@ class TrainingMenu extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 18),
                                     Text(
-                                      'WASD    Move\nMOUSE   Look / Left fire / Right aim\nSHIFT   Sprint\nSPACE   Jump\nR       Reload\n1 / 2   Switch weapons\nESC     Release mouse / Pause',
+                                      'WASD    Move\nMOUSE   Look / Left fire / Right aim\nSHIFT   Sprint\nSPACE   Jump\nR       Reload\n1 / 2   Switch slots\nF / G   Pick up / Drop\nESC     Release mouse / Pause',
                                       style: gameText(
                                         size: 11,
                                         color: GameColors.muted,
@@ -221,6 +225,29 @@ class TrainingMenu extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          GameButton(
+                            label: 'SOUND TEST',
+                            compact: true,
+                            onPressed: onTestSound,
+                          ),
+                          GameButton(
+                            label: 'ALL SETTINGS  →',
+                            compact: true,
+                            onPressed: onSettings,
+                          ),
+                          if (state.notice.isNotEmpty)
+                            Text(
+                              state.notice,
+                              style: gameText(size: 10, color: GameColors.teal),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 42),

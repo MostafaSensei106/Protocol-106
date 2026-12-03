@@ -21,6 +21,8 @@ abstract class TrainingState with _$TrainingState {
     @Default(0) double hitMarker,
     @Default(0) double elapsed,
     @Default('') String notice,
+    @Default('') String pickupPrompt,
+    @Default(['AK-47', 'M1911']) List<String> slots,
     String? error,
   }) = _TrainingState;
 }

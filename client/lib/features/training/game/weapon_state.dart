@@ -1,25 +1,88 @@
 import 'dart:math' as math;
 
-enum WeaponType { rifle, pistol }
+enum WeaponType { rifle, pistol, carbine, smg, shotgun, sniper, unarmed }
 
 extension WeaponSpecification on WeaponType {
-  String get label => this == WeaponType.rifle ? 'AK-47' : 'M1911';
-  int get magazine => this == WeaponType.rifle ? 30 : 8;
-  double get cycle => this == WeaponType.rifle ? 0.11 : 0.22;
-  double get reloadSeconds => this == WeaponType.rifle ? 2.2 : 1.55;
-  int get damage => this == WeaponType.rifle ? 34 : 50;
-  String get model => this == WeaponType.rifle ? 'ak47' : 'm1911';
+  String get label => switch (this) {
+    WeaponType.rifle => 'AK-47',
+    WeaponType.pistol => 'M1911',
+    WeaponType.carbine => 'M4 CARBINE',
+    WeaponType.smg => 'P90',
+    WeaponType.shotgun => 'SHOTGUN',
+    WeaponType.sniper => 'SCOUT',
+    WeaponType.unarmed => 'UNARMED',
+  };
+  int get magazine => switch (this) {
+    WeaponType.rifle || WeaponType.carbine => 30,
+    WeaponType.pistol => 8,
+    WeaponType.smg => 50,
+    WeaponType.shotgun => 8,
+    WeaponType.sniper => 10,
+    WeaponType.unarmed => 0,
+  };
+  double get cycle => switch (this) {
+    WeaponType.rifle => 0.11,
+    WeaponType.carbine => 0.09,
+    WeaponType.smg => 0.065,
+    WeaponType.pistol => 0.22,
+    WeaponType.shotgun => 0.8,
+    WeaponType.sniper => 1.1,
+    WeaponType.unarmed => 1,
+  };
+  double get reloadSeconds => switch (this) {
+    WeaponType.pistol => 1.55,
+    WeaponType.smg => 2.0,
+    WeaponType.shotgun => 2.8,
+    WeaponType.sniper => 2.6,
+    _ => 2.2,
+  };
+  int get damage => switch (this) {
+    WeaponType.rifle => 34,
+    WeaponType.carbine => 30,
+    WeaponType.pistol => 50,
+    WeaponType.smg => 22,
+    WeaponType.shotgun => 20,
+    WeaponType.sniper => 100,
+    WeaponType.unarmed => 0,
+  };
+  String get model => switch (this) {
+    WeaponType.rifle => 'ak47',
+    WeaponType.pistol => 'm1911',
+    WeaponType.carbine => 'm4',
+    WeaponType.smg => 'p90',
+    WeaponType.shotgun => 'shotgun',
+    WeaponType.sniper => 'sniperrifle',
+    WeaponType.unarmed => '',
+  };
+  bool get automatic =>
+      this == WeaponType.rifle ||
+      this == WeaponType.carbine ||
+      this == WeaponType.smg;
+  double get length => switch (this) {
+    WeaponType.pistol => 0.36,
+    WeaponType.smg => 0.65,
+    WeaponType.sniper => 1.0,
+    _ => 0.85,
+  };
+  double get kick => switch (this) {
+    WeaponType.shotgun || WeaponType.sniper => 1.1,
+    WeaponType.smg => 0.35,
+    WeaponType.pistol => 0.48,
+    _ => 0.6,
+  };
+  double get spread => this == WeaponType.shotgun ? 0.035 : 0;
+  int get pellets => this == WeaponType.shotgun ? 6 : 1;
 }
 
 class WeaponState {
   WeaponType type = WeaponType.rifle;
   int ammo = 30;
+  final _storedAmmo = <WeaponType, int>{};
   double cooldown = 0, reloadRemaining = 0, recoil = 0, flash = 0, equip = 0;
   bool _triggerHeld = false;
   bool get reloading => reloadRemaining > 0;
   double get reloadProgress =>
       reloading ? 1 - reloadRemaining / type.reloadSeconds : 0;
-
   bool step(double dt, {required bool trigger}) {
     cooldown = math.max(0, cooldown - dt);
     recoil *= math.exp(-14 * dt);
@@ -29,13 +92,14 @@ class WeaponState {
       reloadRemaining = math.max(0, reloadRemaining - dt);
       if (!reloading) ammo = type.magazine;
     }
-    final freshPress = trigger && !_triggerHeld;
+    final fresh = trigger && !_triggerHeld;
     _triggerHeld = trigger;
-    if (!trigger ||
+    if (type == WeaponType.unarmed ||
+        !trigger ||
         reloading ||
         equip > 0 ||
         cooldown > 0 ||
-        (type == WeaponType.pistol && !freshPress)) {
+        (!type.automatic && !fresh)) {
       return false;
     }
     if (ammo == 0) {
@@ -44,21 +108,22 @@ class WeaponState {
     }
     ammo--;
     cooldown = type.cycle;
-    recoil = math.min(1.5, recoil + 0.6);
+    recoil = math.min(1.5, recoil + type.kick);
     flash = 0.045;
     return true;
   }
 
   void reload() {
-    if (!reloading && ammo < type.magazine) {
+    if (type != WeaponType.unarmed && !reloading && ammo < type.magazine) {
       reloadRemaining = type.reloadSeconds;
     }
   }
 
-  void switchTo(WeaponType next) {
-    if (next == type) return;
+  void switchTo(WeaponType next, {int? rounds}) {
+    if (next == type && rounds == null) return;
+    if (type != WeaponType.unarmed) _storedAmmo[type] = ammo;
     type = next;
-    ammo = next.magazine;
+    ammo = rounds ?? _storedAmmo[next] ?? next.magazine;
     reloadRemaining = 0;
     cooldown = 0.15;
     equip = 1;
@@ -68,6 +133,7 @@ class WeaponState {
   void reset() {
     type = WeaponType.rifle;
     ammo = 30;
+    _storedAmmo.clear();
     cooldown = 0;
     reloadRemaining = 0;
     recoil = 0;

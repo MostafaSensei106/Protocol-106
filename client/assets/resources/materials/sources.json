@@ -1,0 +1,106 @@
+[
+  {
+    "id": "concrete_floor_02",
+    "resolution": "2k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/concrete_floor_02",
+    "maps": [
+      {
+        "path": "assets/resources/materials/concrete_floor_02/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_diff_2k.jpg",
+        "sha256": "b08a20dcb306d08ee7f4a05ec216b19b7fd37e95745998ec5f81ecedaac1f0e9",
+        "bytes": 3310792
+      },
+      {
+        "path": "assets/resources/materials/concrete_floor_02/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_nor_gl_2k.jpg",
+        "sha256": "ce12d18f283f884f4be6f6c110f81582376049caada1e226958659d3d5fbaae1",
+        "bytes": 935810
+      },
+      {
+        "path": "assets/resources/materials/concrete_floor_02/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_arm_2k.jpg",
+        "sha256": "bea1da529cfaf1dba9d127b8ae89793530d261f199409cdebb23abf750306c74",
+        "bytes": 702807
+      }
+    ]
+  },
+  {
+    "id": "painted_plaster_wall",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/painted_plaster_wall",
+    "maps": [
+      {
+        "path": "assets/resources/materials/painted_plaster_wall/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg",
+        "sha256": "440310f05af089f2c93353167573403cbc3f805948203237b5d26431eeb9e19c",
+        "bytes": 686726
+      },
+      {
+        "path": "assets/resources/materials/painted_plaster_wall/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.jpg",
+        "sha256": "8eb01647d126eb5341e2c325821ad48c8ca11349dbef53447c95422c5d91cc9d",
+        "bytes": 900461
+      },
+      {
+        "path": "assets/resources/materials/painted_plaster_wall/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_arm_1k.jpg",
+        "sha256": "2f13ed444e3e8f13087bca0890969d30795ed074bcfb11737d1ad6f5f0b53992",
+        "bytes": 511105
+      }
+    ]
+  },
+  {
+    "id": "blue_metal_plate",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/blue_metal_plate",
+    "maps": [
+      {
+        "path": "assets/resources/materials/blue_metal_plate/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+        "sha256": "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750",
+        "bytes": 395923
+      },
+      {
+        "path": "assets/resources/materials/blue_metal_plate/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+        "sha256": "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6",
+        "bytes": 238025
+      },
+      {
+        "path": "assets/resources/materials/blue_metal_plate/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_arm_1k.jpg",
+        "sha256": "9321b539fe9cf0136ea04c3405b95ae82383f31c258b9c0e37ff8a1e577b637f",
+        "bytes": 419910
+      }
+    ]
+  },
+  {
+    "id": "plywood",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/plywood",
+    "maps": [
+      {
+        "path": "assets/resources/materials/plywood/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_diff_1k.jpg",
+        "sha256": "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8",
+        "bytes": 882059
+      },
+      {
+        "path": "assets/resources/materials/plywood/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_nor_gl_1k.jpg",
+        "sha256": "a0d8459eb2586435790225440319586775c9b7dff8441062e077501fd0811e53",
+        "bytes": 648222
+      },
+      {
+        "path": "assets/resources/materials/plywood/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_arm_1k.jpg",
+        "sha256": "62b7b6290005dc2d2fc8c207a7ae0abb06961f27c2525955638cea711d6d9d72",
+        "bytes": 901468
+      }
+    ]
+  }
+]

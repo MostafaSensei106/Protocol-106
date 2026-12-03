@@ -1,0 +1,20 @@
+{
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "source": "https://opengameart.org/content/particle-pack-80-sprites",
+  "download": "https://opengameart.org/sites/default/files/kenney_particlePack.zip",
+  "files": [
+    {
+      "file": "muzzle_02.png",
+      "sha256": "1ecabf57a7f1a2ddfe51c778b3cbdea1da6806b4f8e630816b06ee82a73e8993"
+    },
+    {
+      "file": "smoke_04.png",
+      "sha256": "5a529ca033f2ea99f49cead4cb6618acf534d19d4472ca34e879776bd18c9cd3"
+    },
+    {
+      "file": "spark_01.png",
+      "sha256": "d74634d80aed77812c69e071c92f6ea7e81e54b86e8d4310407a15fcc8a0afb7"
+    }
+  ]
+}
