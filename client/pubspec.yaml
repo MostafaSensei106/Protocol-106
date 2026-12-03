@@ -2,20 +2,41 @@ name: protocol106_client
 description: Native Flutter client for Protocol 106.
 publish_to: none
 version: 0.1.0+1
+
 environment:
   sdk: ^3.14.0
+
 dependencies:
   flutter:
     sdk: flutter
+  flutter_scene: ^0.24.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
 flutter:
   uses-material-design: true
+  generate: true
   assets:
-    - assets/resources/
-    - assets/resources/models/
-    - assets/resources/audio/
-    - assets/resources/textures/
-    - assets/resources/licenses/
+  - assets/resources/
+  - assets/resources/models/
+  - assets/resources/audio/
+  - assets/resources/textures/
+  - assets/resources/licenses/
+  - flutter_scene_generated/
+  - path: flutter_scene_generated/metal_ios/
+    platforms:
+      - ios
+  - path: flutter_scene_generated/metal_desktop/
+    platforms:
+      - macos
+  - path: flutter_scene_generated/opengl_es_vulkan/
+    platforms:
+      - android
+      - linux
+      - windows
+  - path: flutter_scene_generated/opengl_es/
+    platforms:
+      - web

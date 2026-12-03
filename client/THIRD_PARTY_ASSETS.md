@@ -1,6 +1,6 @@
 # Third-party game assets
 
-This game ships authored, openly licensed models, photographed textures and recorded audio as ordinary files in `web/resources/`. No Counter-Strike installation, Valve assets or synthesized weapon shots are required. Downloaded source archives are retained under `third_party/sources/`; the prepared runtime files are under `web/public/resources/`.
+This game ships authored, openly licensed models, photographed textures and recorded audio as ordinary files in `assets/resources/`. No Counter-Strike installation, Valve assets or synthesized weapon shots are required. Downloaded source archives are retained under `third_party/sources/`; the prepared runtime files are under `assets/resources/`.
 
 ## Models
 
@@ -36,6 +36,6 @@ The runtime images are the downloaded 1K JPEG maps. They have not been AI-genera
 
 ## Reproduction and notices
 
-Models were converted with Blender 3.6 using `web/scripts/convert-open-assets.py`; audio was prepared using ffmpeg through `web/scripts/process-open-audio.py`. These scripts transform existing third-party assets; they do not generate replacement meshes or synthesize shots. Source provenance and file checksums are included in `web/resources/licenses/`.
+Models were originally converted with Blender 3.6; audio was prepared using ffmpeg. The original conversion scripts transformed existing third-party assets; they do not generate replacement meshes or synthesize shots. Source provenance and file checksums are included in `assets/resources/licenses/`.
 
 License references: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes are described above. The recorded-shot attribution and this credits file must accompany distributions. Game source code licensing is separate from these asset licenses.

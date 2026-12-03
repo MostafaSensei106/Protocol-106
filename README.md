@@ -3,7 +3,7 @@
 Native Flutter client and Laravel for Go authoritative game server.
 
 - `server/`: Go application, JSON lobby API, binary WebSocket transport and 64 Hz simulation.
-- `client/`: native Flutter project, Dart protocol codec and WebSocket connection. The game scene and controls are left for client development. No scene library has been selected yet.
+- `client/`: native Flutter project, Dart protocol codec and WebSocket connection. The game scene and controls are left for client development. Flutter Scene 0.24.6 is installed, with Flutter GPU enabled on all native platforms.
 - `client/assets/resources/`: original models, textures, audio and license records.
 - `client/third_party/sources/`: original licensed source archives.
 
@@ -24,7 +24,7 @@ In a second terminal:
 ```sh
 cd client
 flutter pub get
-flutter run
+flutter run --enable-flutter-gpu
 ```
 
 The client currently displays a starter screen. `lib/network/game_connection.dart` connects to `ws://HOST:8080/ws/ROOM_ID?name=Player`; create a room first through `POST /api/rooms`. On an Android emulator, use `10.0.2.2` for the host machine. Use the host's LAN address on a physical device. Native networking permissions are included.
