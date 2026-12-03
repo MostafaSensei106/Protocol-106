@@ -1,0 +1,98 @@
+{
+  "pistol": {
+    "source": "/tmp/cs2d-open-assets/real-shots/sounds/cz.wav",
+    "start": 0,
+    "maxDuration": 1.0,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "rifle": {
+    "source": "/tmp/cs2d-open-assets/real-shots/sounds/sks.wav",
+    "start": 0.32,
+    "maxDuration": 1.1,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "sniper": {
+    "source": "/tmp/cs2d-open-assets/real-shots/sounds/mosin.wav",
+    "start": 0.41,
+    "maxDuration": 1.2,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "shotgun": {
+    "source": "/tmp/cs2d-open-assets/real-shots/sounds/shotty.wav",
+    "start": 0,
+    "maxDuration": 0.7,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "reload-pistol": {
+    "source": "/tmp/cs2d-pistol-reload.wav",
+    "start": 0,
+    "maxDuration": 1.58,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "reload-rifle": {
+    "source": "/tmp/cs2d-rifle-reload.wav",
+    "start": 0,
+    "maxDuration": 1.56,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "reload-shotgun": {
+    "source": "/tmp/cs2d-shotgun-reload.wav",
+    "start": 0,
+    "maxDuration": 0.474,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "step": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/boots-leather-step-01.wav",
+    "start": 0,
+    "maxDuration": 0.6,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "step-2": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/boots-leather-step-02.wav",
+    "start": 0,
+    "maxDuration": 0.6,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "knife": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/knife-unsheathe-01.wav",
+    "start": 0,
+    "maxDuration": 0.6,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "switch": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/knife-sheathe-01.wav",
+    "start": 0,
+    "maxDuration": 0.5,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "hit": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/boots-leather-jump-01.wav",
+    "start": 0,
+    "maxDuration": 0.3,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "hurt": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/quiver-leather-squeeze-01.wav",
+    "start": 0,
+    "maxDuration": 0.4,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "ui": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/belt-buckle-01.wav",
+    "start": 0,
+    "maxDuration": 0.15,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "empty": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/belt-buckle-02.wav",
+    "start": 0,
+    "maxDuration": 0.12,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  },
+  "pin": {
+    "source": "/tmp/cs2d-open-assets/foley/sfx/belt-buckle-03.wav",
+    "start": 0,
+    "maxDuration": 0.3,
+    "processing": "trim, constant gain 0.85, 70 ms tail fade, mono 44.1 kHz Vorbis"
+  }
+}

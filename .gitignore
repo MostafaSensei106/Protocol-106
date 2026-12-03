@@ -1,9 +1,8 @@
-/app
-/node_modules
-/.vite
-/public/build
-/public/hot
-/bootstrap/ssr
-.env
-/storage/framework/air
-/storage/framework/air-queue
+/server/app
+/server/.env
+/server/storage/framework/air
+/server/storage/framework/air-queue
+/client/build/
+/client/.dart_tool/
+/client/.idea/
+/client/*.iml
