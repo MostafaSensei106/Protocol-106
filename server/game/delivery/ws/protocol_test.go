@@ -39,3 +39,17 @@ func TestSnapshotVelocityExtension(t *testing.T) {
 		t.Fatal("invalid player or velocity layout")
 	}
 }
+
+func TestInputRejectsOldPacketsAndNonFiniteHeight(t *testing.T) {
+	if _, err := DecodeClientInput(make([]byte, 27)); err == nil {
+		t.Fatal("accepted old 2D protocol")
+	}
+	for _, value := range []float32{float32(math.NaN()), float32(math.Inf(1))} {
+		data := make([]byte, ClientInputSize)
+		data[0] = byte(MsgClientInput)
+		binary.BigEndian.PutUint32(data[21:], math.Float32bits(value))
+		if _, err := DecodeClientInput(data); err == nil {
+			t.Fatal("accepted non-finite Z input")
+		}
+	}
+}

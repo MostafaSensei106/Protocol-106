@@ -1,6 +1,6 @@
 # Laravel for Go Application
 
-This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+The repository contains a Laravel for Go backend in `server/` and a native Flutter client in `client/`. Run the Go commands below from `server/`. Game transport is binary WebSocket protocol v3; no browser frontend is used.
 
 ## Project Layout
 
@@ -13,7 +13,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
-- `resources/js/pages/` — Inertia React page components.
+- `game/` — Authoritative game simulation, geometry, rooms, map loading, and WebSocket transport.
+- `../client/lib/` — Native Flutter client and Dart wire codec.
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 
 ## Commands
@@ -22,9 +23,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`
-- Typecheck frontend: `npm run types:check`
-- Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Check native client (from `client/`): `flutter analyze` and `flutter test`
 
 ## Conventions
 

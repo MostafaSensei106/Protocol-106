@@ -1,17 +1,9 @@
-# protocol106_client
+# Protocol 106 native client
 
-A new Flutter project.
+Flutter scaffold for the game's native client. Scene rendering and game controls are intentionally left for client development. The selected Scene Framework has not yet been specified.
 
-## Getting Started
+Run `flutter pub get`, then `flutter run`. No web target is configured.
 
-This project is a starting point for a Flutter application.
+`lib/network/protocol.dart` encodes protocol-v3 inputs and decodes XYZ snapshots and JSON welcome/combat/match frames. `lib/network/game_connection.dart` provides the native WebSocket connection using `dart:io`. See [../PROTOCOL.md](../PROTOCOL.md) for the complete contract.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Original game assets are under `assets/resources/`; provenance and licensed source archives are retained. Read [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md) before distributing assets. Models are preserved in their original GLB format; scene-library-specific conversion has not been performed.

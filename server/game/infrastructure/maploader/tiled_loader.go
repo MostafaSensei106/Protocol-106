@@ -29,6 +29,8 @@ type TiledObject struct {
 	Type       string          `json:"type"`
 	X          float64         `json:"x"`
 	Y          float64         `json:"y"`
+	Z          float64         `json:"z"`
+	Depth      float64         `json:"depth"`
 	Width      float64         `json:"width"`
 	Height     float64         `json:"height"`
 	Properties []TiledProperty `json:"properties"`
@@ -88,6 +90,9 @@ func parseTiledJSON(name string, raw []byte) (*entity.GameMap, error) {
 			continue
 		}
 		for _, obj := range layer.Objects {
+			if obj.Depth == 0 {
+				obj.Depth = 128
+			}
 			switch obj.Type {
 			case "wall":
 				mat := entity.MaterialConcrete
@@ -107,9 +112,10 @@ func parseTiledJSON(name string, raw []byte) (*entity.GameMap, error) {
 					}
 				}
 				walls = append(walls, entity.Wall{
-					ID:        obj.ID,
-					MinX:      obj.X,
-					MinY:      obj.Y,
+					ID:   obj.ID,
+					MinX: obj.X,
+					MinY: obj.Y,
+					MinZ: obj.Z, MaxZ: obj.Z + obj.Depth,
 					MaxX:      obj.X + obj.Width,
 					MaxY:      obj.Y + obj.Height,
 					Material:  mat,
@@ -117,17 +123,17 @@ func parseTiledJSON(name string, raw []byte) (*entity.GameMap, error) {
 					BlocksLOS: blocksLOS,
 				})
 			case "t_spawn":
-				tSpawns = append(tSpawns, valueobject.Vec3{X: obj.X, Y: obj.Y})
+				tSpawns = append(tSpawns, valueobject.Vec3{X: obj.X, Y: obj.Y, Z: obj.Z})
 			case "ct_spawn":
-				ctSpawns = append(ctSpawns, valueobject.Vec3{X: obj.X, Y: obj.Y})
+				ctSpawns = append(ctSpawns, valueobject.Vec3{X: obj.X, Y: obj.Y, Z: obj.Z})
 			case "bombsite_a":
-				siteA = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height}
+				siteA = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height, MinZ: obj.Z, MaxZ: obj.Z + obj.Depth}
 			case "bombsite_b":
-				siteB = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height}
+				siteB = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height, MinZ: obj.Z, MaxZ: obj.Z + obj.Depth}
 			case "buyzone_t":
-				buyT = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height}
+				buyT = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height, MinZ: obj.Z, MaxZ: obj.Z + obj.Depth}
 			case "buyzone_ct":
-				buyCT = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height}
+				buyCT = entity.AABBZone{MinX: obj.X, MinY: obj.Y, MaxX: obj.X + obj.Width, MaxY: obj.Y + obj.Height, MinZ: obj.Z, MaxZ: obj.Z + obj.Depth}
 			}
 		}
 	}

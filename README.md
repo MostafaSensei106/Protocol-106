@@ -1,34 +1,56 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Protocol 106
 
-## About Laravel
+Native Flutter client and Laravel for Go authoritative game server.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+- `server/`: Go application, JSON lobby API, binary WebSocket transport and 64 Hz simulation.
+- `client/`: native Flutter project, Dart protocol codec and WebSocket connection. The game scene and controls are left for client development. No scene library has been selected yet.
+- `client/assets/resources/`: original models, textures, audio and license records.
+- `client/third_party/sources/`: original licensed source archives.
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+There is no React, Inertia, Vite or browser target. Flutter platforms: Android, iOS, Linux, macOS and Windows.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Run
 
-## Learning Laravel
+```sh
+cd server
+cp .env.example .env # only for a new checkout
+# Generate APP_KEY once for a new checkout:
+go run . key:generate
+go run . serve --host 0.0.0.0 --port 8080
+```
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+In a second terminal:
 
-## Code of Conduct
+```sh
+cd client
+flutter pub get
+flutter run
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The client currently displays a starter screen. `lib/network/game_connection.dart` connects to `ws://HOST:8080/ws/ROOM_ID?name=Player`; create a room first through `POST /api/rooms`. On an Android emulator, use `10.0.2.2` for the host machine. Use the host's LAN address on a physical device. Native networking permissions are included.
 
-## Security Vulnerabilities
+Session/cache defaults use memory and queues run synchronously. Game rooms are in memory and disappear on restart. PostgreSQL is required for account migrations and the database-backed feature-test setup; game simulation itself does not use the database.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Game backend
 
-## License
+The migrated server retains weapons, ammunition, reloads, economy, teams, rounds, bots, training, grenades, smoke, visibility filtering and lag compensation. Positions, velocities, historical snapshots, rays and combat events use `Vec3`. Walls have XYZ bounds and sphere/AABB3D collision supports vertical separation.
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Coordinates are right-handed, with XY as the ground plane and Z up. Player positions are collision-sphere centers; the lowest center height is Z=0. Imported maps retain their original XY layouts; walls are extruded by default, with optional `z` and `depth` on Tiled objects. Default world depth is 512 units. The current movement model accepts acceleration on all three axes, without gravity/jumping; bots retain grid navigation in XY at their current height. This establishes server geometry and transport for a 3D client; it is not a finished 3D character controller or scene.
+
+The exact client/server contract is in [PROTOCOL.md](PROTOCOL.md). The protocol is version 3; old 2D clients cannot connect correctly.
+
+## Verify
+
+```sh
+cd server
+go test ./...
+go vet ./...
+```
+
+Feature tests retain `RefreshDatabase` and need PostgreSQL. Set `DATABASE_URL` to a local test-capable PostgreSQL instance; the framework creates isolated numbered test databases. Simulation and transport tests can run independently with `go test ./game/...`.
+
+```sh
+cd client
+flutter analyze
+flutter test
+```

@@ -89,10 +89,15 @@ type GameMap struct {
 
 type AABBZone struct {
 	MinX, MinY, MaxX, MaxY float64
+	MinZ, MaxZ             float64
 }
 
 func (z AABBZone) Contains(pos valueobject.Vec3) bool {
-	return pos.X >= z.MinX && pos.X <= z.MaxX && pos.Y >= z.MinY && pos.Y <= z.MaxY
+	maxZ := z.MaxZ
+	if maxZ == 0 && z.MinZ == 0 {
+		maxZ = 128
+	}
+	return pos.X >= z.MinX && pos.X <= z.MaxX && pos.Y >= z.MinY && pos.Y <= z.MaxY && pos.Z >= z.MinZ && pos.Z <= maxZ
 }
 
 func NewGameMap(name string, width, height, cellSize float64, walls []Wall, tSpawns, ctSpawns []valueobject.Vec3) *GameMap {

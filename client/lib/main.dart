@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 void main() => runApp(const Protocol106App());
 
@@ -7,12 +7,15 @@ class Protocol106App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Protocol 106',
-      theme: ThemeData.dark(),
-      home: const Scaffold(
-        body: Center(
-          child: Text('Protocol 106', style: TextStyle(fontSize: 32)),
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xff10141c),
+        child: Center(
+          child: Text(
+            'Protocol 106',
+            style: TextStyle(color: Color(0xffffffff), fontSize: 32),
+          ),
         ),
       ),
     );
