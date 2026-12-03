@@ -1,0 +1,150 @@
+import 'package:flutter/widgets.dart';
+
+abstract final class GameColors {
+  static const background = Color(0xff11191e),
+      panel = Color(0xed152027),
+      muted = Color(0xff9caaa9),
+      ink = Color(0xffedf0e7),
+      accent = Color(0xffff7548),
+      teal = Color(0xff77c8b4),
+      line = Color(0xff334249);
+}
+
+TextStyle gameText({
+  double size = 13,
+  Color color = GameColors.ink,
+  FontWeight weight = FontWeight.w500,
+  double spacing = 0.5,
+}) => TextStyle(
+  fontSize: size,
+  color: color,
+  fontWeight: weight,
+  fontFamily: 'monospace',
+  letterSpacing: spacing,
+  decoration: TextDecoration.none,
+);
+
+class GameButton extends StatefulWidget {
+  const GameButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+    this.compact = false,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool primary, compact;
+  @override
+  State<GameButton> createState() => _GameButtonState();
+}
+
+class _GameButtonState extends State<GameButton> {
+  bool _hover = false;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: widget.label,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onPressed,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 14 : 22,
+            vertical: widget.compact ? 11 : 17,
+          ),
+          decoration: BoxDecoration(
+            color: widget.primary
+                ? GameColors.accent
+                : _hover
+                ? GameColors.line
+                : GameColors.panel,
+            border: Border.all(
+              color: widget.primary ? GameColors.accent : GameColors.line,
+            ),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            widget.label,
+            style: gameText(
+              size: widget.compact ? 11 : 13,
+              color: widget.primary ? GameColors.background : GameColors.ink,
+              weight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class SettingBar extends StatelessWidget {
+  const SettingBar({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    required this.display,
+  });
+  final String label, display;
+  final double value, min, max;
+  final ValueChanged<double> onChanged;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: gameText(size: 12, color: GameColors.muted)),
+          Text(display, style: gameText(size: 12)),
+        ],
+      ),
+      const SizedBox(height: 10),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          void set(Offset p) => onChanged(
+            (min + (p.dx / constraints.maxWidth).clamp(0, 1) * (max - min))
+                .clamp(min, max),
+          );
+          return Semantics(
+            label: label,
+            value: display,
+            increasedValue: 'Increase',
+            decreasedValue: 'Decrease',
+            onIncrease: () =>
+                onChanged((value + (max - min) / 20).clamp(min, max)),
+            onDecrease: () =>
+                onChanged((value - (max - min) / 20).clamp(min, max)),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (event) => set(event.localPosition),
+              onHorizontalDragUpdate: (event) => set(event.localPosition),
+              child: SizedBox(
+                height: 24,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Stack(
+                    children: [
+                      Container(height: 3, color: GameColors.line),
+                      FractionallySizedBox(
+                        widthFactor: ((value - min) / (max - min)).clamp(0, 1),
+                        child: Container(height: 3, color: GameColors.teal),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ],
+  );
+}

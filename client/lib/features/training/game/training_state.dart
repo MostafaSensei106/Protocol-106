@@ -1,0 +1,26 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import 'weapon_state.dart';
+
+part 'training_state.freezed.dart';
+
+enum GamePhase { ready, loading, playing, paused, failed }
+
+@freezed
+abstract class TrainingState with _$TrainingState {
+  const factory TrainingState({
+    @Default(GamePhase.ready) GamePhase phase,
+    @Default(0) int score,
+    @Default(0) int hits,
+    @Default(0) int shots,
+    @Default(0) int destroyed,
+    @Default(30) int ammo,
+    @Default(WeaponType.rifle) WeaponType weapon,
+    @Default(false) bool reloading,
+    @Default(0) double reloadProgress,
+    @Default(0) double hitMarker,
+    @Default(0) double elapsed,
+    @Default('') String notice,
+    String? error,
+  }) = _TrainingState;
+}
