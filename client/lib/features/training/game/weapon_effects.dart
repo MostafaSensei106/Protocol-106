@@ -24,7 +24,7 @@ class WeaponEffects {
 
     final images = await Future.wait([
       texture('muzzle_02'),
-      texture('smoke_04'),
+      texture('smoke_volume'),
       texture('spark_01'),
     ]);
     _muzzle = _create(
@@ -126,7 +126,8 @@ class WeaponEffects {
         ),
       ],
     );
-    // Kenney's original sprite RGB is authored on black for additive blending.
+    // Kenney's additive sprites are authored on opaque black, which alpha
+    // blends as a black plate. The vapor uses an alpha-masked puff instead.
     final material = SpriteMaterial(colorTexture: texture)
       ..blendMode = additive ? SpriteBlendMode.additive : SpriteBlendMode.alpha
       ..cameraNearFade = 0.04;
