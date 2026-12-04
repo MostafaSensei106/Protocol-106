@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:protocol106_client/core/levels/level_collision.dart';
 import 'package:protocol106_client/core/levels/level_manifest.dart';
 import 'package:protocol106_client/core/levels/level_lod_source.dart';
+import 'package:protocol106_client/core/levels/level_material_source.dart';
 import 'package:protocol106_client/core/levels/level_glb.dart';
 
 export 'package:protocol106_client/core/levels/level_glb.dart' show validateGlb;
@@ -27,6 +28,7 @@ Future<void> validateLevelFile(String path) async {
   }
   final source = validateGlb(await File(level.sceneAsset).readAsBytes());
   validateLevelLodSource(source, level.metadata.lodGroups);
+  validateLevelMaterialSource(source);
 }
 
 Future<void> main(List<String> args) async {

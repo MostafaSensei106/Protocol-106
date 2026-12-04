@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../rendering/sky_clock.dart';
+
 part 'game_settings.freezed.dart';
 part 'game_settings.g.dart';
 
@@ -22,10 +24,21 @@ abstract class GameSettings with _$GameSettings {
     @Default(EdgeSmoothing.fxaa) EdgeSmoothing smoothing,
     @Default(true) bool shadows,
     @Default(true) bool ambientOcclusion,
+    @Default(0.65) double aoIntensity,
+    @Default(0.33) double aoRadius,
+    @Default(false) bool contactShadows,
+    @Default(false) bool screenReflections,
+    @Default(false) bool globalIllumination,
+    @Default(0.65) double reflectionIntensity,
     @Default(true) bool bloom,
     @Default(true) bool adaptiveQuality,
     @Default(60) int frameRateLimit,
     @Default(1.0) double exposure,
+    @Default(SkyPreset.clear) SkyPreset skyPreset,
+    @Default(12.0) double timeOfDay,
+    @Default(false) bool dayCycle,
+    @Default(20.0) double dayMinutes,
+    @Default(1.0) double cloudSpeed,
     @Default(true) bool fogEnabled,
     @Default(0.012) double fogDensity,
     @Default(12.0) double fogStart,

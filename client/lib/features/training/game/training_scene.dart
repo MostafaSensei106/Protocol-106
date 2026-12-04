@@ -13,6 +13,11 @@ import '../../../core/settings/game_settings.dart';
 import '../../../core/physics/scene_body_component.dart';
 import '../../../core/levels/level_lod.dart';
 import '../../../core/rendering/scene_atmosphere.dart';
+import '../../../core/rendering/scene_quality.dart';
+import '../../../core/rendering/scene_sky.dart';
+import '../../../core/rendering/night_lamps.dart';
+import '../../../core/rendering/level_surfaces.dart';
+import '../../../core/rendering/surface_box.dart';
 import '../../../core/rendering/view_visibility.dart';
 import '../../../core/rendering/visible_instance.dart';
 import 'detailed_weapon_rig.dart';
@@ -29,6 +34,7 @@ class TrainingScene {
   TrainingScene(this.game);
   final TrainingCubit game;
   final scene = Scene();
+  int surfaceBindingCount = 0;
   final _materials = ArenaMaterials();
   final physics = PhysicsWorld(BasicSimulation());
   final _vegetation = <VisibleInstance>[];
@@ -43,6 +49,8 @@ class TrainingScene {
     triangles: 0,
   );
   GameSettings? _settings;
+  SceneSky? _sky;
+  final _nightLamps = NightLamps();
   final _viewRig = Node(name: 'view rig');
   final _weaponRig = Node(name: 'weapon animation rig');
   final _targetNodes = <Node>[];
@@ -78,21 +86,19 @@ class TrainingScene {
       _combat.dispose();
       return;
     }
-    await scene.loadEnvironment(
-      game.level?.environmentAsset ?? 'assets/resources/forest_sky.hdr',
-      intensity: .7,
-      maxWidth: 2048,
-    );
+    final source = await loadFmatSky('assets/shaders/weather_sky.fmat');
     if (_disposed) return;
-    final sunSource = PhysicalSkySource(
-      sunDirection: vm.Vector3(-.65, .7, -.4),
+    final sky = _sky = SceneSky(source)..update(0, const GameSettings());
+    scene.skybox = Skybox(source);
+    scene.skyEnvironment = SkyEnvironment(
+      source,
+      refresh: SkyEnvironmentRefresh.interval,
+      interval: const Duration(seconds: 5),
+      faceResolution: 64,
+      equirectWidth: 256,
     );
     scene.sunLight = SunLight(
-      sunSource,
-      intensity: 2.0,
-      shadowMaxDistance: 65,
-      shadowCascadeCount: 3,
-      shadowMapResolution: 1024,
+      sky,
       shadowSoftness: .16,
       shadowAmbientStrength: .25,
     );
@@ -115,7 +121,7 @@ class TrainingScene {
       ..contrast = 1.04
       ..saturation = 0.93;
     scene.ambientOcclusion.intensity = 0.65;
-    final concrete = _materials.wall;
+    final concrete = _materials.concrete;
 
     final dark = _material(
       vm.Vector3(0.045, 0.065, 0.075),
@@ -136,6 +142,7 @@ class TrainingScene {
     if (game.level case final level?) {
       final world = await loadScene(level.sceneAsset);
       if (_disposed) return;
+      surfaceBindingCount = bindLevelSurfaces(world, _materials.surfaces);
       bindLevelLods(world, level.metadata.lodGroups);
       scene.add(world);
       for (final box in game.arena.boxes) {
@@ -188,6 +195,29 @@ class TrainingScene {
       await _loadForest();
     }
     if (_disposed) return;
+    final lampX = game.level == null ? 6.0 : 8.0;
+    for (final x in [-lampX, lampX]) {
+      for (final z in game.level == null ? [-5.0, 9.0] : [-7.5, 7.5]) {
+        final ground = game.arena.terrain.height(x, z);
+        final foot = vm.Vector3(x, ground, z);
+        _nightLamps.add(scene, foot);
+        final pole = ArenaBox(
+          foot + vm.Vector3(0, 1.9, 0),
+          vm.Vector3(.16, 3.8, .16),
+        );
+        game.arena.boxes.add(pole);
+        scene.add(
+          Node(name: 'lamp collider')
+            ..position = pole.center
+            ..addComponent(
+              Collider(
+                shape: BoxShape(halfExtents: pole.size * .5),
+                collisionLayer: 1,
+              ),
+            ),
+        );
+      }
+    }
     for (var i = 0; i < game.targets.length; i++) {
       final root = Node(name: 'target ${i + 1}');
       final material = _material(
@@ -314,41 +344,26 @@ class TrainingScene {
 
   void applySettings(GameSettings settings) {
     if (settings == _settings) return;
-    _settings = settings;
-    scene.renderScale = settings.renderScale;
-    scene.renderQuality
-      ..tier = switch (settings.graphicsPreset) {
-        GraphicsPreset.low => RenderQualityTier.low,
-        GraphicsPreset.balanced => RenderQualityTier.medium,
-        GraphicsPreset.high => RenderQualityTier.high,
-      }
-      ..adaptive = settings.adaptiveQuality
-      ..targetFrameRate = settings.frameRateLimit.toDouble()
-      ..minRenderScale = 0.65;
-    scene.antiAliasingMode = switch (settings.smoothing) {
-      EdgeSmoothing.off => AntiAliasingMode.none,
-      EdgeSmoothing.fxaa => AntiAliasingMode.fxaa,
-      EdgeSmoothing.smaa => AntiAliasingMode.smaa,
-      EdgeSmoothing.msaa => AntiAliasingMode.msaa,
-    };
-    applySceneAtmosphere(scene, settings);
-    scene.ambientOcclusion.enabled = settings.ambientOcclusion;
-    scene.postProcess.bloom.enabled = settings.bloom;
-    final high = settings.graphicsPreset == GraphicsPreset.high;
-    final low = settings.graphicsPreset == GraphicsPreset.low;
-    final sun = scene.sunLight;
-    if (sun != null) {
-      sun.castsShadow = settings.shadows;
-      sun.shadowMaxDistance = high ? 38 : 26;
-      sun.shadowCascadeCount = low ? 1 : 2;
-      sun.shadowMapResolution = high ? 2048 : (low ? 512 : 1024);
-      sun.contactShadows = settings.shadows && high;
+    if (_settings?.skyPreset != settings.skyPreset ||
+        _settings?.timeOfDay != settings.timeOfDay) {
+      _sky?.update(0, settings);
+      scene.skyEnvironment?.invalidate();
+      scene.invalidateGlobalIllumination();
     }
+    _settings = settings;
+    applySceneQuality(scene, settings);
+    applySceneAtmosphere(scene, settings);
   }
 
   void update(double dt, GameSettings settings, {double aspectRatio = 16 / 9}) {
     applySettings(settings);
     final safeDt = dt.clamp(0.0, 0.05);
+    _sky?.update(safeDt, settings);
+    _nightLamps.update(
+      _sky?.clock.nightLightGain ?? 0,
+      shadows:
+          settings.shadows && settings.graphicsPreset == GraphicsPreset.high,
+    );
     final alpha = game.renderAlpha;
     game.player.mouse.stepVisual(safeDt, smooth: settings.smoothLook);
     _aim +=
@@ -817,11 +832,27 @@ class TrainingScene {
     vm.Vector3 center,
     vm.Vector3 size,
     Material material,
-  ) => Node(name: name, mesh: Mesh(CuboidGeometry(size), material))
-    ..position = center
-    ..addComponent(
-      Collider(shape: BoxShape(halfExtents: size * .5), collisionLayer: 1),
-    );
+  ) {
+    final data = buildSurfaceBox(size);
+    return Node(
+        name: name,
+        mesh: Mesh(
+          MeshGeometry.fromArrays(
+            positions: data.positions,
+            normals: data.normals,
+            texCoords: data.texCoords,
+            tangents: data.tangents,
+            indices: data.indices,
+          ),
+          material,
+        ),
+      )
+      ..position = center
+      ..addComponent(
+        Collider(shape: BoxShape(halfExtents: size * .5), collisionLayer: 1),
+      );
+  }
+
   void dispose() {
     _disposed = true;
     scene.dispose();

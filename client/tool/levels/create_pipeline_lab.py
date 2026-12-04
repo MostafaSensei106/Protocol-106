@@ -10,105 +10,89 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def build_glb(boxes):
-    # One indexed cube, shared by all nodes. Coordinates in the GLB are glTF RH.
-    faces = [
-        ((1, 0, 0), [(1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1)]),
-        ((-1, 0, 0), [(-1, -1, 1), (-1, 1, 1), (-1, 1, -1), (-1, -1, -1)]),
-        ((0, 1, 0), [(-1, 1, -1), (-1, 1, 1), (1, 1, 1), (1, 1, -1)]),
-        ((0, -1, 0), [(-1, -1, 1), (-1, -1, -1), (1, -1, -1), (1, -1, 1)]),
-        ((0, 0, 1), [(-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]),
-        ((0, 0, -1), [(1, -1, -1), (-1, -1, -1), (-1, 1, -1), (1, 1, -1)]),
-    ]
-    positions, normals, indices = [], [], []
-    for normal, corners in faces:
-        start = len(positions) // 3
-        positions.extend(v * 0.5 for corner in corners for v in corner)
-        normals.extend(normal * 4)
-        indices.extend(start + i for i in (0, 1, 2, 0, 2, 3))
-    binary = struct.pack("<72f72f36H", *positions, *normals, *indices)
-    document = {
-        "asset": {"version": "2.0", "generator": "Protocol106 pipeline fixture"},
-        "scene": 0,
-        "scenes": [{"nodes": list(range(len(boxes)))}],
-        "nodes": [
-            {
-                "name": box["id"],
-                "mesh": 0,
-                "translation": [box["center"][0], box["center"][1], -box["center"][2]],
-                "scale": box["size"],
-            }
-            for box in boxes
-        ],
-        "meshes": [
-            {
-                "primitives": [
-                    {
-                        "attributes": {"POSITION": 0, "NORMAL": 1},
-                        "indices": 2,
-                        "material": 0,
-                    }
-                ]
-            }
-        ],
-        "materials": [
-            {
-                "name": "lab concrete",
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [0.3, 0.4, 0.42, 1],
-                    "metallicFactor": 0,
-                    "roughnessFactor": 0.85,
-                },
-            }
-        ],
-        "buffers": [{"byteLength": len(binary)}],
-        "bufferViews": [
-            {"buffer": 0, "byteOffset": 0, "byteLength": 288, "target": 34962},
-            {"buffer": 0, "byteOffset": 288, "byteLength": 288, "target": 34962},
-            {"buffer": 0, "byteOffset": 576, "byteLength": 72, "target": 34963},
-        ],
-        "accessors": [
-            {
-                "bufferView": 0,
-                "componentType": 5126,
-                "count": 24,
-                "type": "VEC3",
-                "min": [-0.5] * 3,
-                "max": [0.5] * 3,
-            },
-            {"bufferView": 1, "componentType": 5126, "count": 24, "type": "VEC3"},
-            {"bufferView": 2, "componentType": 5123, "count": 36, "type": "SCALAR"},
-        ],
-    }
-    cover = next(node for node in document['nodes'] if node['name'] == 'cover')
-    cover.pop('mesh')
-    cover['children'] = [len(document['nodes']), len(document['nodes']) + 1]
-    document['nodes'].extend([dict(name='cover_lod0', mesh=0), dict(name='cover_lod1', mesh=1)])
-    tetra = [(-.5, -.5, -.5), (.5, -.5, .5), (-.5, .5, .5), (.5, .5, -.5)]
-    low_indices = []
-    for a, b, c in [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)]:
-        low_indices.extend([a, b, c])
-    offset = len(binary)
-    binary += struct.pack('<12f12f12H', *(v for p in tetra for v in p),
-                          *(v / math.sqrt(.75) for p in tetra for v in p), *low_indices)
-    document['buffers'][0]['byteLength'] = len(binary)
-    document['bufferViews'].extend([
-        dict(buffer=0, byteOffset=offset, byteLength=48, target=34962),
-        dict(buffer=0, byteOffset=offset + 48, byteLength=48, target=34962),
-        dict(buffer=0, byteOffset=offset + 96, byteLength=24, target=34963)])
-    document['accessors'].extend([
-        dict(bufferView=3, componentType=5126, count=4, type='VEC3', min=[-.5]*3, max=[.5]*3),
-        dict(bufferView=4, componentType=5126, count=4, type='VEC3'),
-        dict(bufferView=5, componentType=5123, count=12, type='SCALAR')])
-    document['meshes'].append(dict(primitives=[dict(attributes=dict(POSITION=3, NORMAL=4), indices=5, material=0)]))
-    payload = json.dumps(document, separators=(",", ":")).encode()
-    payload += b" " * (-len(payload) % 4)
-    return (
-        struct.pack("<III", 0x46546C67, 2, 28 + len(payload) + len(binary))
-        + struct.pack("<II", len(payload), 0x4E4F534A)
-        + payload
-        + struct.pack("<II", len(binary), 0x004E4942)
-        + binary
-    )
+    """Bake metre-based UV0 and tangent frames into each static surface."""
+    document = dict(asset=dict(version='2.0', generator='Protocol106 PBR pipeline fixture'),
+                    scene=0, scenes=[dict(nodes=list(range(len(boxes))))], nodes=[], meshes=[],
+                    materials=[dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],
+                               metallicFactor=0, roughnessFactor=.8))
+                               for name in ['p106_concrete', 'p106_metal', 'p106_wood']],
+                    buffers=[], bufferViews=[], accessors=[])
+    binary = bytearray()
+
+    def stream(values, kind, width, component=5126, bounds=False):
+        binary.extend(bytes(-len(binary) % 4))
+        payload = struct.pack('<' + ('f' if component == 5126 else 'H') * len(values), *values)
+        view = len(document['bufferViews'])
+        document['bufferViews'].append(dict(buffer=0, byteOffset=len(binary), byteLength=len(payload),
+                                           target=34963 if component == 5123 else 34962))
+        binary.extend(payload)
+        accessor = dict(bufferView=view, componentType=component, count=len(values)//width, type=kind)
+        if bounds:
+            accessor['min'] = [min(values[i::width]) for i in range(width)]
+            accessor['max'] = [max(values[i::width]) for i in range(width)]
+        index = len(document['accessors'])
+        document['accessors'].append(accessor)
+        return index
+
+    def mesh(size, material, tetra=False):
+        faces = [
+            [(1,-1,-1),(1,1,-1),(1,1,1),(1,-1,1)],
+            [(-1,-1,1),(-1,1,1),(-1,1,-1),(-1,-1,-1)],
+            [(-1,1,-1),(-1,1,1),(1,1,1),(1,1,-1)],
+            [(-1,-1,1),(-1,-1,-1),(1,-1,-1),(1,-1,1)],
+            [(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)],
+            [(1,-1,-1),(-1,-1,-1),(-1,1,-1),(1,1,-1)],
+        ]
+        if tetra:
+            points = [(-1,-1,-1),(1,-1,1),(-1,1,1),(1,1,-1)]
+            faces = [[points[i] for i in face] for face in [(0,1,2),(0,3,1),(0,2,3),(1,3,2)]]
+        positions, normals, uvs, tangents, indices = [], [], [], [], []
+        for corners in faces:
+            vertices = [[v*axis/2 for v,axis in zip(p,size)] for p in corners]
+            sub = lambda a,b: [x-y for x,y in zip(a,b)]
+            dot = lambda a,b: sum(x*y for x,y in zip(a,b))
+            cross = lambda a,b: [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+            unit = lambda v: [x/math.sqrt(dot(v,v)) for x in v]
+            edge = sub(vertices[1], vertices[0])
+            tangent = unit(edge)
+            normal = unit(cross(edge, sub(vertices[2],vertices[0])))
+            bitangent = cross(normal,tangent)
+            base = len(positions)//3
+            for vertex in vertices:
+                positions.extend(vertex); normals.extend(normal)
+                tangents.extend([*tangent,-1])
+                relative = sub(vertex, vertices[0])
+                uvs.extend([dot(relative,tangent)/2, -dot(relative,bitangent)/2])
+            for i in range(1,len(vertices)-1):
+                indices.extend([base,base+i,base+i+1])
+        primitive = dict(attributes=dict(POSITION=stream(positions,'VEC3',3,bounds=True),
+                          NORMAL=stream(normals,'VEC3',3), TEXCOORD_0=stream(uvs,'VEC2',2),
+                          TANGENT=stream(tangents,'VEC4',4)), indices=stream(indices,'SCALAR',1,5123), material=material)
+        index = len(document['meshes'])
+        document['meshes'].append(dict(primitives=[primitive]))
+        return index
+
+    # Base nodes come first; variant nodes are appended after their parents.
+    for box in boxes:
+        document['nodes'].append(dict(name=box['id'], translation=[box['center'][0],box['center'][1],-box['center'][2]],
+                                       scale=[1,1,1]))
+    for index, box in enumerate(boxes):
+        material = 2 if box['id'] == 'cover' else 1 if box['id'] == 'bench' else 0
+        high = mesh(box['size'],material)
+        node = document['nodes'][index]
+        if box['id'] == 'cover':
+            node['children'] = [len(document['nodes']),len(document['nodes'])+1]
+            document['nodes'].extend([dict(name='cover_lod0',mesh=high),
+                                       dict(name='cover_lod1',mesh=mesh(box['size'],material,tetra=True))])
+        else:
+            node['mesh'] = high
+    binary.extend(bytes(-len(binary)%4))
+    document['buffers'] = [dict(byteLength=len(binary))]
+    payload = json.dumps(document,separators=(',',':')).encode()
+    payload += b' ' * (-len(payload)%4)
+    return (struct.pack('<III',0x46546c67,2,28+len(payload)+len(binary))
+            + struct.pack('<II',len(payload),0x4e4f534a)+payload
+            + struct.pack('<II',len(binary),0x004e4942)+binary)
 
 
 def main():

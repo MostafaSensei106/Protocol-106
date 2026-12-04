@@ -3,20 +3,34 @@ import 'dart:async';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../../core/rendering/surface_profiles.dart';
+
 class ArenaMaterials {
   final _paths = <String>[];
-  late PhysicallyBasedMaterial floor, wall, metal, wood;
+  final _textures = <String, List<TextureSource>>{};
+  final surfaces = <SurfaceProfile, PhysicallyBasedMaterial>{};
+  late PhysicallyBasedMaterial floor, wall, metal, wood, concrete;
   Future<void> load() async {
     final values = await Future.wait([
       _load('forest_floor', vm.Vector2(56, 56), 0.65),
       _load('painted_plaster_wall', vm.Vector2(8, 2.3), 0.3),
       _load('blue_metal_plate', vm.Vector2(1.2, 1.2), 0.4),
       _load('plywood', vm.Vector2(1, 1), 0.28),
+      _load('concrete_floor_02', vm.Vector2.all(1), .75),
     ]);
     floor = values[0];
     wall = values[1];
     metal = values[2];
     wood = values[3];
+    concrete = values[4];
+    for (final profile in SurfaceProfile.values) {
+      surfaces[profile] = _material(
+        profile.directory,
+        _textures[profile.directory]!,
+        vm.Vector2.all(1),
+        profile.normalScale,
+      )..name = profile.materialName;
+    }
   }
 
   Future<PhysicallyBasedMaterial> _load(
@@ -35,6 +49,16 @@ class ArenaMaterials {
         return texture;
       }),
     );
+    _textures[name] = textures;
+    return _material(name, textures, repeat, normalScale);
+  }
+
+  PhysicallyBasedMaterial _material(
+    String name,
+    List<TextureSource> textures,
+    vm.Vector2 repeat,
+    double normalScale,
+  ) {
     final uv = TextureTransform(scale: repeat);
     return PhysicallyBasedMaterial()
       ..baseColorFactor = vm.Vector4.all(1)
@@ -59,5 +83,7 @@ class ArenaMaterials {
       unawaited(releaseTexture(path));
     }
     _paths.clear();
+    _textures.clear();
+    surfaces.clear();
   }
 }

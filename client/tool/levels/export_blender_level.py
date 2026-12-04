@@ -227,6 +227,7 @@ def main():
             use_selection=True,
             export_yup=True,
             export_apply=True,
+            export_tangents=True,
             export_animations=False,
             export_cameras=False,
             export_lights=False,

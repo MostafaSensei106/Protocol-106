@@ -7,7 +7,6 @@ import '../settings/game_settings.dart';
 void applySceneAtmosphere(Scene scene, GameSettings settings) {
   scene.exposure = settings.exposure;
   scene.environmentIntensity = settings.environmentLight;
-  scene.sunLight?.intensity = settings.sunLight;
   scene.postProcess.bloom
     ..enabled = settings.bloom
     ..threshold = 1.6

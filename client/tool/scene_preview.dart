@@ -1,6 +1,7 @@
 // A native preview for inspecting the environment and weapon animations.
 // flutter run -d linux --enable-flutter-gpu -t tool/scene_preview.dart
 import 'dart:io';
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -10,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:protocol106_client/core/config/app_config.dart';
+import 'package:protocol106_client/core/rendering/sky_clock.dart';
 import 'package:protocol106_client/core/levels/level_loader.dart';
 import 'package:protocol106_client/core/settings/game_settings.dart';
 import 'package:protocol106_client/core/settings/settings_cubit.dart';
@@ -30,7 +32,9 @@ Future<void> main() async {
   await world.load();
   game.start();
   game.weapon.ammo = 12;
-  debugPrint('FOREST_PREVIEW_READY');
+  debugPrint(
+    'SCENE_PREVIEW_READY ${game.level?.id ?? 'forest'} SURFACES ${world.surfaceBindingCount}',
+  );
   runApp(
     BlocProvider(
       create: (_) => SettingsCubit(),
@@ -59,6 +63,39 @@ class _PreviewState extends State<Preview> {
   bool finished = false;
   static const capture = bool.fromEnvironment('CAPTURE_SCENE');
   static const combat = bool.fromEnvironment('COMBAT_PREVIEW');
+  static const graphics = bool.fromEnvironment('GRAPHICS_CAPTURE');
+  static const skyCapture = bool.fromEnvironment('SKY_CAPTURE');
+  int _skyStage = -1;
+  void _skyPreview(double dt) {
+    age += dt.clamp(0, .1);
+    final stage = (age / 8).floor().clamp(0, 5);
+    if (stage != _skyStage) {
+      _skyStage = stage;
+      final preset = SkyPreset.values[stage];
+      _previewSettings = const GameSettings().copyWith(
+        skyPreset: preset,
+        timeOfDay: preset.hour,
+        adaptiveQuality: false,
+        weaponSway: 0,
+        fogEnabled: false,
+        cloudSpeed: 3,
+      );
+      widget.game.player.pitch = .35;
+    }
+    final label = 'sky_${SkyPreset.values[stage].name}';
+    for (final at in [4, 7]) {
+      if (age % 8 > at && captured.add('${label}_$at')) {
+        unawaited(captureFrame('${label}_$at'));
+      }
+    }
+    if (age > 48 && !finished) {
+      finished = true;
+      SystemNavigator.pop();
+    }
+  }
+
+  var _graphicsStage = -1;
+  GameSettings _previewSettings = const GameSettings();
   Future<void> captureFrame(String label) async {
     await WidgetsBinding.instance.endOfFrame;
     final boundary =
@@ -71,6 +108,48 @@ class _PreviewState extends State<Preview> {
         .writeAsBytes(data!.buffer.asUint8List());
     image.dispose();
     debugPrint('CAPTURED $label VISIBILITY ${widget.world.visibilityStats}');
+  }
+
+  void _graphicsPreview(double dt) {
+    age += dt.clamp(0, .1);
+    final stage = (age / 6).floor().clamp(0, 4);
+    if (stage != _graphicsStage) {
+      _graphicsStage = stage;
+      final cubit = context.read<SettingsCubit>();
+      unawaited(
+        cubit.applyPreset(
+          [
+            GraphicsPreset.low,
+            GraphicsPreset.balanced,
+            GraphicsPreset.high,
+            GraphicsPreset.high,
+            GraphicsPreset.high,
+          ][stage],
+        ),
+      );
+      _previewSettings = cubit.state.copyWith(
+        adaptiveQuality: false,
+        screenReflections: stage == 3,
+        globalIllumination: stage == 4,
+        weaponSway: 0,
+      );
+      unawaited(cubit.update(_previewSettings));
+      widget.game.player.yaw = .16;
+      widget.game.player.pitch = -.1;
+    }
+    final label =
+        'graphics_${widget.game.level?.id ?? 'forest'}_${['low', 'balanced', 'high', 'high_ssr', 'high_gi'][stage]}';
+    if (age % 6 > 3.5 && captured.add(label)) {
+      unawaited(
+        captureFrame(label).catchError((Object error) {
+          debugPrint('GRAPHICS_CAPTURE_FAILED $label: $error');
+        }),
+      );
+    }
+    if (age > 30 && !finished) {
+      finished = true;
+      SystemNavigator.pop();
+    }
   }
 
   void _combatPreview() {
@@ -145,9 +224,13 @@ class _PreviewState extends State<Preview> {
         children: [
           SceneView(
             widget.world.scene,
-            cameraBuilder: (_) => widget.world.camera(const GameSettings()),
+            cameraBuilder: (_) => widget.world.camera(_previewSettings),
             onTick: (_, dt) {
-              if (capture) {
+              if (skyCapture) {
+                _skyPreview(dt);
+              } else if (graphics) {
+                _graphicsPreview(dt);
+              } else if (capture) {
                 age += dt.clamp(0, .1);
                 if (age > 2 && dt > 0 && dt < 1) frameTimes.add(dt * 1000);
                 if (combat) {
@@ -195,7 +278,7 @@ class _PreviewState extends State<Preview> {
               widget.game.advance(dt);
               widget.world.update(
                 dt,
-                const GameSettings(),
+                _previewSettings,
                 aspectRatio: MediaQuery.sizeOf(context).aspectRatio,
               );
             },

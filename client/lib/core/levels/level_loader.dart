@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'level_manifest.dart';
 import 'level_glb.dart';
 import 'level_lod_source.dart';
+import 'level_material_source.dart';
 
 /// Preflights all bundle references before the world changes its gameplay data.
 class LevelLoader {
@@ -30,6 +31,7 @@ class LevelLoader {
           bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
         );
         validateLevelLodSource(source, level.metadata.lodGroups);
+        validateLevelMaterialSource(source);
       }
     }
     return level;

@@ -10,6 +10,8 @@
 | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) | سجل دفعات التنفيذ والملفات المتأثرة والتحقق لكل دفعة. |
 | [LEVEL_PIPELINE.md](LEVEL_PIPELINE.md) | صيغة المستوى وأوامر الـValidator والـBlender Exporter وتجربة مستوى الاختبار. |
 
+| [GRAPHICS_QUALITY.md](GRAPHICS_QUALITY.md) | خامات PBR والسماء والطقس ولمبات الليل وخطة الإضاءة والتحقق البصري. |
+
 ## طريقة التحديث
 
 1. قبل بدء دفعة: حدد أرقام بنودها في `ROADMAP.md`، وتبعياتها ومعيار قبولها.

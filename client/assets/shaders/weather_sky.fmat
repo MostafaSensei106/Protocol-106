@@ -1,0 +1,72 @@
+material {
+  name: "WeatherSky",
+  parameters: [
+    { name: solar, type: vec4, default: [0, 1, 0, 1] },
+    { name: weather, type: vec4, default: [0.4, 0, 0, 0] },
+    { name: sun_tint, type: vec4, default: [1, 0.98, 0.95, 0] }
+  ]
+}
+sky {
+  float hashCloud(vec2 p) {
+    vec3 h = fract(vec3(p.xyx) * 0.1031);
+    h += dot(h, h.yzx + 33.33);
+    return fract((h.x + h.y) * h.z);
+  }
+  float cloudNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hashCloud(i), hashCloud(i + vec2(1, 0)), f.x),
+               mix(hashCloud(i + vec2(0, 1)), hashCloud(i + vec2(1)), f.x), f.y);
+  }
+  float cloudField(vec2 p) {
+    mat2 rotation = mat2(0.8, -0.6, 0.6, 0.8);
+    float total = 0.0, weight = 0.52;
+    for (int i = 0; i < 5; i++) {
+      total += cloudNoise(p) * weight;
+      p = rotation * p * 2.06 + vec2(13.7, 9.2);
+      weight *= 0.48;
+    }
+    return total;
+  }
+  vec3 Sky(vec3 direction) {
+    vec3 ray = normalize(direction);
+    vec3 sun = normalize(material_params.solar.xyz);
+    float daylight = material_params.solar.w;
+    float coverage = material_params.weather.x;
+    float overcast = material_params.weather.y;
+    float warm = material_params.sun_tint.w;
+    vec3 zenith = mix(vec3(0.003, 0.006, 0.018), vec3(0.09, 0.28, 0.62), daylight);
+    vec3 horizon = mix(vec3(0.018, 0.024, 0.045), vec3(0.55, 0.68, 0.84), daylight);
+    horizon = mix(horizon, vec3(0.95, 0.36, 0.12), warm * daylight * 0.7);
+    float height = pow(clamp(ray.y, 0.0, 1.0), 0.45);
+    vec3 color = mix(horizon, zenith, height);
+    vec3 grey = mix(vec3(0.018, 0.023, 0.035), vec3(0.35, 0.39, 0.45), daylight);
+    color = mix(color, grey * mix(1.3, 0.75, height), overcast * 0.85);
+    float sunDot = clamp(dot(ray, sun), 0.0, 1.0);
+    float visibleSun = smoothstep(-0.025, 0.025, sun.y);
+    color += material_params.sun_tint.rgb * visibleSun * (1.0 - overcast)
+           * (pow(sunDot, 64.0) * 0.3 + smoothstep(0.99975, 0.9999, sunDot) * 7.0);
+    // Wind-driven cloud deck: warped banks, smaller billows and directional
+    // optical-depth shading. No texture or camera-relative cloud sprites.
+    vec2 p = ray.xz / max(ray.y, 0.08) * 2.1 + material_params.weather.zw;
+    vec2 warp = vec2(cloudNoise(p * 0.55), cloudNoise(p * 0.55 + vec2(7.2, 3.4)));
+    p += (warp - 0.5) * 1.6;
+    float field = cloudField(p);
+    float threshold = 0.66 - coverage * 0.34;
+    float density = max(field - threshold, 0.0) * 7.0;
+    float opacity = 1.0 - exp(-density * 2.2);
+    opacity *= smoothstep(0.025, 0.15, ray.y);
+    float towardSun = cloudField(p + sun.xz * 0.22);
+    float shadow = exp(-max(towardSun - threshold, 0.0) * 8.0);
+    float rim = pow(1.0 - clamp(density, 0.0, 1.0), 3.0);
+    float silver = pow(sunDot, 12.0) * rim * (1.0 - overcast);
+    vec3 ambientCloud = mix(vec3(0.012, 0.018, 0.03), vec3(0.23, 0.28, 0.35), daylight);
+    vec3 directCloud = material_params.sun_tint.rgb * daylight * shadow
+                     * (0.65 - overcast * 0.5 + silver * 1.8);
+    vec3 cloudColor = ambientCloud + directCloud;
+    // Thick cores are darker; edges catch warm light around sunrise/sunset.
+    cloudColor *= mix(1.0, 0.7, clamp(density * 0.5, 0.0, 1.0));
+    color = mix(color, cloudColor, opacity);
+    return mix(color, grey * 0.35, (1.0 - smoothstep(-0.25, 0.0, ray.y)));
+  }
+}

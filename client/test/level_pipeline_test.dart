@@ -290,9 +290,19 @@ void main() {
           ),
           box.center,
         );
-        final scale = node['scale'] as List;
+        final scale = node['scale'] as List? ?? [1, 1, 1];
+        final meshNode = node['mesh'] != null
+            ? node
+            : nodes[(node['children'] as List).first as int];
+        final primitive = document['meshes'][meshNode['mesh']]['primitives'][0];
+        final accessor =
+            document['accessors'][primitive['attributes']['POSITION']];
         for (var axis = 0; axis < 3; axis++) {
-          expect(scale[axis], closeTo(box.size[axis], 1e-6));
+          final extent =
+              ((accessor['max'][axis] as num) -
+                  (accessor['min'][axis] as num)) *
+              (scale[axis] as num);
+          expect(extent, closeTo(box.size[axis], 1e-6));
         }
       }
     },

@@ -302,7 +302,9 @@ void main() {
           ];
         }
         if (type == 'material') {
-          doc['meshes'][1]['primitives'].add(doc['meshes'][1]['primitives'][0]);
+          final primitives =
+              doc['meshes'][nodes[index]['mesh']]['primitives'] as List;
+          primitives.add(primitives.first);
         }
         expect(
           () => validateLevelLodSource(doc, level.metadata.lodGroups),

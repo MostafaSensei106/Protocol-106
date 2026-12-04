@@ -25,10 +25,24 @@ _GameSettings _$GameSettingsFromJson(Map<String, dynamic> json) =>
           EdgeSmoothing.fxaa,
       shadows: json['shadows'] as bool? ?? true,
       ambientOcclusion: json['ambientOcclusion'] as bool? ?? true,
+      aoIntensity: (json['aoIntensity'] as num?)?.toDouble() ?? 0.65,
+      aoRadius: (json['aoRadius'] as num?)?.toDouble() ?? 0.33,
+      contactShadows: json['contactShadows'] as bool? ?? false,
+      screenReflections: json['screenReflections'] as bool? ?? false,
+      globalIllumination: json['globalIllumination'] as bool? ?? false,
+      reflectionIntensity:
+          (json['reflectionIntensity'] as num?)?.toDouble() ?? 0.65,
       bloom: json['bloom'] as bool? ?? true,
       adaptiveQuality: json['adaptiveQuality'] as bool? ?? true,
       frameRateLimit: (json['frameRateLimit'] as num?)?.toInt() ?? 60,
       exposure: (json['exposure'] as num?)?.toDouble() ?? 1.0,
+      skyPreset:
+          $enumDecodeNullable(_$SkyPresetEnumMap, json['skyPreset']) ??
+          SkyPreset.clear,
+      timeOfDay: (json['timeOfDay'] as num?)?.toDouble() ?? 12.0,
+      dayCycle: json['dayCycle'] as bool? ?? false,
+      dayMinutes: (json['dayMinutes'] as num?)?.toDouble() ?? 20.0,
+      cloudSpeed: (json['cloudSpeed'] as num?)?.toDouble() ?? 1.0,
       fogEnabled: json['fogEnabled'] as bool? ?? true,
       fogDensity: (json['fogDensity'] as num?)?.toDouble() ?? 0.012,
       fogStart: (json['fogStart'] as num?)?.toDouble() ?? 12.0,
@@ -61,10 +75,21 @@ Map<String, dynamic> _$GameSettingsToJson(_GameSettings instance) =>
       'smoothing': _$EdgeSmoothingEnumMap[instance.smoothing]!,
       'shadows': instance.shadows,
       'ambientOcclusion': instance.ambientOcclusion,
+      'aoIntensity': instance.aoIntensity,
+      'aoRadius': instance.aoRadius,
+      'contactShadows': instance.contactShadows,
+      'screenReflections': instance.screenReflections,
+      'globalIllumination': instance.globalIllumination,
+      'reflectionIntensity': instance.reflectionIntensity,
       'bloom': instance.bloom,
       'adaptiveQuality': instance.adaptiveQuality,
       'frameRateLimit': instance.frameRateLimit,
       'exposure': instance.exposure,
+      'skyPreset': _$SkyPresetEnumMap[instance.skyPreset]!,
+      'timeOfDay': instance.timeOfDay,
+      'dayCycle': instance.dayCycle,
+      'dayMinutes': instance.dayMinutes,
+      'cloudSpeed': instance.cloudSpeed,
       'fogEnabled': instance.fogEnabled,
       'fogDensity': instance.fogDensity,
       'fogStart': instance.fogStart,
@@ -95,6 +120,15 @@ const _$EdgeSmoothingEnumMap = {
   EdgeSmoothing.fxaa: 'fxaa',
   EdgeSmoothing.smaa: 'smaa',
   EdgeSmoothing.msaa: 'msaa',
+};
+
+const _$SkyPresetEnumMap = {
+  SkyPreset.clear: 'clear',
+  SkyPreset.dawn: 'dawn',
+  SkyPreset.sunset: 'sunset',
+  SkyPreset.overcast: 'overcast',
+  SkyPreset.storm: 'storm',
+  SkyPreset.night: 'night',
 };
 
 const _$FogTintEnumMap = {

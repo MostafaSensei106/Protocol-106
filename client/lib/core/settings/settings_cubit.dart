@@ -12,16 +12,24 @@ class SettingsCubit extends Cubit<GameSettings> {
     final value = await _storage?.getData<String>(key: 'game_settings');
     if (value == null || isClosed) return;
     try {
-      final decoded = GameSettings.fromJson(
-        jsonDecode(value) as Map<String, dynamic>,
-      );
+      final json = jsonDecode(value) as Map<String, dynamic>;
+      final decoded = GameSettings.fromJson(json);
       emit(
         decoded.copyWith(
           sensitivity: decoded.sensitivity.clamp(0.0003, 0.005),
           volume: decoded.volume.clamp(0, 1),
           fieldOfView: decoded.fieldOfView.clamp(60, 100),
           renderScale: decoded.renderScale.clamp(0.6, 1),
+          aoIntensity: decoded.aoIntensity.clamp(0, 1.5),
+          aoRadius: decoded.aoRadius.clamp(.05, 1),
+          reflectionIntensity: decoded.reflectionIntensity.clamp(0, 1),
+          contactShadows: json.containsKey('contactShadows')
+              ? decoded.contactShadows
+              : decoded.graphicsPreset == GraphicsPreset.high,
           exposure: decoded.exposure.clamp(0.4, 2.5),
+          timeOfDay: decoded.timeOfDay.clamp(0, 24),
+          dayMinutes: decoded.dayMinutes.clamp(1, 120),
+          cloudSpeed: decoded.cloudSpeed.clamp(0, 5),
           fogDensity: decoded.fogDensity.clamp(0, .08),
           fogStart: decoded.fogStart.clamp(0, 50),
           fogHeightFalloff: decoded.fogHeightFalloff.clamp(0, 1),
@@ -59,6 +67,9 @@ class SettingsCubit extends Cubit<GameSettings> {
       smoothing: EdgeSmoothing.fxaa,
       shadows: false,
       ambientOcclusion: false,
+      contactShadows: false,
+      screenReflections: false,
+      globalIllumination: false,
       bloom: false,
       adaptiveQuality: true,
     ),
@@ -68,6 +79,9 @@ class SettingsCubit extends Cubit<GameSettings> {
       smoothing: EdgeSmoothing.fxaa,
       shadows: true,
       ambientOcclusion: true,
+      contactShadows: false,
+      screenReflections: false,
+      globalIllumination: false,
       bloom: true,
       adaptiveQuality: true,
     ),
@@ -77,6 +91,9 @@ class SettingsCubit extends Cubit<GameSettings> {
       smoothing: EdgeSmoothing.smaa,
       shadows: true,
       ambientOcclusion: true,
+      contactShadows: true,
+      screenReflections: false,
+      globalIllumination: false,
       bloom: true,
       adaptiveQuality: false,
     ),

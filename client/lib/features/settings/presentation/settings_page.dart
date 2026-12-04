@@ -1,3 +1,5 @@
+import '../../../core/rendering/sky_clock.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -146,11 +148,60 @@ class _SettingsPageState extends State<SettingsPage> {
                                 (v) => cubit.update(s.copyWith(shadows: v)),
                               ),
                               _toggle(
+                                'GLOBAL ILLUMINATION',
+                                'Live probe bounce lighting. Adds rendering work.',
+                                s.globalIllumination,
+                                (v) => cubit.update(
+                                  s.copyWith(globalIllumination: v),
+                                ),
+                              ),
+                              _toggle(
+                                'CONTACT SHADOWS',
+                                'Fine shadowing where surfaces meet. Requires shadows.',
+                                s.contactShadows,
+                                (v) =>
+                                    cubit.update(s.copyWith(contactShadows: v)),
+                              ),
+                              _toggle(
                                 'AMBIENT OCCLUSION',
                                 'Soft contact shading under objects.',
                                 s.ambientOcclusion,
                                 (v) => cubit.update(
                                   s.copyWith(ambientOcclusion: v),
+                                ),
+                              ),
+                              _toggle(
+                                'SCREEN REFLECTIONS',
+                                'Reflections on glossy surfaces. Uses extra rendering time.',
+                                s.screenReflections,
+                                (v) => cubit.update(
+                                  s.copyWith(screenReflections: v),
+                                ),
+                              ),
+                              _slider(
+                                'OCCLUSION STRENGTH',
+                                s.aoIntensity.toStringAsFixed(2),
+                                s.aoIntensity,
+                                0,
+                                1.5,
+                                (v) => cubit.update(s.copyWith(aoIntensity: v)),
+                              ),
+                              _slider(
+                                'OCCLUSION RADIUS',
+                                '${s.aoRadius.toStringAsFixed(2)} m',
+                                s.aoRadius,
+                                .05,
+                                1,
+                                (v) => cubit.update(s.copyWith(aoRadius: v)),
+                              ),
+                              _slider(
+                                'REFLECTION STRENGTH',
+                                s.reflectionIntensity.toStringAsFixed(2),
+                                s.reflectionIntensity,
+                                0,
+                                1,
+                                (v) => cubit.update(
+                                  s.copyWith(reflectionIntensity: v),
                                 ),
                               ),
                               _toggle(
@@ -192,6 +243,53 @@ class _SettingsPageState extends State<SettingsPage> {
                               _section(
                                 'ATMOSPHERE',
                                 'Shape the daylight and distance haze.',
+                              ),
+                              _choices(
+                                'SKY / WEATHER',
+                                SkyPreset.values
+                                    .map(
+                                      (v) => (
+                                        v.name.toUpperCase(),
+                                        s.skyPreset == v,
+                                        () => cubit.update(
+                                          s.copyWith(
+                                            skyPreset: v,
+                                            timeOfDay: v.hour,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              _slider(
+                                'TIME OF DAY',
+                                '${s.timeOfDay.toStringAsFixed(1)} h',
+                                s.timeOfDay,
+                                0,
+                                24,
+                                (v) => cubit.update(s.copyWith(timeOfDay: v)),
+                              ),
+                              _toggle(
+                                'DAY / NIGHT CYCLE',
+                                'Advance the sun while playing.',
+                                s.dayCycle,
+                                (v) => cubit.update(s.copyWith(dayCycle: v)),
+                              ),
+                              _slider(
+                                'DAY LENGTH',
+                                '${s.dayMinutes.round()} min',
+                                s.dayMinutes,
+                                1,
+                                120,
+                                (v) => cubit.update(s.copyWith(dayMinutes: v)),
+                              ),
+                              _slider(
+                                'CLOUD SPEED',
+                                s.cloudSpeed.toStringAsFixed(1),
+                                s.cloudSpeed,
+                                0,
+                                5,
+                                (v) => cubit.update(s.copyWith(cloudSpeed: v)),
                               ),
                               _toggle(
                                 'HEIGHT FOG',
