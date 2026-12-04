@@ -10,14 +10,15 @@ import 'package:flutter_scene/scene.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/input/pointer_capture.dart';
-import '../../../core/settings/settings_cubit.dart';
 import '../../../core/settings/game_settings.dart';
+import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
 import '../game/training_cubit.dart';
 import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
 import '../game/weapon_state.dart';
+import 'render_performance_overlay.dart';
 import 'touch_controls.dart';
 import 'training_hud.dart';
 import 'training_menu.dart';
@@ -38,6 +39,7 @@ class _TrainingPageState extends State<TrainingPage> {
   late final AppLifecycleListener _lifecycle;
   bool _loaded = false, _disposed = false;
   bool _mouseCaptured = false;
+  bool _showPerformance = true;
   int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
   bool get _touch =>
@@ -154,6 +156,10 @@ class _TrainingPageState extends State<TrainingPage> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
+    if (event is KeyDownEvent && key == LogicalKeyboardKey.f3) {
+      setState(() => _showPerformance = !_showPerformance);
+      return KeyEventResult.handled;
+    }
     if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
       if (_game.state.phase == GamePhase.playing) {
         _pause();
@@ -367,6 +373,16 @@ class _TrainingPageState extends State<TrainingPage> {
                   GamePhase.playing => Stack(
                     children: [
                       TrainingHud(state: state, onPause: _pause),
+                      if (_showPerformance && _world != null)
+                        Positioned(
+                          top: 54,
+                          left: 20,
+                          child: SafeArea(
+                            child: RenderPerformanceOverlay(
+                              stats: _world!.scene.renderStats,
+                            ),
+                          ),
+                        ),
                       if (_touch)
                         TouchControls(
                           onMove: (strafe, forward) {

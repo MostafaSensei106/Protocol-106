@@ -37,6 +37,12 @@ The Blender FBX animations are not imported into the Dart renderer.
 
 ## Settings
 
+Press **F3** during training for measured scene performance, or launch with
+`--dart-define=SHOW_PERFORMANCE=true` on touch devices. The panel shows completed
+render FPS, frame interval, render CPU time, draw calls and vertices/indices
+across passes. GPU time is unavailable. See the
+[FPS gap analysis](FPS_GAP_ANALYSIS.md) for definitions and the tactical arms/watch roadmap.
+
 Open **SETTINGS** from the pause menu. The launcher contains only the game title and PLAY. Graphics, controls, audio and gameplay each have a dedicated section. Changes apply immediately and save locally through the shared preferences service.
 
 Graphics includes low/balanced/high presets, render scale, FXAA/SMAA/MSAA, dynamic shadows, ambient occlusion, adaptive quality and frame-rate limit. Atmosphere controls adjust HDR exposure, exponential height fog, fog start/density/color, height falloff, sun scatter, sky/sun intensity, bloom, contrast, saturation and temperature; all save locally. Unsupported MSAA falls back through the renderer. Frame rate limits do not guarantee device performance. Audio has separate master, effects and footstep volumes.
