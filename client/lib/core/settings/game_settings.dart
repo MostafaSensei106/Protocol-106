@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+
 part 'game_settings.freezed.dart';
 part 'game_settings.g.dart';
 

@@ -6,14 +6,14 @@ import FlutterMacOS
 /// The technique is the one AppKit intends for this: turning off the association
 /// between the physical mouse and the on-screen cursor leaves the cursor frozen
 /// while `mouseMoved` events keep arriving with their deltas intact. There is no
-/// other supported way — warping the cursor back to a fixed point every frame
+/// other supported way  warping the cursor back to a fixed point every frame
 /// works, but it fights the window server and shows as jitter.
 ///
 /// ## Why this object holds state
 ///
 /// Everything below survives a Dart hot restart, because the plugin instance is
 /// owned by the engine's registrar rather than by the Dart isolate. That is not
-/// incidental — it is the only reason `reset` can put the cursor back. After a
+/// incidental  it is the only reason `reset` can put the cursor back. After a
 /// hot restart the Dart side has forgotten that it ever captured the pointer,
 /// and without native state to consult, a developer would be left with no cursor
 /// and no way to ask for it back.

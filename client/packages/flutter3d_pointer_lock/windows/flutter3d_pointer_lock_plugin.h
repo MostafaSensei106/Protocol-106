@@ -16,7 +16,7 @@ namespace flutter3d_pointer_lock {
 // Locks the pointer to the window and reports its motion as relative deltas.
 //
 // The motion comes from Raw Input, the mouse's own counts before Windows
-// accelerates them or stops them at the edge of the screen — so a turn
+// accelerates them or stops them at the edge of the screen  so a turn
 // does not end where the cursor would have hit a wall. `ClipCursor` keeps
 // the hidden cursor inside the window, so a click while captured cannot
 // land on another application.
@@ -41,7 +41,7 @@ class Flutter3dPointerLockPlugin : public flutter::Plugin {
   std::optional<LRESULT> HandleWindowProc(HWND hwnd, UINT message,
                                           WPARAM wparam, LPARAM lparam);
   void Capture();
-  // `notify`: whether Dart is told — false when Dart asked and knows.
+  // `notify`: whether Dart is told  false when Dart asked and knows.
   void Release(bool notify);
   void Clip();
   HWND Window() const;

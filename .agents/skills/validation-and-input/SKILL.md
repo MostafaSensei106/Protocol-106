@@ -9,11 +9,11 @@ Consult `<docs>/validation.md` and `<docs>/requests.md` (locate via `.agents/ski
 
 ## Core Rules & Footguns
 
-- Always read request input through typed structs with `json` tags—there are no untyped `r.Input`, `r.String`, or `r.File` helpers.
+- Always read request input through typed structs with `json` tagsthere are no untyped `r.Input`, `r.String`, or `r.File` helpers.
 - Body input and query strings are strictly separated. `r.Validate[T]()` and `r.Bind[T]()` read only the request body; `r.Query[T]()` and `r.QueryInto(&filters)` read only the query string.
 - Define rules on a pointer receiver `func (f *StorePost) Rules() validation.Rules` using `validation.For(f, rule.Field(&f.Title, ...), ...)` so misspelled field names fail to compile. Use `model.Unique[models.Post]()` and `model.Exists[models.Post]()` for database checks.
 - You do not need type rules like `string` or `integer` because the Go field types enforce them automatically.
-- Pass the error returned by `r.Validate[T]()` directly to `web.Fail(err)`—Laravel redirects web and Inertia forms back with errors and returns a `422` JSON response to API clients.
+- Pass the error returned by `r.Validate[T]()` directly to `web.Fail(err)`Laravel redirects web and Inertia forms back with errors and returns a `422` JSON response to API clients.
 - Never validate directly into a model struct (`r.Validate[models.Post]()`); always validate into a dedicated input struct and copy the allowed fields into the model to prevent mass assignment.
 - Use pointer fields (`*string`) for nullable fields (empty text inputs are trimmed and converted to `null` by default middleware). Use `validation.Sometimes[T]` for `PATCH` or partial-update forms where a missing field means "keep current value" and `null` means "clear it".
 - Use `numeric.Decimal` (never `float64`) for money and exact decimal values.

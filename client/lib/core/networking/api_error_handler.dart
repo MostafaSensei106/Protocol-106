@@ -114,7 +114,7 @@ abstract final class ApiFailureMapper {
         return (model, errorType, statusCode);
       } catch (_) {
         // Intentional: the body is present but not a parseable error model
-        // (e.g. an HTML proxy page). Not swallowed — we deliberately fall
+        // (e.g. an HTML proxy page). Not swallowed  we deliberately fall
         // through to the status-code message just below.
       }
     }

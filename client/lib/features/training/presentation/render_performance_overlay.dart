@@ -61,12 +61,12 @@ class _RenderPerformanceOverlayState extends State<RenderPerformanceOverlay> {
           padding: const EdgeInsets.all(10),
           child: Text(
             'SCENE PERFORMANCE\n'
-            'Rendered FPS  ${sample?.framesPerSecond.toStringAsFixed(0) ?? '—'}\n'
-            'Frame interval  ${sample?.frameIntervalMs.toStringAsFixed(2) ?? '—'} ms\n'
-            'Render CPU  ${sample?.renderCpuMs.toStringAsFixed(2) ?? '—'} ms\n'
-            'Draw calls  ${sample?.drawCalls ?? '—'}\n'
-            'Vertices / indices  ${sample?.vertices ?? '—'}\n'
-            'GPU time  —',
+            'Rendered FPS  ${sample?.framesPerSecond.toStringAsFixed(0) ?? ''}\n'
+            'Frame interval  ${sample?.frameIntervalMs.toStringAsFixed(2) ?? ''} ms\n'
+            'Render CPU  ${sample?.renderCpuMs.toStringAsFixed(2) ?? ''} ms\n'
+            'Draw calls  ${sample?.drawCalls ?? ''}\n'
+            'Vertices / indices  ${sample?.vertices ?? ''}\n'
+            'GPU time  ',
             style: gameText(size: 10),
           ),
         ),

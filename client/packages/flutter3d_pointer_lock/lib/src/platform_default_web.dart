@@ -24,14 +24,14 @@ PointerLockPlatform defaultPointerLockPlatform() => WebPointerLock();
 ///
 /// The whole implementation is four DOM calls. Nothing native means nothing to
 /// register, which is also what lets `flutter test --platform chrome` exercise
-/// it — see `platform_default.dart`.
+/// it  see `platform_default.dart`.
 ///
 /// ## Three things a browser does that a desktop does not
 ///
 /// **Capture must come out of a user gesture.** `requestPointerLock` from a
 /// timer, a future or a frame callback is refused. In practice the game asks on
 /// a click and the browser's transient activation window is seconds wide, so a
-/// capture requested a frame or two later still lands — but a capture requested
+/// capture requested a frame or two later still lands  but a capture requested
 /// from a load, or after an `await` on something slow, does not.
 ///
 /// **A refusal is not an exception.** It arrives as a `pointerlockerror` event,
@@ -42,20 +42,20 @@ PointerLockPlatform defaultPointerLockPlatform() => WebPointerLock();
 ///
 /// **The player can leave without asking.** Escape releases the lock, and so
 /// does switching tab; the browser fires `pointerlockchange` and this reports
-/// [CaptureState.released] — the unrequested release a game is meant to pause
+/// [CaptureState.released]  the unrequested release a game is meant to pause
 /// on.
 ///
 /// ## Where it says no
 ///
-/// A coarse pointer — a phone or a tablet — reports [isSupported] as false. The
+/// A coarse pointer  a phone or a tablet  reports [isSupported] as false. The
 /// API is often present there and locking a pointer that does not exist gives a
 /// player nothing to move; the honest answer is the one that makes the game show
 /// its touch controls instead.
 final class WebPointerLock extends PointerLockPlatform {
   WebPointerLock() {
     // Registered once and left registered. Unsubscribing on release would mean
-    // a listener whose lifetime has to be right at exactly the moments — a
-    // refused capture, a tab switch, a release nobody asked for — when it is
+    // a listener whose lifetime has to be right at exactly the moments  a
+    // refused capture, a tab switch, a release nobody asked for  when it is
     // most likely not to be, and a `mousemove` handler that returns immediately
     // costs nothing measurable.
     _listen('pointerlockchange', (web.Event _) => _readState());
@@ -79,7 +79,7 @@ final class WebPointerLock extends PointerLockPlatform {
   /// merely hide the cursor: the specification says every mouse event is
   /// *targeted at the element holding the lock*. Flutter's pointer binding
   /// listens for `pointerdown` on its view root and for `pointerup` and
-  /// `pointermove` on the window — so locking `<html>`, an ancestor of the view,
+  /// `pointermove` on the window  so locking `<html>`, an ancestor of the view,
   /// left the up and move events arriving (they bubble as far as the window) and
   /// the down events landing on an element no Flutter listener is attached to.
   ///
@@ -88,7 +88,7 @@ final class WebPointerLock extends PointerLockPlatform {
   /// looks correct.
   ///
   /// `flutter-view` is the tag the framework gives that root, and the fallback
-  /// is the old answer — a document with no Flutter view in it is a test page,
+  /// is the old answer  a document with no Flutter view in it is a test page,
   /// where locking the document element is exactly right.
   web.Element get _target =>
       web.document.querySelector('flutter-view') ??
@@ -97,7 +97,7 @@ final class WebPointerLock extends PointerLockPlatform {
   @override
   bool get isSupported {
     // Feature-detected rather than assumed from a browser list, and detected on
-    // `document` because that is where the exit half lives — an element always
+    // `document` because that is where the exit half lives  an element always
     // has a `requestPointerLock` property on the interface whether the browser
     // implements the feature or not.
     if (!web.document.has('exitPointerLock')) return false;
@@ -162,7 +162,7 @@ final class WebPointerLock extends PointerLockPlatform {
   /// gestures to offer.
   ///
   /// CSS pixels are Flutter's logical pixels on this platform, so there is no
-  /// scaling to do — and doing any would make the sensitivity of a browser build
+  /// scaling to do  and doing any would make the sensitivity of a browser build
   /// differ from a desktop one on the same monitor.
   @visibleForTesting
   static Offset deltaOf(web.MouseEvent event) =>

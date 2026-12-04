@@ -9,7 +9,7 @@ Consult `<docs>/testing.md` (found via `.agents/skills/writing-laravel-go-apps/s
 
 ## Core Testing Philosophy
 
-- Test your application, never the framework. Assume routing, built-in validation rules, middleware plumbing, queue workers, and `schedule:run` work—do not write tests that manually invoke `schedule:run` or verify framework internals.
+- Test your application, never the framework. Assume routing, built-in validation rules, middleware plumbing, queue workers, and `schedule:run` workdo not write tests that manually invoke `schedule:run` or verify framework internals.
 - Lead with straightforward HTTP feature tests. Send real requests through `client.Get`, `client.Post`, `client.Put`, `client.Patch`, `client.Delete`, and `client.PostJSON`, fake side-effect subsystems, and assert the response, database state, and dispatched work.
 - Test jobs, listeners, and scheduled logic directly in their own test files. Organize scheduled tasks so the underlying job or function can be called directly in a dedicated test file rather than through the scheduler.
 - Test observable behavior with the real test database (never mock the query builder) and framework fakes. Create test records inline with factories and named states (e.g., `client.Create(factories.User.State(factories.Unverified))`), and prefer real tests over throwaway verification scripts.
@@ -86,7 +86,7 @@ func TestUsersCanCreateAPost(t *testing.T) {
 ## 2. Database, Factories & Seeders
 
 - Always keep `laraveltest.RefreshDatabase` enabled in `tests/tests.go`. Every test runs in a rolled-back transaction on an isolated database copy, so never write manual table-cleanup code or create tables inside tests (define schema changes in migrations).
-- Never hardcode auto-increment IDs like `1` in assertions—transaction rollbacks do not reset database sequences, so always reference the created model's actual `ID`.
+- Never hardcode auto-increment IDs like `1` in assertionstransaction rollbacks do not reset database sequences, so always reference the created model's actual `ID`.
 - Create per-test records inline using factories and named states (e.g., `client.Create(factories.User)`, `client.CreateMany(3, factories.Post.For("user", user))`) so each test clearly shows the data it depends on. Add a factory in `database/factories/` whenever you add a new model.
 - Use `client.Seed("posts")` only when a test needs a larger fixture graph, and use `laraveltest.SeedOnce("roles")` beside `RefreshDatabase` in `tests/tests.go` when almost every test needs shared baseline reference data.
 

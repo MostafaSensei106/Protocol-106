@@ -5,6 +5,7 @@ import 'package:vector_math/vector_math.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/physics/fixed_step_loop.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_grenade.dart';
@@ -40,8 +41,8 @@ class TrainingCubit extends Cubit<TrainingState> {
   final arena = ArenaLayout();
   final player = PlayerController();
   final _previousEye = Vector3(0, PlayerController.eyeHeight, -8);
-  double get renderAlpha =>
-      (_accumulator / AppConfig.simulationStep).clamp(0.0, 1.0);
+  final simulationLoop = FixedStepLoop(fixedDelta: AppConfig.simulationStep);
+  double get renderAlpha => simulationLoop.alpha;
   Vector3 get renderEye {
     final eye = player.eye;
     if ((eye - _previousEye).length2 > 1) return eye;
@@ -235,11 +236,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     TrainingTarget(Vector3(0, 1.22, 35)),
   ];
   void Function(SoundCue)? onSound;
-  double elapsed = 0,
-      hitMarker = 0,
-      _accumulator = 0,
-      _hudTime = 0,
-      _stepTime = 0;
+  double elapsed = 0, hitMarker = 0, _hudTime = 0, _stepTime = 0;
   int score = 0, hits = 0, shots = 0, destroyed = 0;
   Vector3? impact;
   double impactTime = 0;
@@ -249,7 +246,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       emit(state.copyWith(phase: GamePhase.failed, error: error.toString()));
   void start() {
     input.clear();
-    _accumulator = 0;
+    simulationLoop.discardRemainder();
     emit(state.copyWith(phase: GamePhase.playing, error: null));
   }
 
@@ -305,7 +302,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     hitMarker = 0;
     impact = null;
     impactTime = 0;
-    _accumulator = 0;
+    simulationLoop.reset();
     for (final target in targets) {
       target.hp = 100;
       target.respawn = 0;
@@ -317,12 +314,9 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void advance(double dt) {
     if (state.phase != GamePhase.playing) return;
-    _accumulator += dt.clamp(0, 0.1);
-    while (_accumulator >= AppConfig.simulationStep) {
-      _step(AppConfig.simulationStep);
-      _accumulator -= AppConfig.simulationStep;
-    }
-    _hudTime += dt;
+    if (!dt.isFinite || dt <= 0) return;
+    simulationLoop.advance(dt, _step);
+    _hudTime += dt.clamp(0.0, simulationLoop.maxFrameDelta);
     if (_hudTime >= 1 / 15) {
       _hudTime = 0;
       _publish();

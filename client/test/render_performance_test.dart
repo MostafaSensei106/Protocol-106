@@ -98,14 +98,14 @@ void main() {
         child: RenderPerformanceOverlay(stats: RenderStats()),
       ),
     );
-    expect(find.textContaining('Rendered FPS  —'), findsOneWidget);
-    expect(find.textContaining('GPU time  —'), findsOneWidget);
+    expect(find.textContaining('Rendered FPS  '), findsOneWidget);
+    expect(find.textContaining('GPU time  '), findsOneWidget);
     expect(
       tester.widget<IgnorePointer>(find.byType(IgnorePointer)).ignoring,
       true,
     );
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Rendered FPS  —'), findsOneWidget);
+    expect(find.textContaining('Rendered FPS  '), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);

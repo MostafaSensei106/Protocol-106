@@ -2,7 +2,7 @@
 ///
 /// A conditional export rather than a plugin registration, for the reason
 /// `pad_input` gives at the same place: the difference is a fact about the
-/// platform and not a choice anybody is making, and the web half is pure Dart —
+/// platform and not a choice anybody is making, and the web half is pure Dart
 /// `document.requestPointerLock` is the whole of it, so there is nothing for a
 /// generated registrant to register. It also means a browser build has pointer
 /// capture inside `flutter test --platform chrome`, where a registrant would

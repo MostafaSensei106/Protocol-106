@@ -19,7 +19,7 @@ enum CaptureState { released, captured }
 /// The platform side of pointer capture.
 ///
 /// Split out so the accumulator and the state machine above it can be tested
-/// without a platform channel — which matters more than usual here, because the
+/// without a platform channel  which matters more than usual here, because the
 /// parts that are easy to get wrong (dropping a delta, missing a release) are
 /// all on the Dart side.
 abstract base class PointerLockPlatform extends PlatformInterface {

@@ -44,12 +44,12 @@ final class PointerLock {
   /// **One per process, and everything in it is shared**: the accumulated
   /// motion, the captured flag, the subscription to the platform's state. That
   /// is right for a game, which is one window with one pointer, and wrong for
-  /// anything with two — a second window reading this drains the first window's
+  /// anything with two  a second window reading this drains the first window's
   /// motion. An application with two of them constructs two, which the
   /// constructor has always allowed.
   ///
   /// Made on first use rather than at load, so a build that never captures a
-  /// pointer never subscribes to a platform channel — and so that
+  /// pointer never subscribes to a platform channel  and so that
   /// [disposeInstance] can be followed by another [instance].
   static PointerLock get instance => _instance ??= PointerLock();
   static PointerLock? _instance;
@@ -58,7 +58,7 @@ final class PointerLock {
   ///
   /// **For tests, and for a reason a test binary makes unavoidable:** a dozen
   /// test files share one process, so an `instance` created by the first one
-  /// keeps listening to a platform channel through every file that follows —
+  /// keeps listening to a platform channel through every file that follows
   /// and a fake platform installed by the second file is one the already-built
   /// instance never sees. `late final` subscriptions outliving the test that
   /// caused them is the shape of half the flaky tests there are.
@@ -95,7 +95,7 @@ final class PointerLock {
 
   /// Capture and release, including releases the application did not ask for.
   ///
-  /// Losing window focus drops the capture — anything else would leave a hidden
+  /// Losing window focus drops the capture  anything else would leave a hidden
   /// cursor over another application, which the user cannot recover from. A game
   /// should treat an unrequested [CaptureState.released] as a reason to pause.
   Stream<CaptureState> get onStateChanged => _stateController.stream;

@@ -81,7 +81,7 @@ final class MethodChannelPointerLock extends PointerLockPlatform {
     if (!_hasNativeSide) {
       // Nothing is listening on the other side where there is no
       // implementation, and subscribing anyway is a `MissingPluginException`
-      // on the first listener — which every caller gets, because
+      // on the first listener  which every caller gets, because
       // `PointerLock` subscribes in its constructor. An empty stream is the
       // honest answer: this platform never changes capture state, which is
       // exactly what [isSupported] already says.

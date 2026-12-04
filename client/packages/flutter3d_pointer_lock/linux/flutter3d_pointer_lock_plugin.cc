@@ -179,7 +179,7 @@ static void capture(Flutter3dPointerLockPlugin* self) {
   send_state(self, kStateCaptured);
 }
 
-// `notify`: whether Dart is told — false when Dart asked and knows.
+// `notify`: whether Dart is told  false when Dart asked and knows.
 static void release(Flutter3dPointerLockPlugin* self, gboolean notify) {
   wayland_detach_pointer(self);
   if (self->seat != nullptr) gdk_seat_ungrab(self->seat);
