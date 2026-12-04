@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 /// The rendered grid and collision sampler use exactly the same triangles.
 class TerrainLayout {
+  TerrainLayout() : _flatHeight = null;
+  TerrainLayout.flat(double height) : _flatHeight = height;
+  final double? _flatHeight;
   static const extent = 66.0, spacing = 1.5;
   double riverX(double z) => 25 + math.sin(z * .09) * 3;
   double _smooth(double v) {
@@ -34,6 +37,7 @@ class TerrainLayout {
   }
 
   double height(double x, double z) {
+    if (_flatHeight case final height?) return height;
     final gx = (x + extent) / spacing, gz = (z + extent) / spacing;
     final ix = gx.floor(), iz = gz.floor(), u = gx - ix, v = gz - iz;
     final px = ix * spacing - extent, pz = iz * spacing - extent;
@@ -46,5 +50,5 @@ class TerrainLayout {
         : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
 
-  double vertexHeight(double x, double z) => _raw(x, z);
+  double vertexHeight(double x, double z) => _flatHeight ?? _raw(x, z);
 }

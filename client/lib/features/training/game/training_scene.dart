@@ -11,6 +11,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../../../core/audio/game_audio.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/physics/scene_body_component.dart';
+import '../../../core/levels/level_lod.dart';
 import '../../../core/rendering/scene_atmosphere.dart';
 import '../../../core/rendering/view_visibility.dart';
 import '../../../core/rendering/visible_instance.dart';
@@ -78,7 +79,7 @@ class TrainingScene {
       return;
     }
     await scene.loadEnvironment(
-      'assets/resources/forest_sky.hdr',
+      game.level?.environmentAsset ?? 'assets/resources/forest_sky.hdr',
       intensity: .7,
       maxWidth: 2048,
     );
@@ -132,30 +133,60 @@ class TrainingScene {
       roughness: 0.42,
     );
 
-    buildRangeEnvironment(scene, game.arena, _materials);
-    for (var i = 0; i < game.arena.boxes.length; i++) {
-      final box = game.arena.boxes[i];
-      if (box.kind == ArenaBoxKind.trunk) continue;
-      scene.add(
-        _box('arena block $i', box.center, box.size, switch (box.kind) {
-          ArenaBoxKind.platform => concrete,
-          ArenaBoxKind.container => _materials.metal,
-          ArenaBoxKind.cover => concrete,
-          _ => _materials.wood,
-        }),
-      );
-      if (box.kind == ArenaBoxKind.rack) {
+    if (game.level case final level?) {
+      final world = await loadScene(level.sceneAsset);
+      if (_disposed) return;
+      bindLevelLods(world, level.metadata.lodGroups);
+      scene.add(world);
+      for (final box in game.arena.boxes) {
         scene.add(
-          _box(
-            'cover top $i',
-            box.center + vm.Vector3(0, box.size.y / 2 + 0.025, 0),
-            vm.Vector3(box.size.x + 0.03, 0.05, box.size.z + 0.03),
-            box.kind == ArenaBoxKind.platform ? teal : orange,
-          ),
+          Node(name: 'level collider')
+            ..position = box.center
+            ..addComponent(
+              Collider(
+                shape: BoxShape(halfExtents: box.size * .5),
+                collisionLayer: 1,
+              ),
+            ),
         );
       }
+      for (final light in level.lights) {
+        scene.add(
+          Node(name: light.id)
+            ..position = light.position
+            ..addComponent(
+              PointLightComponent(
+                PointLight(color: light.color, intensity: light.intensity),
+              ),
+            ),
+        );
+      }
+    } else {
+      buildRangeEnvironment(scene, game.arena, _materials);
+      for (var i = 0; i < game.arena.boxes.length; i++) {
+        final box = game.arena.boxes[i];
+        if (box.kind == ArenaBoxKind.trunk) continue;
+        scene.add(
+          _box('arena block $i', box.center, box.size, switch (box.kind) {
+            ArenaBoxKind.platform => concrete,
+            ArenaBoxKind.container => _materials.metal,
+            ArenaBoxKind.cover => concrete,
+            _ => _materials.wood,
+          }),
+        );
+        if (box.kind == ArenaBoxKind.rack) {
+          scene.add(
+            _box(
+              'cover top $i',
+              box.center + vm.Vector3(0, box.size.y / 2 + 0.025, 0),
+              vm.Vector3(box.size.x + 0.03, 0.05, box.size.z + 0.03),
+              box.kind == ArenaBoxKind.platform ? teal : orange,
+            ),
+          );
+        }
+      }
+      await _loadForest();
     }
-    await _loadForest();
     if (_disposed) return;
     for (var i = 0; i < game.targets.length; i++) {
       final root = Node(name: 'target ${i + 1}');
@@ -209,23 +240,23 @@ class TrainingScene {
       )
       ..add(
         Node(
-          name: 'muzzle fin h',
-          mesh: Mesh(
-            CuboidGeometry(vm.Vector3(0.11, 0.005, 0.08)),
-            flashMaterial,
-          ),
-        )
+            name: 'muzzle fin h',
+            mesh: Mesh(
+              CuboidGeometry(vm.Vector3(0.11, 0.005, 0.08)),
+              flashMaterial,
+            ),
+          )
           ..shadowCastingMode = ShadowCastingMode.off
           ..raycastable = false,
       )
       ..add(
         Node(
-          name: 'muzzle fin v',
-          mesh: Mesh(
-            CuboidGeometry(vm.Vector3(0.005, 0.11, 0.08)),
-            flashMaterial,
-          ),
-        )
+            name: 'muzzle fin v',
+            mesh: Mesh(
+              CuboidGeometry(vm.Vector3(0.005, 0.11, 0.08)),
+              flashMaterial,
+            ),
+          )
           ..shadowCastingMode = ShadowCastingMode.off
           ..raycastable = false,
       )
@@ -265,10 +296,7 @@ class TrainingScene {
         vm.Vector3(0, bobVertical - game.landingImpulse * 0.07, 0);
     final rollAngle =
         game.feedback.roll.at(alpha) + _strafeTilt + _slidePose * 0.045;
-    final rolledUp = vm.Quaternion.axisAngle(
-      direction,
-      rollAngle,
-    ).rotated(up);
+    final rolledUp = vm.Quaternion.axisAngle(direction, rollAngle).rotated(up);
     final fovDeg =
         (settings.fieldOfView +
                 3.5 * _sprintPose +

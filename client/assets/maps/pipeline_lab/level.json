@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 2,
+  "id": "pipeline_lab",
+  "name": "Pipeline Lab",
+  "coordinates": {
+    "up": "Y",
+    "unit": "meters",
+    "forward": "+Z"
+  },
+  "scene": "level.glb",
+  "environment": "assets/resources/forest_sky.hdr",
+  "bounds": {
+    "min": [
+      -10,
+      -1,
+      -10
+    ],
+    "max": [
+      10,
+      6,
+      10
+    ]
+  },
+  "floorHeight": 0,
+  "northYawDegrees": 0,
+  "colliders": [
+    {
+      "id": "floor",
+      "center": [
+        0,
+        -0.15,
+        0
+      ],
+      "size": [
+        20,
+        0.3,
+        20
+      ]
+    },
+    {
+      "id": "west",
+      "center": [
+        -9.75,
+        1.5,
+        0
+      ],
+      "size": [
+        0.5,
+        3,
+        20
+      ]
+    },
+    {
+      "id": "east",
+      "center": [
+        9.75,
+        1.5,
+        0
+      ],
+      "size": [
+        0.5,
+        3,
+        20
+      ]
+    },
+    {
+      "id": "north",
+      "center": [
+        0,
+        1.5,
+        9.75
+      ],
+      "size": [
+        19,
+        3,
+        0.5
+      ]
+    },
+    {
+      "id": "south",
+      "center": [
+        0,
+        1.5,
+        -9.75
+      ],
+      "size": [
+        19,
+        3,
+        0.5
+      ]
+    },
+    {
+      "id": "cover",
+      "center": [
+        3,
+        0.7,
+        2
+      ],
+      "size": [
+        2,
+        1.4,
+        2
+      ]
+    },
+    {
+      "id": "bench",
+      "center": [
+        -3,
+        0.4,
+        -5
+      ],
+      "size": [
+        3,
+        0.8,
+        1
+      ]
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spawn_a",
+      "team": "a",
+      "position": [
+        0,
+        0,
+        -6
+      ],
+      "yawDegrees": 0
+    },
+    {
+      "id": "spawn_b",
+      "team": "b",
+      "position": [
+        0,
+        0,
+        6
+      ],
+      "yawDegrees": 180
+    }
+  ],
+  "buyZones": [
+    {
+      "id": "buy_a",
+      "team": "a",
+      "center": [
+        0,
+        1,
+        -6
+      ],
+      "size": [
+        6,
+        2,
+        4
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "target_left",
+      "position": [
+        -3,
+        1.22,
+        5
+      ],
+      "moving": false
+    },
+    {
+      "id": "target_right",
+      "position": [
+        3,
+        1.22,
+        5
+      ],
+      "moving": false
+    }
+  ],
+  "pickups": [
+    {
+      "id": "rack_rifle",
+      "weapon": "rifle",
+      "position": [
+        -3,
+        0.95,
+        -5
+      ]
+    },
+    {
+      "id": "rack_pistol",
+      "weapon": "pistol",
+      "position": [
+        -2,
+        0.95,
+        -5
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "id": "lab_light",
+      "position": [
+        0,
+        4,
+        0
+      ],
+      "color": [
+        0.8,
+        0.9,
+        1
+      ],
+      "intensity": 5
+    }
+  ],
+  "audioZones": [
+    {
+      "id": "room_ambience",
+      "center": [
+        0,
+        2,
+        0
+      ],
+      "size": [
+        18,
+        4,
+        18
+      ],
+      "asset": "assets/maps/pipeline_lab/ambience.wav",
+      "volume": 0.25,
+      "priority": 0
+    }
+  ],
+  "triggers": [
+    {
+      "id": "welcome",
+      "center": [
+        0,
+        1,
+        -6
+      ],
+      "size": [
+        4,
+        2,
+        2
+      ],
+      "event": "training.welcome",
+      "message": "PIPELINE LAB / MOVE FORWARD TO THE TARGETS"
+    },
+    {
+      "id": "crossing",
+      "center": [
+        0,
+        1,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        0.02
+      ],
+      "event": "training.crossing",
+      "once": true
+    }
+  ],
+  "navigation": {
+    "points": [
+      {
+        "id": "nav_start",
+        "position": [
+          0,
+          0,
+          -6
+        ]
+      },
+      {
+        "id": "nav_mid",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "nav_end",
+        "position": [
+          0,
+          0,
+          6
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "nav_start",
+        "to": "nav_mid"
+      },
+      {
+        "from": "nav_mid",
+        "to": "nav_end"
+      }
+    ]
+  },
+  "lodGroups": [
+    {
+      "id": "cover_detail",
+      "levels": [
+        {
+          "node": "cover_lod0",
+          "screenSize": 0.15
+        },
+        {
+          "node": "cover_lod1",
+          "screenSize": 0
+        }
+      ],
+      "hysteresis": 0.1
+    }
+  ]
+}

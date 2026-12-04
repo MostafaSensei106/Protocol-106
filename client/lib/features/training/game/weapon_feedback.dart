@@ -155,7 +155,8 @@ class WeaponFeedback {
     // Camera recoil & horizon shake
     pitch.velocity += p.camPitch * aimCamScale * heatBoost;
     yaw.velocity += swaySign * p.camYaw * aimCamScale * heatBoost;
-    roll.velocity += (altSign * 0.75 + swaySign * 0.25) * p.camRoll * aimCamScale;
+    roll.velocity +=
+        (altSign * 0.75 + swaySign * 0.25) * p.camRoll * aimCamScale;
     fovKick.velocity += p.fovKick * (aiming ? 0.8 : 1.0);
 
     // Weapon viewmodel kick & shake (gun visibly kicks, twists, and rattles)

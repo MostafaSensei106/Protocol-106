@@ -6,6 +6,9 @@ import 'package:vector_math/vector_math.dart';
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/physics/fixed_step_loop.dart';
+import '../../../core/levels/level_manifest.dart';
+import '../../../core/levels/level_collision.dart';
+import '../../../core/levels/level_regions.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_grenade.dart';
@@ -38,7 +41,37 @@ class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit() : super(const TrainingState()) {
     _resetPickups();
   }
-  final arena = ArenaLayout();
+  ArenaLayout arena = ArenaLayout();
+  LevelManifest? level;
+  LevelRegionTracker? regions;
+  void Function(LevelTriggerEvent)? onLevelTrigger;
+
+  void configureLevel(LevelManifest definition) {
+    if (state.phase != GamePhase.ready && state.phase != GamePhase.loading) {
+      throw StateError(
+        'A level can only be configured before starting the scene',
+      );
+    }
+    final candidate = ArenaLayout.fromLevel(definition);
+    validateLevelClearance(
+      definition,
+      radius: PlayerController.radius,
+      height: PlayerController.height,
+    );
+    arena = candidate;
+    level = definition;
+    regions = LevelRegionTracker(definition.metadata);
+    targets
+      ..clear()
+      ..addAll(
+        definition.targets.map(
+          (target) =>
+              TrainingTarget(target.position.clone(), moving: target.moving),
+        ),
+      );
+    reset();
+  }
+
   final player = PlayerController();
   final _previousEye = Vector3(0, PlayerController.eyeHeight, -8);
   final simulationLoop = FixedStepLoop(fixedDelta: AppConfig.simulationStep);
@@ -125,6 +158,21 @@ class TrainingCubit extends Cubit<TrainingState> {
   void _resetPickups() {
     pickups.clear();
     _nextPickupId = 0;
+    if (level case final definition?) {
+      for (final pickup in definition.pickups) {
+        final type = WeaponType.values.byName(pickup.weapon);
+        pickups.add(
+          WeaponPickup(
+            id: _nextPickupId++,
+            type: type,
+            position: pickup.position.clone(),
+            ammo: type.magazine,
+            onRack: true,
+          ),
+        );
+      }
+      return;
+    }
     final positions = [
       Vector3(-9, 0.95, -6),
       Vector3(-9, 0.95, -2),
@@ -181,15 +229,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (type == WeaponType.unarmed) return;
     final direction = Vector3(math.sin(player.yaw), 0, math.cos(player.yaw));
     final point = player.position + direction * 1.0;
-    point.x = point.x.clamp(
-      -ArenaLayout.halfSize + 1,
-      ArenaLayout.halfSize - 1,
-    );
-    point.z = point.z.clamp(
-      -ArenaLayout.halfSize + 1,
-      ArenaLayout.halfSize - 1,
-    );
-    point.y = 0.18;
+    point.x = point.x.clamp(arena.min.x + 1, arena.max.x - 1);
+    point.z = point.z.clamp(arena.min.z + 1, arena.max.z - 1);
+    point.y = arena.terrain.height(point.x, point.z) + 0.18;
     // Drop above any cover under the muzzle, rather than inside its collider.
     for (final box in arena.boxes) {
       final a = box.min, b = box.max;
@@ -208,12 +250,12 @@ class TrainingCubit extends Cubit<TrainingState> {
       );
       if (!crowded) break;
       point.x = (point.x + player.right.x * 0.55).clamp(
-        -ArenaLayout.halfSize + 1,
-        ArenaLayout.halfSize - 1,
+        arena.min.x + 1,
+        arena.max.x - 1,
       );
       point.z = (point.z + player.right.z * 0.55).clamp(
-        -ArenaLayout.halfSize + 1,
-        ArenaLayout.halfSize - 1,
+        arena.min.z + 1,
+        arena.max.z - 1,
       );
     }
     pickups.add(
@@ -275,7 +317,10 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void reset() {
-    player.reset();
+    regions?.reset();
+    if (state.notice.isNotEmpty) notice('');
+    final spawn = level?.spawns.first;
+    player.reset(spawn: spawn?.position, spawnYaw: spawn?.yaw ?? 0);
     _previousEye.setFrom(player.eye);
     weapon.reset();
     inventory
@@ -373,6 +418,23 @@ class TrainingCubit extends Cubit<TrainingState> {
     final verticalSpeed = player.velocity.y;
     _previousEye.setFrom(player.eye);
     player.step(input, arena, dt);
+    for (final event
+        in regions?.advance(
+              player.position,
+              listener: player.eye,
+              radius: PlayerController.radius,
+              height: player.bodyHeight,
+            ) ??
+            const <LevelTriggerEvent>[]) {
+      if (event.trigger.message.isNotEmpty) {
+        if (event.entering) {
+          notice(event.trigger.message);
+        } else if (state.notice == event.trigger.message) {
+          notice('');
+        }
+      }
+      onLevelTrigger?.call(event);
+    }
     landingSpring.step(dt, 18);
     if (!wasGrounded && player.grounded && verticalSpeed < -1.5) {
       landingSpring.velocity += math.min(1.0, -verticalSpeed / 9.0) * 14.0;

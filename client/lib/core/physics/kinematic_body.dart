@@ -61,7 +61,11 @@ class KinematicBody {
       grounded = true;
     } else if (velocity.y <= 0 &&
         !grounded &&
-        !canOccupy(boxes, height, at: position.clone()..y = position.y - 0.002)) {
+        !canOccupy(
+          boxes,
+          height,
+          at: position.clone()..y = position.y - 0.002,
+        )) {
       velocity.y = 0;
       grounded = true;
     }

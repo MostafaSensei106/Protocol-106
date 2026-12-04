@@ -36,6 +36,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+  - assets/maps/pipeline_lab/
   - assets/resources/
   - assets/resources/models/
   - assets/resources/audio/

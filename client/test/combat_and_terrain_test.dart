@@ -145,34 +145,43 @@ void main() {
       }
     }
   });
-  test('Throwing flash or smoke plays pinpull and CS:S Fire in the hole callout', () {
-    final game = TrainingCubit();
-    addTearDown(game.close);
-    final sounds = <SoundCue>[];
-    game.onSound = sounds.add;
-    game.start();
-    game.throwGrenade(GrenadeType.flash);
-    expect(sounds, [SoundCue.grenadeThrow, SoundCue.fireInTheHole]);
-    sounds.clear();
-    for (var i = 0; i < 100; i++) {
-      game.advance(1 / 120);
-    }
-    game.throwGrenade(GrenadeType.smoke);
-    expect(sounds, [SoundCue.grenadeThrow, SoundCue.fireInTheHole]);
-  });
-  test('Recoil drives camera and weapon shake springs and interpolates cleanly', () {
-    final feedback = WeaponFeedback()..fire(WeaponType.carbine, 1, false);
-    feedback.step(1 / 120);
-    expect(feedback.pitch.value, greaterThan(0));
-    expect(feedback.weaponPitch.value, greaterThan(0));
-    expect(feedback.kick.value, greaterThan(0));
-    expect(feedback.fovKick.value, greaterThan(0));
-    final mid = feedback.pitch.at(0.5);
-    expect(mid, closeTo((feedback.pitch.prevValue + feedback.pitch.value) * 0.5, 1e-9));
-    for (var i = 0; i < 120; i++) {
+  test(
+    'Throwing flash or smoke plays pinpull and CS:S Fire in the hole callout',
+    () {
+      final game = TrainingCubit();
+      addTearDown(game.close);
+      final sounds = <SoundCue>[];
+      game.onSound = sounds.add;
+      game.start();
+      game.throwGrenade(GrenadeType.flash);
+      expect(sounds, [SoundCue.grenadeThrow, SoundCue.fireInTheHole]);
+      sounds.clear();
+      for (var i = 0; i < 100; i++) {
+        game.advance(1 / 120);
+      }
+      game.throwGrenade(GrenadeType.smoke);
+      expect(sounds, [SoundCue.grenadeThrow, SoundCue.fireInTheHole]);
+    },
+  );
+  test(
+    'Recoil drives camera and weapon shake springs and interpolates cleanly',
+    () {
+      final feedback = WeaponFeedback()..fire(WeaponType.carbine, 1, false);
       feedback.step(1 / 120);
-    }
-    expect(feedback.weaponPitch.value.abs(), lessThan(.001));
-    expect(feedback.kick.value.abs(), lessThan(.001));
-  });
+      expect(feedback.pitch.value, greaterThan(0));
+      expect(feedback.weaponPitch.value, greaterThan(0));
+      expect(feedback.kick.value, greaterThan(0));
+      expect(feedback.fovKick.value, greaterThan(0));
+      final mid = feedback.pitch.at(0.5);
+      expect(
+        mid,
+        closeTo((feedback.pitch.prevValue + feedback.pitch.value) * 0.5, 1e-9),
+      );
+      for (var i = 0; i < 120; i++) {
+        feedback.step(1 / 120);
+      }
+      expect(feedback.weaponPitch.value.abs(), lessThan(.001));
+      expect(feedback.kick.value.abs(), lessThan(.001));
+    },
+  );
 }

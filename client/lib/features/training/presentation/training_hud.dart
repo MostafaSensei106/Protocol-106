@@ -18,6 +18,19 @@ class TrainingHud extends StatelessWidget {
     return SafeArea(
       child: Stack(
         children: [
+          if (state.notice.isNotEmpty)
+            Positioned(
+              top: 54,
+              left: 24,
+              right: 24,
+              child: IgnorePointer(
+                child: Text(
+                  state.notice,
+                  textAlign: TextAlign.center,
+                  style: gameText(size: 12, color: GameColors.teal),
+                ),
+              ),
+            ),
           if (state.smokeOpacity > 0)
             Positioned.fill(
               child: IgnorePointer(

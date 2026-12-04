@@ -155,11 +155,26 @@ void main() {
     expect(hundredTwenty.visualYaw, closeTo(sixty.visualYaw, 1e-9));
   });
   test('ADS scales look down, hardest for the scoped rifle', () {
-    expect(WeaponType.sniper.adsSensitivity, lessThan(WeaponType.rifle.adsSensitivity));
-    expect(WeaponType.pistol.adsSensitivity, greaterThan(WeaponType.rifle.adsSensitivity));
+    expect(
+      WeaponType.sniper.adsSensitivity,
+      lessThan(WeaponType.rifle.adsSensitivity),
+    );
+    expect(
+      WeaponType.pistol.adsSensitivity,
+      greaterThan(WeaponType.rifle.adsSensitivity),
+    );
     final p = PlayerController();
-    p.look(100, 0, 0.0016, aimBlend: 1, adsMultiplier: WeaponType.sniper.adsSensitivity);
-    expect(p.yaw, closeTo(100 * 0.0016 * WeaponType.sniper.adsSensitivity, 1e-9));
+    p.look(
+      100,
+      0,
+      0.0016,
+      aimBlend: 1,
+      adsMultiplier: WeaponType.sniper.adsSensitivity,
+    );
+    expect(
+      p.yaw,
+      closeTo(100 * 0.0016 * WeaponType.sniper.adsSensitivity, 1e-9),
+    );
   });
   test('Default look sensitivity is in a controllable range', () {
     expect(const GameSettings().sensitivity, 0.0016);

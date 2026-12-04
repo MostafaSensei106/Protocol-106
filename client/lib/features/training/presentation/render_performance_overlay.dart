@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
 
+import '../../../core/physics/fixed_step_loop.dart';
 import '../../../core/rendering/render_performance.dart';
 import '../../../widgets/game_button.dart';
 
 class RenderPerformanceOverlay extends StatefulWidget {
-  const RenderPerformanceOverlay({super.key, required this.stats});
+  const RenderPerformanceOverlay({
+    super.key,
+    required this.stats,
+    this.simulationLoop,
+  });
 
   final RenderStats stats;
+  final FixedStepLoop? simulationLoop;
 
   @override
   State<RenderPerformanceOverlay> createState() =>
@@ -51,6 +57,11 @@ class _RenderPerformanceOverlayState extends State<RenderPerformanceOverlay> {
   @override
   Widget build(BuildContext context) {
     final sample = _sample;
+    final simulation = widget.simulationLoop;
+    final simulationText = simulation == null
+        ? ''
+        : '\nSimulation steps  ${simulation.totalSteps}\n'
+              'Dropped simulation  ${(simulation.droppedSeconds * 1000).toStringAsFixed(2)} ms';
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -66,7 +77,7 @@ class _RenderPerformanceOverlayState extends State<RenderPerformanceOverlay> {
             'Render CPU  ${sample?.renderCpuMs.toStringAsFixed(2) ?? ''} ms\n'
             'Draw calls  ${sample?.drawCalls ?? ''}\n'
             'Vertices / indices  ${sample?.vertices ?? ''}\n'
-            'GPU time  ',
+            'GPU time  $simulationText',
             style: gameText(size: 10),
           ),
         ),

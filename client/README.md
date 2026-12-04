@@ -2,6 +2,12 @@
 
 Native Flutter first-person training sandbox built with Flutter Scene and flutter_bloc. It runs locally without starting the Go backend.
 
+Development plan and implementation tracking: [docs/README.md](docs/README.md).
+
+Imported level pipeline: [authoring and validation](docs/LEVEL_PIPELINE.md).
+Use `--dart-define=LEVEL_MANIFEST=assets/maps/pipeline_lab/level.json` to play the
+original pipeline test room. Without it, training uses the existing forest.
+
 ```sh
 flutter pub get
 dart run build_runner build
@@ -40,8 +46,10 @@ The Blender FBX animations are not imported into the Dart renderer.
 Press **F3** during training for measured scene performance, or launch with
 `--dart-define=SHOW_PERFORMANCE=true` on touch devices. The panel shows completed
 render FPS, frame interval, render CPU time, draw calls and vertices/indices
-across passes. GPU time is unavailable. See the
-[FPS gap analysis](FPS_GAP_ANALYSIS.md) for definitions and the tactical arms/watch roadmap.
+across passes, plus cumulative simulation steps and dropped simulation time.
+GPU time is unavailable. See the
+[engine audit](docs/ENGINE_AUDIT.md) and [roadmap](docs/ROADMAP.md) for definitions
+and the tactical arms/watch implementation plan.
 
 Open **SETTINGS** from the pause menu. The launcher contains only the game title and PLAY. Graphics, controls, audio and gameplay each have a dedicated section. Changes apply immediately and save locally through the shared preferences service.
 

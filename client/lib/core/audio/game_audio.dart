@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
+
+import '../levels/level_manifest.dart';
+import 'ambient_playback.dart';
 
 enum SoundCue {
   grenadeThrow,
@@ -59,6 +64,44 @@ class GameAudio {
   static void interface(SoundCue cue) => _active?.play(cue);
   final _engine = SoLoud.instance;
   final _sources = <SoundCue, AudioSource>{};
+  final _ambientSources = <String, AudioSource>{};
+  late final _ambient = AmbientPlayback<SoundHandle>(
+    play: (asset, gain) =>
+        _engine.play(_ambientSources[asset]!, volume: gain, looping: true),
+    stop: (handle) {
+      if (!_engine.isInitialized) return;
+      _engine.setPause(handle, true);
+      unawaited(
+        _engine.stop(handle).catchError((Object error) {
+          debugPrint('Ambient voice could not stop: $error');
+        }),
+      );
+    },
+    setVolume: (handle, gain) => _engine.setVolume(handle, gain),
+  );
+
+  Future<void> prepareLevelAudio(List<LevelAudioZone> zones) async {
+    await initialize();
+    for (final zone in zones) {
+      if (_disposed) return;
+      if (_ambientSources.containsKey(zone.asset)) continue;
+      final source = await _engine.loadAsset(zone.asset);
+      if (_disposed) {
+        if (_engine.isInitialized) await _engine.disposeSource(source);
+        return;
+      }
+      _ambientSources[zone.asset] = source;
+    }
+  }
+
+  void syncAmbient(LevelAudioZone? zone) {
+    if (!_ready || _disposed) return;
+    _ambient.sync(
+      zone != null && _ambientSources.containsKey(zone.asset) ? zone : null,
+      gain: volume * effectsVolume,
+    );
+  }
+
   bool _ready = false, _disposed = false;
   double volume = 0.45;
   double effectsVolume = 0.7, footstepsVolume = 0.45;
@@ -170,10 +213,12 @@ class GameAudio {
   }
 
   void stop() {
+    _ambient.stop();
     if (_ready && !_disposed) _engine.stopAll();
   }
 
   void dispose() {
+    _ambient.stop();
     _disposed = true;
     if (identical(_active, this)) _active = null;
     _ready = false;

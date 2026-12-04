@@ -9,6 +9,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 
 import '../../../core/audio/game_audio.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/levels/level_loader.dart';
 import '../../../core/input/pointer_capture.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
@@ -80,6 +82,12 @@ class _TrainingPageState extends State<TrainingPage> {
       final world = TrainingScene(_game);
       _world = world;
       try {
+        const levelAsset = AppConfig.levelManifest;
+        if (levelAsset.isNotEmpty) {
+          final definition = await LevelLoader().load(levelAsset);
+          if (_disposed) return;
+          _game.configureLevel(definition);
+        }
         await world.load();
         if (_disposed) return;
         _loaded = true;
@@ -88,6 +96,9 @@ class _TrainingPageState extends State<TrainingPage> {
           _audio.effectsVolume = settings.effectsVolume;
           _audio.footstepsVolume = settings.footstepsVolume;
           await _audio.initialize();
+          await _audio.prepareLevelAudio(
+            _game.level?.metadata.audioZones ?? [],
+          );
         } catch (error) {
           if (!_disposed) {
             _game.notice('Audio unavailable: ${error.runtimeType}.');
@@ -254,6 +265,7 @@ class _TrainingPageState extends State<TrainingPage> {
     _audio.effectsVolume = settings.effectsVolume;
     _audio.footstepsVolume = settings.footstepsVolume;
     _game.advance(dt);
+    _audio.syncAmbient(_game.regions?.activeAudioZone);
     final viewport = MediaQuery.sizeOf(context);
     _world?.update(dt, settings, aspectRatio: viewport.width / viewport.height);
   }
@@ -380,6 +392,7 @@ class _TrainingPageState extends State<TrainingPage> {
                           child: SafeArea(
                             child: RenderPerformanceOverlay(
                               stats: _world!.scene.renderStats,
+                              simulationLoop: _game.simulationLoop,
                             ),
                           ),
                         ),

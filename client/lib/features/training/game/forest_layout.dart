@@ -11,6 +11,7 @@ class ForestPlant {
 
 /// The same seed drives visible trunks and their collision volumes.
 class ForestLayout {
+  ForestLayout.empty();
   ForestLayout() {
     final random = math.Random(106);
     for (var attempt = 0; attempt < 1200 && trees.length < 64; attempt++) {

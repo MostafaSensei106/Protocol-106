@@ -125,8 +125,11 @@ class DetailedWeaponRig {
     _nodes['Magazine']?.visible = true;
     if (!weapon.reloading) {
       if (weapon.flash > 0 && id != 'm24' && id != 'shotgun') {
-        final blowback = math.sin((weapon.flash / 0.055).clamp(0.0, 1.0) * math.pi);
-        final bolt = _nodes['Slide'] ?? _nodes['Bolt'] ?? _nodes['ChargingHandle'];
+        final blowback = math.sin(
+          (weapon.flash / 0.055).clamp(0.0, 1.0) * math.pi,
+        );
+        final bolt =
+            _nodes['Slide'] ?? _nodes['Bolt'] ?? _nodes['ChargingHandle'];
         if (bolt != null && _rest.containsKey(bolt)) {
           bolt.position =
               _rest[bolt]!.$1 +

@@ -8,7 +8,7 @@
 | [ROADMAP.md](ROADMAP.md) | قائمة متابعة بـ53 بندًا، المنفذ والجزئي والمتبقي، والخطوة الحالية. |
 | [ENGINE_AUDIT.md](ENGINE_AUDIT.md) | قدرات المحرك التي تحققنا منها، وحدود التحقق، وقرار Reuse / Implement / Extend. |
 | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) | سجل دفعات التنفيذ والملفات المتأثرة والتحقق لكل دفعة. |
-| [التحليل السابق](../FPS_GAP_ANALYSIS.md) | تفاصيل المقارنة الأولية على مستوى ملفات المشروع. |
+| [LEVEL_PIPELINE.md](LEVEL_PIPELINE.md) | صيغة المستوى وأوامر الـValidator والـBlender Exporter وتجربة مستوى الاختبار. |
 
 ## طريقة التحديث
 

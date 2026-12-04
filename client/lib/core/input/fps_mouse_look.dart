@@ -31,8 +31,9 @@ class FpsMouseLook {
     final scale = sensitivity * aimScale;
     if (!scale.isFinite) return;
     yaw += dx.clamp(-_maxDelta, _maxDelta) * scale;
-    pitch = (pitch + dy.clamp(-_maxDelta, _maxDelta) * scale * (invertY ? 1 : -1))
-        .clamp(-1.45, 1.45);
+    pitch =
+        (pitch + dy.clamp(-_maxDelta, _maxDelta) * scale * (invertY ? 1 : -1))
+            .clamp(-1.45, 1.45);
   }
 
   /// [smooth] is the player's optional camera filter. When off, the visual

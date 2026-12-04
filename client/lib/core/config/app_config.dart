@@ -5,4 +5,5 @@ abstract final class AppConfig {
     defaultValue: 'http://127.0.0.1:8080',
   );
   static const simulationStep = 1 / 120;
+  static const levelManifest = String.fromEnvironment('LEVEL_MANIFEST');
 }

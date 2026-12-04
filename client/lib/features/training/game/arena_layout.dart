@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 import '../../../core/physics/kinematic_body.dart';
+import '../../../core/levels/level_manifest.dart';
 import 'forest_layout.dart';
 import 'terrain_layout.dart';
 
@@ -36,7 +37,11 @@ class ArenaBox extends CollisionBox {
 enum ArenaBoxKind { wall, cover, platform, rack, trunk, cabin, container }
 
 class ArenaLayout {
-  ArenaLayout() {
+  ArenaLayout()
+    : forest = ForestLayout(),
+      terrain = TerrainLayout(),
+      min = Vector3(-halfSize, -10, -halfSize),
+      max = Vector3(halfSize, 30, halfSize) {
     for (final tree in forest.trees) {
       boxes.add(
         ArenaBox(
@@ -100,8 +105,22 @@ class ArenaLayout {
       }
     }
   }
-  final forest = ForestLayout();
-  final terrain = TerrainLayout();
+  ArenaLayout.fromLevel(LevelManifest level)
+    : forest = ForestLayout.empty(),
+      terrain = TerrainLayout.flat(level.floorHeight),
+      min = level.min.clone(),
+      max = level.max.clone() {
+    boxes
+      ..clear()
+      ..addAll(
+        level.colliders.map(
+          (box) => ArenaBox(box.center.clone(), box.size.clone()),
+        ),
+      );
+  }
+  final ForestLayout forest;
+  final TerrainLayout terrain;
+  final Vector3 min, max;
   static const halfSize = 55.0;
   final boxes = <ArenaBox>[
     ArenaBox(Vector3(0, 1.5, 39), Vector3(28, 3, 2.5)),

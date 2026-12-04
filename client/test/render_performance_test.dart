@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:protocol106_client/core/physics/fixed_step_loop.dart';
 import 'package:protocol106_client/core/rendering/render_performance.dart';
 import 'package:protocol106_client/features/training/presentation/render_performance_overlay.dart';
 
@@ -92,10 +93,14 @@ void main() {
   testWidgets('Overlay starts without invented measurements and cleans up', (
     tester,
   ) async {
+    final simulation = FixedStepLoop(fixedDelta: .05)..advance(2, (_) {});
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: RenderPerformanceOverlay(stats: RenderStats()),
+        child: RenderPerformanceOverlay(
+          stats: RenderStats(),
+          simulationLoop: simulation,
+        ),
       ),
     );
     expect(find.textContaining('Rendered FPS  '), findsOneWidget);
@@ -103,6 +108,11 @@ void main() {
     expect(
       tester.widget<IgnorePointer>(find.byType(IgnorePointer)).ignoring,
       true,
+    );
+    expect(find.textContaining('Simulation steps  2'), findsOneWidget);
+    expect(
+      find.textContaining('Dropped simulation  1900.00 ms'),
+      findsOneWidget,
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Rendered FPS  '), findsOneWidget);

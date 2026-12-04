@@ -82,13 +82,7 @@ class PlayerController {
       1.0,
     );
     final aimScale = 1.0 - (1.0 - adsMultiplier) * blend;
-    mouse.apply(
-      dx,
-      dy,
-      sensitivity,
-      invertY: invertY,
-      aimScale: aimScale,
-    );
+    mouse.apply(dx, dy, sensitivity, invertY: invertY, aimScale: aimScale);
   }
 
   void step(GameInput input, ArenaLayout arena, double dt) {
@@ -166,18 +160,18 @@ class PlayerController {
     }
     _stepSmoothY *= math.exp(-22 * dt);
     // A forest perimeter prevents leaving the authored ground without walls.
-    position.x = position.x.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
-    position.z = position.z.clamp(-ArenaLayout.halfSize, ArenaLayout.halfSize);
+    position.x = position.x.clamp(arena.min.x, arena.max.x);
+    position.z = position.z.clamp(arena.min.z, arena.max.z);
   }
 
   bool _canStand(ArenaLayout arena) => body.canOccupy(arena.boxes, height);
 
-  void reset() {
-    position.setValues(0, 0, -8);
+  void reset({Vector3? spawn, double spawnYaw = 0}) {
+    position.setFrom(spawn ?? Vector3(0, 0, -8));
     velocity.setZero();
-    yaw = 0;
-    pitch = 0;
     mouse.reset();
+    yaw = spawnYaw;
+    mouse.stepVisual(0, smooth: false);
     grounded = true;
     _isAiming = false;
     crouching = false;

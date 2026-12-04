@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
+import 'package:protocol106_client/core/config/app_config.dart';
+import 'package:protocol106_client/core/levels/level_loader.dart';
 import 'package:protocol106_client/core/settings/game_settings.dart';
 import 'package:protocol106_client/core/settings/settings_cubit.dart';
 import 'package:protocol106_client/features/training/game/training_cubit.dart';
@@ -21,6 +23,9 @@ import 'package:protocol106_client/features/training/presentation/training_hud.d
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final game = TrainingCubit();
+  if (AppConfig.levelManifest.isNotEmpty) {
+    game.configureLevel(await LevelLoader().load(AppConfig.levelManifest));
+  }
   final world = TrainingScene(game);
   await world.load();
   game.start();
