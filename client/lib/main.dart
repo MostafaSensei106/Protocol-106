@@ -6,6 +6,8 @@ import 'core/services/shared_prefs/shared_prefs_service.dart';
 import 'core/settings/settings_cubit.dart';
 import 'core/utils/bloc/bloc_observer.dart';
 import 'features/training/presentation/training_page.dart';
+import 'features/lobby/presentation/game_lobby_page.dart';
+import 'game/session/game_launch.dart';
 import 'features/settings/presentation/settings_page.dart';
 import 'widgets/game_button.dart';
 
@@ -40,9 +42,11 @@ class Protocol106App extends StatelessWidget {
           child: Navigator(
             onGenerateRoute: (settings) => PageRouteBuilder(
               pageBuilder: (context, animation, secondaryAnimation) =>
-                  settings.name == '/settings'
-                  ? const SettingsPage()
-                  : const TrainingPage(),
+                  switch (settings.name) {
+                    '/settings' => const SettingsPage(),
+                    '/mission' when settings.arguments is GameLaunch => TrainingPage(launch: settings.arguments as GameLaunch),
+                    _ => const GameLobbyPage(),
+                  },
             ),
           ),
         ),

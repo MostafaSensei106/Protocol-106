@@ -6,6 +6,7 @@ import '../../../widgets/game_button.dart';
 import '../game/training_state.dart';
 import '../game/training_drill.dart';
 import '../game/weapon_state.dart';
+import 'combat_banner.dart';
 
 class TrainingHud extends StatelessWidget {
   const TrainingHud({
@@ -13,9 +14,11 @@ class TrainingHud extends StatelessWidget {
     required this.state,
     required this.onPause,
     this.drill,
+    this.onBuy,
   });
   final TrainingState state;
   final VoidCallback onPause;
+  final VoidCallback? onBuy;
   final TrainingDrill? drill;
 
   @override
@@ -25,6 +28,7 @@ class TrainingHud extends StatelessWidget {
     return SafeArea(
       child: Stack(
         children: [
+          CombatBanner(state: state),
           if (drill case final drill? when drill.phase != DrillPhase.idle)
             Positioned(
               top: 16,
@@ -133,6 +137,26 @@ class TrainingHud extends StatelessWidget {
               ),
             ),
           ),
+          if (state.tactical)
+            Positioned(
+              top: 62,
+              left: 20,
+              child: GestureDetector(
+                onTap: onBuy,
+                child: Text(
+                  '${state.roundLabel}\nB  EQUIPMENT / BUY AT SPAWN',
+                  style: gameText(size: 11),
+                ),
+              ),
+            ),
+          if (state.hurtTime > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: Color.fromRGBO(180, 15, 10, state.hurtTime * .4),
+                ),
+              ),
+            ),
           Positioned(
             left: 20,
             bottom: 53,
@@ -148,8 +172,11 @@ class TrainingHud extends StatelessWidget {
             bottom: 16,
             child: IgnorePointer(
               child: Text(
-                '+ 100',
-                style: gameText(size: 24, weight: FontWeight.w700),
+                '+ ${state.health}${state.tactical ? '   ARMOR ${state.armor}   \$${state.money}' : ''}',
+                style: gameText(
+                  size: state.tactical ? 17 : 24,
+                  weight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -185,7 +212,7 @@ class TrainingHud extends StatelessWidget {
                   Text(state.weapon.label, style: gameText(size: 10)),
                   const SizedBox(height: 4),
                   Text(
-                    '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}',
+                    '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}${state.tactical ? '  +${state.reserveAmmo} ${state.weapon == WeaponType.shotgun ? 'SHELLS' : 'MAGS'}' : ''}',
                     style: gameText(
                       size: 26,
                       weight: FontWeight.w700,

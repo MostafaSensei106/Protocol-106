@@ -1,0 +1,30 @@
+{
+  "source": "https://cdn.3dassets.dev/assets/34733/v1/model.glb",
+  "page": "https://3dassets.dev/packs/self-storage-facility-and-loading-bay",
+  "license": "CC0-1.0",
+  "author": "3DAssets.dev",
+  "aiGenerated": true,
+  "sourceSha256": "75b4d2818472d5c97c54ae34e7a38ff519895f211b001eb28d774dff640f7bd6",
+  "sourceBytes": 897836,
+  "cookedSha256": "92138764f68c05e14b2ad640f27fde31c4e4415082e7bcaa66df9be6e1e278c4",
+  "removedNodes": 0,
+  "collision": "authored-piece conservative AABB proxies; arch openings and stair treads split",
+  "changes": [
+    "Removed trees and staged characters/equipment",
+    "Added runtime collision, spawn, buy zones and training targets",
+    "Removed decorative rigid clips"
+  ],
+  "bounds": [
+    [
+      -10.5,
+      -1,
+      -9
+    ],
+    [
+      10.5,
+      8,
+      9
+    ]
+  ],
+  "walkableGridPoints": 85
+}

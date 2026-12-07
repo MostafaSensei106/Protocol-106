@@ -12,10 +12,12 @@ class TrainingMenu extends StatelessWidget {
     required this.onReset,
     required this.onSettings,
     this.onDrill,
+    this.onTactical,
+    this.onReturn,
   });
   final TrainingState state;
   final VoidCallback onStart, onReset, onSettings;
-  final VoidCallback? onDrill;
+  final VoidCallback? onDrill, onTactical, onReturn;
 
   @override
   Widget build(BuildContext context) => RangeBackdrop(
@@ -31,7 +33,7 @@ class TrainingMenu extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    'Protpcol 106',
+                    'PROTOCOL 106',
                     style: gameText(
                       size: 82,
                       weight: FontWeight.w900,
@@ -45,6 +47,10 @@ class TrainingMenu extends StatelessWidget {
                   primary: true,
                   onPressed: onStart,
                 ),
+                if (onTactical != null) ...[
+                  const SizedBox(height: 16),
+                  GameButton(label: 'TACTICAL RANGE', onPressed: onTactical!),
+                ],
                 if (onDrill != null) ...[
                   const SizedBox(height: 16),
                   GameButton(label: '60 SECOND DRILL', onPressed: onDrill!),
@@ -54,6 +60,10 @@ class TrainingMenu extends StatelessWidget {
                   GameButton(label: 'RESTART', onPressed: onReset),
                   const SizedBox(height: 16),
                   GameButton(label: 'SETTINGS', onPressed: onSettings),
+                  if (onReturn != null) ...[
+                    const SizedBox(height: 16),
+                    GameButton(label: 'RETURN TO LOBBY', onPressed: onReturn!),
+                  ],
                 ],
               ],
             ),

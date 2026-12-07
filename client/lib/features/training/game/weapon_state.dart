@@ -1,90 +1,33 @@
 import 'dart:math' as math;
 
-enum WeaponType { rifle, pistol, carbine, smg, shotgun, sniper, unarmed }
-
-extension WeaponSpecification on WeaponType {
-  String get label => switch (this) {
-    WeaponType.rifle => 'M4A1',
-    WeaponType.pistol => 'M1911',
-    WeaponType.carbine => 'SCAR-L',
-    WeaponType.smg => 'MP5A5',
-    WeaponType.shotgun => 'M870',
-    WeaponType.sniper => 'M24',
-    WeaponType.unarmed => 'UNARMED',
-  };
-  int get magazine => switch (this) {
-    WeaponType.rifle || WeaponType.carbine => 30,
-    WeaponType.pistol => 8,
-    WeaponType.smg => 50,
-    WeaponType.shotgun => 8,
-    WeaponType.sniper => 10,
-    WeaponType.unarmed => 0,
-  };
-  double get cycle => switch (this) {
-    WeaponType.rifle => 0.11,
-    WeaponType.carbine => 0.09,
-    WeaponType.smg => 0.065,
-    WeaponType.pistol => 0.22,
-    WeaponType.shotgun => 0.8,
-    WeaponType.sniper => 1.1,
-    WeaponType.unarmed => 1,
-  };
-  double get reloadSeconds => switch (this) {
-    WeaponType.pistol => 1.55,
-    WeaponType.smg => 2.0,
-    WeaponType.shotgun => 2.8,
-    WeaponType.sniper => 2.6,
-    _ => 2.2,
-  };
-  int get damage => switch (this) {
-    WeaponType.rifle => 34,
-    WeaponType.carbine => 30,
-    WeaponType.pistol => 50,
-    WeaponType.smg => 22,
-    WeaponType.shotgun => 20,
-    WeaponType.sniper => 100,
-    WeaponType.unarmed => 0,
-  };
-  String get model => switch (this) {
-    WeaponType.rifle => 'fp_m4a1',
-    WeaponType.pistol => 'fp_m1911',
-    WeaponType.carbine => 'fp_scarl',
-    WeaponType.smg => 'fp_mp5a5',
-    WeaponType.shotgun => 'fp_shotgun',
-    WeaponType.sniper => 'fp_m24',
-    WeaponType.unarmed => '',
-  };
-  bool get automatic =>
-      this == WeaponType.rifle ||
-      this == WeaponType.carbine ||
-      this == WeaponType.smg;
-  double get length => switch (this) {
-    WeaponType.pistol => 0.36,
-    WeaponType.smg => 0.65,
-    WeaponType.sniper => 1.0,
-    _ => 0.85,
-  };
-  double get kick => switch (this) {
-    WeaponType.shotgun || WeaponType.sniper => 1.1,
-    WeaponType.smg => 0.35,
-    WeaponType.pistol => 0.48,
-    _ => 0.6,
-  };
-  double get spread => this == WeaponType.shotgun ? 0.035 : 0;
-  int get pellets => this == WeaponType.shotgun ? 6 : 1;
-
-  /// Aim-down-sights multiplier applied to look sensitivity. A scoped rifle
-  /// needs finer control; a pistol keeps most of its hip-fire speed.
-  double get adsSensitivity => switch (this) {
-    WeaponType.sniper => 0.38,
-    WeaponType.pistol => 0.82,
-    _ => 0.68,
-  };
-}
+import '../../../game/weapons/weapon_type.dart';
+import '../../../game/weapons/weapon_definition.dart';
+export '../../../game/weapons/weapon_type.dart';
 
 class WeaponState {
-  WeaponType type = WeaponType.rifle;
-  int ammo = 30;
+  WeaponType _type = WeaponType.rifle;
+  int _ammo = 30;
+  WeaponInstance? _instance;
+  WeaponInstance? get instance => _instance;
+  WeaponType get type => _instance?.definition.type ?? _type;
+  set type(WeaponType value) {
+    _instance = null;
+    _type = value;
+  }
+
+  int get ammo => _instance?.ammo ?? _ammo;
+  set ammo(int value) {
+    if (_instance case final instance?) {
+      instance.ammo = value;
+    } else {
+      _ammo = value;
+    }
+  }
+
+  int get reserve => _instance?.reserve ?? -1;
+  bool get finiteAmmo => _instance != null;
+  bool _reloadCommitted = false;
+  int _shellsAtStart = 0, _shellsInserted = 0;
   final _storedAmmo = <WeaponType, int>{};
   double cooldown = 0, reloadRemaining = 0, recoil = 0, flash = 0, equip = 0;
   bool _triggerHeld = false;
@@ -97,8 +40,35 @@ class WeaponState {
     flash = math.max(0, flash - dt);
     equip = math.max(0, equip - dt * 4);
     if (reloading) {
+      if (_instance?.definition.supply == AmmoSupply.shells &&
+          trigger &&
+          ammo > 0) {
+        reloadRemaining = 0;
+      }
+    }
+    if (reloading) {
       reloadRemaining = math.max(0, reloadRemaining - dt);
-      if (!reloading) ammo = type.magazine;
+      final instance = _instance;
+      if (instance == null) {
+        if (!reloading) ammo = type.magazine;
+      } else if (instance.definition.supply == AmmoSupply.shells) {
+        final progress = 1 - reloadRemaining / type.reloadSeconds;
+        final inserted = (progress * _shellsAtStart + 1e-8).floor();
+        while (_shellsInserted < inserted && instance.reserve > 0) {
+          instance.ammo++;
+          instance.reserve--;
+          instance.used = true;
+          _shellsInserted++;
+        }
+      } else if (!_reloadCommitted &&
+          1 - reloadRemaining / type.reloadSeconds >= .65) {
+        // Rules commit after the magazine enters the receiver. Repeating the
+        // animation or cancelling after this point never returns spent ammo.
+        _reloadCommitted = true;
+        instance.reserve--;
+        instance.ammo = type.magazine;
+        instance.used = true;
+      }
     }
     final fresh = trigger && !_triggerHeld;
     _triggerHeld = trigger;
@@ -115,6 +85,7 @@ class WeaponState {
       return false;
     }
     ammo--;
+    if (_instance != null) _instance!.used = true;
     cooldown = type.cycle;
     recoil = math.min(1.5, recoil + type.kick);
     flash = 0.055;
@@ -122,12 +93,21 @@ class WeaponState {
   }
 
   void reload() {
-    if (type != WeaponType.unarmed && !reloading && ammo < type.magazine) {
+    if (type != WeaponType.unarmed &&
+        !reloading &&
+        ammo < type.magazine &&
+        reserve != 0) {
       reloadRemaining = type.reloadSeconds;
+      _reloadCommitted = false;
+      _shellsAtStart = math.min(type.magazine - ammo, math.max(0, reserve));
+      _shellsInserted = 0;
     }
   }
 
   void switchTo(WeaponType next, {int? rounds}) {
+    if (_instance != null) {
+      throw StateError('Owned weapons must be equipped with bind');
+    }
     if (next == type && rounds == null) return;
     if (type != WeaponType.unarmed) _storedAmmo[type] = ammo;
     type = next;
@@ -138,7 +118,23 @@ class WeaponState {
     _triggerHeld = false;
   }
 
+  void bind(WeaponInstance? instance) {
+    if (identical(instance, _instance) && instance != null) return;
+    _instance = instance;
+    if (instance == null) {
+      _type = WeaponType.unarmed;
+      _ammo = 0;
+    }
+    reloadRemaining = 0;
+    cooldown = .15;
+    equip = 1;
+    flash = recoil = 0;
+    _triggerHeld = false;
+    _reloadCommitted = false;
+  }
+
   void reset() {
+    _instance = null;
     type = WeaponType.rifle;
     ammo = 30;
     _storedAmmo.clear();

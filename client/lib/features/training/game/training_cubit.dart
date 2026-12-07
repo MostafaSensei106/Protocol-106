@@ -9,6 +9,11 @@ import '../../../core/physics/fixed_step_loop.dart';
 import '../../../core/levels/level_manifest.dart';
 import '../../../core/levels/level_collision.dart';
 import '../../../core/levels/level_regions.dart';
+import '../../../game/session/game_session.dart';
+import '../../../game/combat/combat_announcer.dart';
+import '../../../game/player/player_account.dart';
+import '../../../game/economy/purchase_service.dart';
+import '../../../game/weapons/weapon_definition.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_grenade.dart';
@@ -41,6 +46,14 @@ class TrainingTarget {
 class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit() : super(const TrainingState()) {
     _resetPickups();
+    announcer.onAnnounce = (event) => onSound?.call(switch (event) {
+      Announcement.firstBlood => SoundCue.firstBlood,
+      Announcement.doubleKill => SoundCue.doubleKill,
+      Announcement.tripleKill => SoundCue.tripleKill,
+      Announcement.multiKill => SoundCue.multiKill,
+      Announcement.terroristsWin => SoundCue.terroristsWin,
+      Announcement.counterTerroristsWin => SoundCue.counterTerroristsWin,
+    });
   }
   ArenaLayout arena = ArenaLayout();
   LevelManifest? level;
@@ -71,6 +84,112 @@ class TrainingCubit extends Cubit<TrainingState> {
         ),
       );
     reset();
+  }
+
+  final session = GameSession();
+  final announcer = CombatAnnouncer();
+  bool _roundAnnounced = false;
+  bool buyOpen = false;
+  String buyMessage = '';
+  double hurtTime = 0, _returnFire = 2.5;
+  bool _rangeAlert = false;
+  bool get controlsAllowed =>
+      !buyOpen && session.canMove && session.player.vitals.alive;
+  PurchaseContext get purchaseContext => (
+    round: session.round,
+    inZone: inBuyZone,
+    buyTime:
+        session.tactical && session.buyTime && state.phase == GamePhase.playing,
+  );
+  bool get inBuyZone {
+    final team = session.player.team == CombatTeam.attackers ? 'a' : 'b';
+    final zones = level?.buyZones;
+    if (zones == null) {
+      return (player.position.x).abs() <= 4 &&
+          (player.position.z + 8).abs() <= 4;
+    }
+    return zones.any((zone) {
+      final delta = player.position - zone.center;
+      return (zone.team == team || zone.team == 'neutral') &&
+          delta.x.abs() <= zone.size.x / 2 &&
+          delta.z.abs() <= zone.size.z / 2 &&
+          delta.y.abs() <= zone.size.y / 2;
+    });
+  }
+
+  void setBuyOpen(bool open) {
+    if (open && (!session.tactical || state.phase != GamePhase.playing)) return;
+    buyOpen = open;
+    buyMessage = '';
+    input.clear();
+    player.velocity.x = player.velocity.z = 0;
+    player.slideRemaining = 0;
+    player.traversal.cancel();
+    _publish();
+  }
+
+  PurchaseResult buy(String commandId, String itemId) {
+    final result = session.purchases.buy(commandId, itemId, purchaseContext);
+    if (result.applied) {
+      if (result.dropped case final dropped?) {
+        _spawnDrop(dropped.definition.type, dropped.ammo, instance: dropped);
+      }
+      if (result.receipt?.weapon case final owned?) weapon.bind(owned);
+      _syncInventory();
+    }
+    buyMessage = result.status.message;
+    _publish();
+    return result;
+  }
+
+  PurchaseResult refund(String commandId, String receiptId) {
+    final result = session.purchases.refund(
+      commandId,
+      receiptId,
+      purchaseContext,
+    );
+    if (result.applied) {
+      _syncInventory();
+      if (!session.player.weapons.contains(weapon.instance)) {
+        weapon.bind(session.player.weapons.firstOrNull);
+      }
+    }
+    buyMessage = result.status.message;
+    _publish();
+    return result;
+  }
+
+  void _syncInventory() {
+    if (!session.tactical) return;
+    inventory
+      ..clear()
+      ..addAll(session.player.weapons.map((item) => item.definition.type));
+    flashCount = session.player.count('flash');
+    smokeCount = session.player.count('smoke');
+  }
+
+  void startTacticalRange() => reset(tactical: true);
+  void takeDamage(double amount, {HitRegion region = HitRegion.torso}) {
+    if (!session.tactical ||
+        state.phase != GamePhase.playing ||
+        session.phase != RoundPhase.live) {
+      return;
+    }
+    final damage = session.player.vitals.damage(amount, region: region);
+    if (damage.healthLost > 0 || damage.armorLost > 0) hurtTime = .4;
+    if (damage.died) {
+      for (final item in session.player.weapons.toList()) {
+        session.player.removeWeapon(item.id);
+        item.dropped = true;
+        _spawnDrop(item.definition.type, item.ammo, instance: item);
+      }
+      session.player.clearConsumables();
+      weapon.bind(null);
+      _syncInventory();
+      input.clear();
+      session.finishRound(false);
+    }
+    _publish();
   }
 
   final player = PlayerController();
@@ -105,15 +224,25 @@ class TrainingCubit extends Cubit<TrainingState> {
   double combatTextTime = 0;
 
   void throwGrenade(GrenadeType type) {
-    if (state.phase != GamePhase.playing || _throwCooldown > 0) return;
+    if (state.phase != GamePhase.playing ||
+        !controlsAllowed ||
+        _throwCooldown > 0) {
+      return;
+    }
     if (type == GrenadeType.flash ? flashCount == 0 : smokeCount == 0) return;
     if (type == GrenadeType.flash) {
       flashCount--;
     } else {
       smokeCount--;
     }
+    if (session.tactical) {
+      session.player.consumeUtility(
+        type == GrenadeType.flash ? 'flash' : 'smoke',
+      );
+      _syncInventory();
+    }
     _throwCooldown = .75;
-    _restock = 12;
+    _restock = session.tactical ? 0 : 12;
     // Starts at the eye so close cover cannot be skipped by a forward offset.
     grenades.add(
       TrainingGrenade(
@@ -160,6 +289,7 @@ class TrainingCubit extends Cubit<TrainingState> {
   void _resetPickups() {
     pickups.clear();
     _nextPickupId = 0;
+    if (session.tactical) return;
     if (level case final definition?) {
       for (final pickup in definition.pickups) {
         final type = WeaponType.values.byName(pickup.weapon);
@@ -202,9 +332,24 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void pickUp() {
-    if (state.phase != GamePhase.playing) return;
+    if (state.phase != GamePhase.playing || !controlsAllowed) return;
     final pickup = nearbyPickup;
     if (pickup == null) return;
+    if (session.tactical) {
+      final owned = pickup.instance;
+      if (owned == null) return;
+      pickups.remove(pickup);
+      final previous = session.player.inSlot(owned.definition.slot);
+      if (previous != null) {
+        previous.dropped = true;
+        _spawnDrop(previous.definition.type, previous.ammo, instance: previous);
+      }
+      session.player.equip(owned);
+      weapon.bind(owned);
+      _syncInventory();
+      _publish();
+      return;
+    }
     pickups.remove(pickup);
     if (inventory.contains(pickup.type)) {
       if (weapon.type != pickup.type) weapon.switchTo(pickup.type);
@@ -218,17 +363,38 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void drop() {
-    if (state.phase != GamePhase.playing || weapon.type == WeaponType.unarmed) {
+    if (state.phase != GamePhase.playing ||
+        !controlsAllowed ||
+        weapon.type == WeaponType.unarmed) {
       return;
     }
     _dropCurrent();
-    weapon.switchTo(inventory.isEmpty ? WeaponType.unarmed : inventory.first);
+    if (session.tactical) {
+      weapon.bind(session.player.weapons.firstOrNull);
+    } else {
+      weapon.switchTo(inventory.isEmpty ? WeaponType.unarmed : inventory.first);
+    }
     _publish();
   }
 
   void _dropCurrent() {
     final type = weapon.type;
     if (type == WeaponType.unarmed) return;
+    final owned = weapon.instance;
+    final rounds = weapon.ammo;
+    if (session.tactical && owned != null) {
+      session.player.removeWeapon(owned.id);
+      owned.dropped = true;
+    }
+    _spawnDrop(type, rounds, instance: owned);
+    if (session.tactical) {
+      _syncInventory();
+    } else {
+      inventory.remove(type);
+    }
+  }
+
+  void _spawnDrop(WeaponType type, int rounds, {WeaponInstance? instance}) {
     final direction = Vector3(math.sin(player.yaw), 0, math.cos(player.yaw));
     final point = player.position + direction * 1.0;
     point.x = point.x.clamp(arena.min.x + 1, arena.max.x - 1);
@@ -265,10 +431,10 @@ class TrainingCubit extends Cubit<TrainingState> {
         id: _nextPickupId++,
         type: type,
         position: point,
-        ammo: weapon.ammo,
+        ammo: rounds,
+        instance: instance,
       ),
     );
-    inventory.remove(type);
   }
 
   final targets = <TrainingTarget>[
@@ -297,7 +463,8 @@ class TrainingCubit extends Cubit<TrainingState> {
   void pause() {
     if (state.phase != GamePhase.playing) return;
     input.clear();
-    emit(state.copyWith(phase: GamePhase.paused));
+    buyOpen = false;
+    emit(state.copyWith(phase: GamePhase.paused, buyOpen: false));
   }
 
   void notice(String message) {
@@ -305,20 +472,36 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void reload() {
-    if (state.phase != GamePhase.playing) return;
+    if (state.phase != GamePhase.playing || !controlsAllowed) return;
     weapon.reload();
     _publish();
   }
 
   void equip(WeaponType type) {
-    if (state.phase != GamePhase.playing) return;
+    if (state.phase != GamePhase.playing || buyOpen) return;
     if (!inventory.contains(type)) return;
-    weapon.switchTo(type);
+    if (session.tactical) {
+      weapon.bind(
+        session.player.weapons
+            .where((item) => item.definition.type == type)
+            .firstOrNull,
+      );
+    } else {
+      weapon.switchTo(type);
+    }
     onSound?.call(SoundCue.equip);
     _publish();
   }
 
-  void reset() {
+  void reset({bool? tactical}) {
+    announcer.reset();
+    _roundAnnounced = false;
+    session.reset(tactical: tactical ?? session.tactical);
+    buyOpen = false;
+    buyMessage = '';
+    hurtTime = 0;
+    _rangeAlert = false;
+    _returnFire = 2.5;
     drill.reset();
     regions?.reset();
     if (state.notice.isNotEmpty) notice('');
@@ -329,11 +512,13 @@ class TrainingCubit extends Cubit<TrainingState> {
     inventory
       ..clear()
       ..addAll([WeaponType.rifle, WeaponType.pistol]);
+    _syncInventory();
+    if (session.tactical) weapon.bind(session.player.weapons.firstOrNull);
     _resetPickups();
     landingSpring.reset();
     feedback.reset();
     grenades.clear();
-    flashCount = smokeCount = 2;
+    flashCount = smokeCount = session.tactical ? 0 : 2;
     _throwCooldown = _restock = flashRemaining = flashStrength =
         combatTextTime = 0;
     lastDamage = scoreAward = 0;
@@ -372,13 +557,43 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void startDrill() {
-    reset();
+    reset(tactical: false);
     drill.start();
     _publish();
   }
 
   void _step(double dt) {
     elapsed += dt;
+    announcer.advance(dt);
+    final previousRound = session.round;
+    session.advance(dt);
+    if (session.round != previousRound) {
+      final spawn = level?.spawns.first;
+      player.reset(spawn: spawn?.position, spawnYaw: spawn?.yaw ?? 0);
+      _previousEye.setFrom(player.eye);
+      pickups.clear();
+      grenades.clear();
+      regions?.reset();
+      for (final target in targets) {
+        target.hp = 100;
+        target.respawn = target.flash = 0;
+      }
+      _syncInventory();
+      weapon.bind(null);
+      weapon.bind(session.player.weapons.firstOrNull);
+      buyMessage = '';
+      announcer.reset();
+      _roundAnnounced = false;
+      _rangeAlert = false;
+      _returnFire = 2.5;
+    }
+    if (!controlsAllowed) {
+      input.clear();
+      player.velocity.x = player.velocity.z = 0;
+      player.slideRemaining = 0;
+      player.traversal.cancel();
+    }
+    hurtTime = math.max(0, hurtTime - dt);
     feedback.step(dt);
     combatTextTime = math.max(0, combatTextTime - dt);
     flashRemaining = math.max(0, flashRemaining - dt);
@@ -491,6 +706,11 @@ class TrainingCubit extends Cubit<TrainingState> {
         }
       }
     }
+    _stepRangeThreat(dt);
+    if (session.phase == RoundPhase.ended && !_roundAnnounced) {
+      _roundAnnounced = true;
+      announcer.finish(attackersWon: (session.roundWon ?? false) == (session.player.team == CombatTeam.attackers));
+    }
     final previousPhase = drill.phase;
     drill.step(
       dt,
@@ -499,7 +719,57 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (previousPhase != drill.phase) _publish();
   }
 
+  void _stepRangeThreat(double dt) {
+    if (!session.tactical || session.phase != RoundPhase.live || !_rangeAlert) {
+      return;
+    }
+    _returnFire -= dt;
+    if (_returnFire > 0) return;
+    _returnFire = 2.5;
+    // Reactive range targets are stationary threats, not navigation bots.
+    // Cover, terrain and smoke stop their line of sight.
+    for (final target in targets) {
+      if (!target.active) continue;
+      final origin = target.position + Vector3(0, .3, 0);
+      final ray = player.eye - origin;
+      final distance = ray.length;
+      if (distance > 28 || distance < .1) continue;
+      final direction = ray / distance;
+      if (arena.boxes.any((box) {
+        final hit = box.rayDistance(origin, direction);
+        return hit != null && hit < distance;
+      })) {
+        continue;
+      }
+      var blocked = false;
+      for (var at = .2; at < distance; at += .3) {
+        final point = origin + direction * at;
+        if (point.y < arena.terrain.height(point.x, point.z) ||
+            grenades.any(
+              (g) =>
+                  g.type == GrenadeType.smoke &&
+                  g.detonated &&
+                  (g.body.position + Vector3(0, 1, 0) - point).length < 3.3,
+            )) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+      target.flash = .12;
+      onSound?.call(SoundCue.rifle);
+      takeDamage(34);
+      break;
+    }
+  }
+
   void _shoot() {
+    if (session.tactical && !_rangeAlert) {
+      _rangeAlert = true;
+      notice(
+        'Targets return fire after your first shot. Use cover; clear all targets to win.',
+      );
+    }
     shots++;
     var connected = false;
     for (var pellet = 0; pellet < weapon.type.pellets; pellet++) {
@@ -572,8 +842,15 @@ class TrainingCubit extends Cubit<TrainingState> {
     victim.flash = 0.12;
     victim.hp -= damage;
     if (victim.hp <= 0) {
-      victim.respawn = 2;
+      victim.respawn = session.tactical ? double.infinity : 2;
+      if (session.tactical) {
+        session.player.wallet.credit(300);
+        if (targets.every((target) => !target.active)) {
+          session.finishRound(true);
+        }
+      }
       destroyed++;
+      announcer.kill();
       score += 100;
       scoreAward += 100;
       onSound?.call(SoundCue.kill);
@@ -585,6 +862,26 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void _publish() => emit(
     state.copyWith(
+      bannerTitle: announcer.current?.title ?? '',
+      bannerSubtitle: announcer.current?.subtitle ?? '',
+      bannerTime: announcer.remaining,
+      roundBanner: announcer.current?.roundResult ?? false,
+      health: session.player.vitals.health,
+      armor: session.player.vitals.armor,
+      helmet: session.player.vitals.helmet,
+      money: session.player.wallet.balance,
+      reserveAmmo: weapon.reserve,
+      tactical: session.tactical,
+      buyOpen: buyOpen,
+      buyStatus: buyMessage.isNotEmpty
+          ? buyMessage
+          : session.purchases.access(purchaseContext) == PurchaseStatus.success
+          ? 'Buy zone · equipment available'
+          : session.purchases.access(purchaseContext).message,
+      hurtTime: hurtTime,
+      roundLabel: session.tactical
+          ? 'ROUND ${session.round} · ${session.phase.name.toUpperCase()} · ${session.remaining.ceil()}s · ${session.won} W / ${session.lost} L'
+          : '',
       score: score,
       lastDamage: lastDamage,
       scoreAward: scoreAward,

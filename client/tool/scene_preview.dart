@@ -22,6 +22,7 @@ import 'package:protocol106_client/features/training/game/training_state.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'package:protocol106_client/features/training/game/weapon_state.dart';
 import 'package:protocol106_client/features/training/presentation/training_hud.dart';
+import 'package:protocol106_client/features/training/presentation/buy_menu.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,8 +32,9 @@ Future<void> main() async {
   }
   final world = TrainingScene(game);
   await world.load();
+  if (const bool.fromEnvironment('ECONOMY_CAPTURE')) game.startTacticalRange();
   game.start();
-  game.weapon.ammo = 12;
+  if (!game.session.tactical) game.weapon.ammo = 12;
   debugPrint(
     'SCENE_PREVIEW_READY ${game.level?.id ?? 'forest'} SURFACES ${world.surfaceBindingCount}',
   );
@@ -69,6 +71,40 @@ class _PreviewState extends State<Preview> {
     setState(() => _showScene = false);
     await WidgetsBinding.instance.endOfFrame;
     await SystemNavigator.pop();
+  }
+
+  static const economy = bool.fromEnvironment('ECONOMY_CAPTURE');
+  bool _economyCapturing = false;
+  void _economyPreview(double dt) {
+    if (_economyCapturing) return;
+    age += dt.clamp(0, .1);
+    if (age > 1 && captured.add('economy_open')) widget.game.setBuyOpen(true);
+    if (age > 2 && captured.add('economy_purchase')) {
+      final result = widget.game.buy('native-flash', 'flash');
+      if (!result.applied || widget.game.session.player.wallet.balance != 600) {
+        throw StateError('Native purchase failed');
+      }
+      _economyCapturing = true;
+      unawaited(
+        captureFrame('economy_shop')
+            .whenComplete(() => _economyCapturing = false),
+      );
+    }
+    if (age > 4 && captured.add('economy_close')) widget.game.setBuyOpen(false);
+    if (age > 5 && captured.add('economy_hud')) {
+      _economyCapturing = true;
+      unawaited(
+        captureFrame('economy_hud')
+            .whenComplete(() => _economyCapturing = false),
+      );
+    }
+    if (age > 7 && !finished) {
+      finished = true;
+      debugPrint(
+        'ECONOMY_NATIVE_PASSED money=${widget.game.state.money} flash=${widget.game.state.flashCount}',
+      );
+      unawaited(_finishCapture());
+    }
   }
 
   static const capture = bool.fromEnvironment('CAPTURE_SCENE');
@@ -346,7 +382,9 @@ class _PreviewState extends State<Preview> {
               cameraBuilder: (_) => widget.world.camera(_previewSettings),
               onTick: (_, dt) {
                 if (finished) return;
-                if (animation) {
+                if (economy) {
+                  _economyPreview(dt);
+                } else if (animation) {
                   _animationPreview(dt);
                 } else if (movement) {
                   _movementPreview(dt);
@@ -409,8 +447,16 @@ class _PreviewState extends State<Preview> {
             ),
           BlocBuilder<TrainingCubit, TrainingState>(
             bloc: widget.game,
-            builder: (_, state) =>
+            builder: (_, state) => Stack(
+              children: [
                 TrainingHud(state: widget.game.state, onPause: () {}),
+                if (state.buyOpen)
+                  BuyMenu(
+                    game: widget.game,
+                    onClose: () => widget.game.setBuyOpen(false),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

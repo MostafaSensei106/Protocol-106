@@ -1,0 +1,30 @@
+{
+  "source": "https://cdn.3dassets.dev/assets/27595/v1/model.glb",
+  "page": "https://3dassets.dev/packs/tactical-shooter-hill-town",
+  "license": "CC0-1.0",
+  "author": "3DAssets.dev",
+  "aiGenerated": true,
+  "sourceSha256": "5e7544e5fe2253c131a45f4f83a97e48a03e04d4b24c89ca1c4c2363c5729c4a",
+  "sourceBytes": 2369104,
+  "cookedSha256": "8a791a4bd820dde435ef642a4fa9891d2a72be8f036b47d1c0a0eea8c9e0e831",
+  "removedNodes": 101,
+  "collision": "authored-piece conservative AABB proxies; arch openings and stair treads split",
+  "changes": [
+    "Removed trees and staged characters/equipment",
+    "Added runtime collision, spawn, buy zones and training targets",
+    "Removed decorative rigid clips"
+  ],
+  "bounds": [
+    [
+      -10,
+      -1,
+      -9
+    ],
+    [
+      10,
+      10,
+      9
+    ]
+  ],
+  "walkableGridPoints": 179
+}

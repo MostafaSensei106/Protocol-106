@@ -39,6 +39,9 @@ flutter:
   - assets/animations/
   - assets/shaders/
   - assets/maps/pipeline_lab/
+  - assets/maps/hill_town/
+  - assets/maps/loading_depot/
+  - assets/maps/parking_deck/
   - assets/resources/
   - assets/resources/models/
   - assets/resources/audio/

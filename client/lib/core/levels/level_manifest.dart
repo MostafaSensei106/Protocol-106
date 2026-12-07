@@ -179,7 +179,7 @@ class LevelManifest {
         'yawDegrees',
       });
       final position = point(item['position'], '$path.position');
-      if (position.y < floor) {
+      if (position.y < floor - 1e-5) {
         throw FormatException('$path.position: below floorHeight');
       }
       spawns.add((

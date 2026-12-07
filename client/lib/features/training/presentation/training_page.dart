@@ -10,6 +10,7 @@ import 'package:flutter_scene/scene.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
+import '../../../game/session/game_launch.dart';
 import '../../../core/levels/level_loader.dart';
 import '../../../core/input/pointer_capture.dart';
 import '../../../core/settings/game_settings.dart';
@@ -22,11 +23,13 @@ import '../game/training_state.dart';
 import '../game/weapon_state.dart';
 import 'render_performance_overlay.dart';
 import 'touch_controls.dart';
+import 'buy_menu.dart';
 import 'training_hud.dart';
 import 'training_menu.dart';
 
 class TrainingPage extends StatefulWidget {
-  const TrainingPage({super.key});
+  const TrainingPage({super.key, this.launch});
+  final GameLaunch? launch;
   @override
   State<TrainingPage> createState() => _TrainingPageState();
 }
@@ -40,7 +43,9 @@ class _TrainingPageState extends State<TrainingPage> {
   StreamSubscription<CaptureState>? _captureSubscription;
   late final AppLifecycleListener _lifecycle;
   bool _loaded = false, _disposed = false;
-  bool _mouseCaptured = false;
+  bool _mouseCaptured = false, _shopPointerTransition = false;
+  Future<void>? _shopRelease;
+  final _blockedKeys = <LogicalKeyboardKey>{};
   bool _showPerformance = true;
   int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
@@ -61,6 +66,11 @@ class _TrainingPageState extends State<TrainingPage> {
       onHide: () => _pause('window hidden'),
       onPause: () => _pause('application paused'),
     );
+    if (widget.launch case final launch?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_begin(drill: launch.mode == GameMode.drill, tactical: launch.mode == GameMode.tactical));
+      });
+    }
     _game.onSound = _audio.play;
     final settings = context.read<SettingsCubit>().state;
     _audio.volume = settings.volume;
@@ -73,7 +83,7 @@ class _TrainingPageState extends State<TrainingPage> {
     );
   }
 
-  Future<void> _begin({bool drill = false}) async {
+  Future<void> _begin({bool drill = false, bool tactical = false}) async {
     if (_game.state.phase == GamePhase.loading) return;
     final settings = context.read<SettingsCubit>().state;
     if (!_loaded) {
@@ -82,7 +92,7 @@ class _TrainingPageState extends State<TrainingPage> {
       final world = TrainingScene(_game);
       _world = world;
       try {
-        const levelAsset = AppConfig.levelManifest;
+        final levelAsset = widget.launch?.map.manifest ?? AppConfig.levelManifest;
         if (levelAsset.isNotEmpty) {
           final definition = await LevelLoader().load(levelAsset);
           if (_disposed) return;
@@ -110,7 +120,9 @@ class _TrainingPageState extends State<TrainingPage> {
           _pointer = PointerLock.instance;
           _captureSubscription = _pointer!.onStateChanged.listen((state) {
             _mouseCaptured = state == CaptureState.captured;
-            if (state == CaptureState.released) {
+            if (state == CaptureState.released &&
+                !_game.buyOpen &&
+                !_shopPointerTransition) {
               _pause('native capture released');
             }
           });
@@ -126,8 +138,19 @@ class _TrainingPageState extends State<TrainingPage> {
     }
     if (_disposed) return;
     if (drill) _game.startDrill();
+    if (tactical) _game.startTacticalRange();
     _game.start();
     _world?.setPaused(false);
+    await _captureMouse();
+  }
+
+  Future<void> _captureMouse() async {
+    if (_disposed) return;
+    await _shopRelease;
+    if (_disposed || _game.buyOpen || _game.state.phase != GamePhase.playing) {
+      return;
+    }
+    _blockedKeys.addAll(HardwareKeyboard.instance.logicalKeysPressed);
     _focus.requestFocus();
     if (_pointer?.isSupported ?? false) {
       try {
@@ -145,6 +168,28 @@ class _TrainingPageState extends State<TrainingPage> {
           _game.notice('Mouse capture unavailable. Drag to look.');
         }
       }
+    }
+  }
+
+  void _toggleBuy() {
+    if (_game.state.phase != GamePhase.playing || !_game.session.tactical) {
+      return;
+    }
+    _pendingLook = Offset.zero;
+    _ignoreLookFrames = 2;
+    if (_game.buyOpen) {
+      _game.setBuyOpen(false);
+      unawaited(_captureMouse());
+    } else {
+      _game.setBuyOpen(true);
+      _mouseCaptured = false;
+      _shopPointerTransition = true;
+      _shopRelease = (_pointer?.release() ?? Future<void>.value()).whenComplete(
+        () {
+          _shopPointerTransition = false;
+        },
+      );
+      unawaited(_shopRelease);
     }
   }
 
@@ -168,10 +213,19 @@ class _TrainingPageState extends State<TrainingPage> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
+    if (event is KeyUpEvent) _blockedKeys.remove(key);
     if (event is KeyDownEvent && key == LogicalKeyboardKey.f3) {
       setState(() => _showPerformance = !_showPerformance);
       return KeyEventResult.handled;
     }
+    if (_game.state.phase == GamePhase.playing &&
+        event is KeyDownEvent &&
+        (key == LogicalKeyboardKey.keyB ||
+            (_game.buyOpen && key == LogicalKeyboardKey.escape))) {
+      _toggleBuy();
+      return KeyEventResult.handled;
+    }
+    if (_game.buyOpen) return KeyEventResult.handled;
     if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
       if (_game.state.phase == GamePhase.playing) {
         _pause();
@@ -181,7 +235,9 @@ class _TrainingPageState extends State<TrainingPage> {
       return KeyEventResult.handled;
     }
     if (_game.state.phase != GamePhase.playing) return KeyEventResult.ignored;
-    final pressed = HardwareKeyboard.instance.logicalKeysPressed;
+    final pressed = HardwareKeyboard.instance.logicalKeysPressed.difference(
+      _blockedKeys,
+    );
     _game.input.forward =
         (pressed.contains(LogicalKeyboardKey.keyW) ? 1.0 : 0) -
         (pressed.contains(LogicalKeyboardKey.keyS) ? 1.0 : 0);
@@ -232,7 +288,7 @@ class _TrainingPageState extends State<TrainingPage> {
   }
 
   void _look(Offset delta) {
-    if (_game.state.phase != GamePhase.playing) {
+    if (_game.state.phase != GamePhase.playing || _game.buyOpen) {
       return;
     }
     _pendingLook += delta;
@@ -286,7 +342,7 @@ class _TrainingPageState extends State<TrainingPage> {
         focusNode: _focus,
         onKeyEvent: _key,
         onFocusChange: (focused) {
-          if (!focused) _pause('Flutter focus lost');
+          if (!focused && !_game.buyOpen) _pause('Flutter focus lost');
         },
         child: ColoredBox(
           color: GameColors.background,
@@ -303,13 +359,16 @@ class _TrainingPageState extends State<TrainingPage> {
                   return Listener(
                     onPointerDown: (event) {
                       if (_game.state.phase != GamePhase.playing ||
+                          _game.buyOpen ||
                           event.kind == PointerDeviceKind.touch) {
                         return;
                       }
                       _game.input.setMouseButtons(event.buttons);
                     },
                     onPointerUp: (event) {
-                      _game.input.setMouseButtons(event.buttons);
+                      if (!_game.buyOpen) {
+                        _game.input.setMouseButtons(event.buttons);
+                      }
                     },
                     onPointerCancel: (_) {
                       _game.input.firing = false;
@@ -317,7 +376,8 @@ class _TrainingPageState extends State<TrainingPage> {
                     },
                     onPointerMove: (event) {
                       if (event.kind != PointerDeviceKind.mouse ||
-                          _game.state.phase != GamePhase.playing) {
+                          _game.state.phase != GamePhase.playing ||
+                          _game.buyOpen) {
                         return;
                       }
                       _game.input.setMouseButtons(event.buttons);
@@ -357,7 +417,9 @@ class _TrainingPageState extends State<TrainingPage> {
                   GamePhase.ready || GamePhase.paused => TrainingMenu(
                     state: state,
                     onStart: () => unawaited(_begin()),
+                    onReturn: widget.launch != null ? () => Navigator.of(context).pop() : null,
                     onSettings: _openSettings,
+                    onTactical: () => unawaited(_begin(tactical: true)),
                     onDrill: () {
                       unawaited(_begin(drill: true));
                     },
@@ -391,6 +453,7 @@ class _TrainingPageState extends State<TrainingPage> {
                       TrainingHud(
                         state: state,
                         onPause: _pause,
+                        onBuy: _game.session.tactical ? _toggleBuy : null,
                         drill: _game.drill,
                       ),
                       if (_showPerformance && _world != null)
@@ -404,7 +467,7 @@ class _TrainingPageState extends State<TrainingPage> {
                             ),
                           ),
                         ),
-                      if (_touch)
+                      if (_touch && !state.buyOpen)
                         TouchControls(
                           onMove: (strafe, forward) {
                             _game.input.strafe = strafe;
@@ -432,6 +495,8 @@ class _TrainingPageState extends State<TrainingPage> {
                             }
                           },
                         ),
+                      if (state.buyOpen)
+                        BuyMenu(game: _game, onClose: _toggleBuy),
                     ],
                   ),
                 },
@@ -458,6 +523,10 @@ class _TrainingPageState extends State<TrainingPage> {
             Text(message, style: gameText(size: 12)),
             const SizedBox(height: 24),
             GameButton(label: 'TRY AGAIN', onPressed: retry),
+            if (widget.launch != null) ...[
+              const SizedBox(height: 16),
+              GameButton(label: 'RETURN TO LOBBY', onPressed: () => Navigator.of(context).pop()),
+            ],
           ],
         ),
       ),
