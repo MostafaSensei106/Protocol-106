@@ -19,6 +19,7 @@ import 'package:protocol106_client/features/training/game/training_cubit.dart';
 import 'package:protocol106_client/features/training/game/training_grenade.dart';
 import 'package:protocol106_client/features/training/game/training_scene.dart';
 import 'package:protocol106_client/features/training/game/training_state.dart';
+import 'package:vector_math/vector_math.dart' as vm;
 import 'package:protocol106_client/features/training/game/weapon_state.dart';
 import 'package:protocol106_client/features/training/presentation/training_hud.dart';
 
@@ -61,14 +62,127 @@ class _PreviewState extends State<Preview> {
   double age = 0;
   final frameTimes = <double>[];
   bool finished = false;
+  bool _showScene = true;
+  Future<void> _finishCapture() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    setState(() => _showScene = false);
+    await WidgetsBinding.instance.endOfFrame;
+    await SystemNavigator.pop();
+  }
+
   static const capture = bool.fromEnvironment('CAPTURE_SCENE');
   static const combat = bool.fromEnvironment('COMBAT_PREVIEW');
   static const graphics = bool.fromEnvironment('GRAPHICS_CAPTURE');
   static const skyCapture = bool.fromEnvironment('SKY_CAPTURE');
+  static const movement = bool.fromEnvironment('MOVEMENT_CAPTURE');
+  static const animation = bool.fromEnvironment('ANIMATION_CAPTURE');
+  static const animationWeapon = int.fromEnvironment(
+    'ANIMATION_WEAPON',
+    defaultValue: -1,
+  );
+  int _animationStage = -1;
+  bool _animationCapturing = false;
+  void _animationPreview(double dt) {
+    if (!_animationCapturing) age += dt.clamp(0, .1);
+    final stage = animationWeapon >= 0
+        ? animationWeapon.clamp(0, 5)
+        : (age / 8).floor().clamp(0, 5);
+    final moment = ((age % 8) / 2).floor().clamp(0, 3);
+    const weapons = [
+      WeaponType.rifle,
+      WeaponType.pistol,
+      WeaponType.carbine,
+      WeaponType.smg,
+      WeaponType.shotgun,
+      WeaponType.sniper,
+    ];
+    final game = widget.game;
+    if (stage != _animationStage) {
+      _animationStage = stage;
+      game.input.clear();
+      game.weapon.switchTo(weapons[stage], rounds: 2);
+      game.player.reset(spawn: vm.Vector3(0, 0, -8));
+      _previewSettings = const GameSettings(
+        adaptiveQuality: false,
+        weaponSway: .65,
+      );
+    }
+    game.input.aiming = moment == 1;
+    game.input.firing = false;
+    // Hold each QA pose while its GPU image is captured. Gameplay clocks and
+    // foley are tested separately; async readback must not relabel a later pose.
+    game.weapon.reloadRemaining = moment == 2
+        ? game.weapon.type.reloadSeconds * .55
+        : 0;
+    final label =
+        'animation_${weapons[stage].name}_${['hip', 'ads', 'reload', 'settled'][moment]}';
+    if (age % 2 > 1.2 && captured.add(label)) {
+      _animationCapturing = true;
+      unawaited(
+        captureFrame(label)
+            .catchError((Object error) {
+              debugPrint('ANIMATION_CAPTURE_FAILED $label: $error');
+            })
+            .whenComplete(() => _animationCapturing = false),
+      );
+    }
+    if (age > (animationWeapon >= 0 ? 8 : 48) && !finished) {
+      finished = true;
+      unawaited(_finishCapture());
+    }
+  }
+
+  int _movementStage = -1;
+  void _movementPreview(double dt) {
+    age += dt.clamp(0, .1);
+    final stage = (age / 4).floor().clamp(0, 3);
+    final local = age % 4;
+    final labels = ['mantle', 'vault', 'cancel', 'jump'];
+    final game = widget.game;
+    if (stage != _movementStage) {
+      _movementStage = stage;
+      game.input.clear();
+      game.player.reset(
+        spawn: stage == 1
+            ? vm.Vector3(-3, 0, -6.2)
+            : stage == 3
+            ? vm.Vector3(0, 0, -6)
+            : vm.Vector3(3, 0, .3),
+      );
+      game.player.pitch = -.1;
+      _previewSettings = const GameSettings(
+        adaptiveQuality: false,
+        weaponSway: 0,
+      );
+    }
+    game.input.forward = local < .3 ? 1 : 0;
+    if (local > .15 && captured.add('start_${labels[stage]}')) {
+      game.input.jumpRequested = true;
+    }
+    if (stage == 2 && local > .3) game.input.crouch = true;
+    for (final at in [.28, 1.2]) {
+      final label = 'movement_${labels[stage]}_$at';
+      if (local > at && captured.add(label)) {
+        debugPrint(
+          '$label STATE ${game.player.locomotion.state.name} '
+          'POSITION ${game.player.position} CLEAR ${game.player.body.canOccupy(game.arena.boxes, game.player.bodyHeight)}',
+        );
+        unawaited(captureFrame(label));
+      }
+    }
+    if (age > 16 && !finished) {
+      finished = true;
+      unawaited(_finishCapture());
+    }
+  }
+
   int _skyStage = -1;
   void _skyPreview(double dt) {
     age += dt.clamp(0, .1);
-    final stage = (age / 8).floor().clamp(0, 5);
+    final stage = animationWeapon >= 0
+        ? animationWeapon.clamp(0, 5)
+        : (age / 8).floor().clamp(0, 5);
     if (stage != _skyStage) {
       _skyStage = stage;
       final preset = SkyPreset.values[stage];
@@ -80,7 +194,7 @@ class _PreviewState extends State<Preview> {
         fogEnabled: false,
         cloudSpeed: 3,
       );
-      widget.game.player.pitch = .35;
+      widget.game.player.pitch = stage == 5 ? -.1 : .35;
     }
     final label = 'sky_${SkyPreset.values[stage].name}';
     for (final at in [4, 7]) {
@@ -90,7 +204,7 @@ class _PreviewState extends State<Preview> {
     }
     if (age > 48 && !finished) {
       finished = true;
-      SystemNavigator.pop();
+      unawaited(_finishCapture());
     }
   }
 
@@ -107,7 +221,11 @@ class _PreviewState extends State<Preview> {
     await File('/tmp/protocol106-captures/$label.png')
         .writeAsBytes(data!.buffer.asUint8List());
     image.dispose();
-    debugPrint('CAPTURED $label VISIBILITY ${widget.world.visibilityStats}');
+    debugPrint(
+      'CAPTURED $label VISIBILITY ${widget.world.visibilityStats} '
+      'ARMS ${widget.world.armsMeshCount} JOINTS ${widget.world.armsJointCount} '
+      'RIG ${widget.world.armsWeapon} WRIST ${widget.world.leftWristPosition}',
+    );
   }
 
   void _graphicsPreview(double dt) {
@@ -148,7 +266,7 @@ class _PreviewState extends State<Preview> {
     }
     if (age > 30 && !finished) {
       finished = true;
-      SystemNavigator.pop();
+      unawaited(_finishCapture());
     }
   }
 
@@ -199,7 +317,7 @@ class _PreviewState extends State<Preview> {
     if (age > 22) shot('terrain_hill');
     if (age > 24 && !finished) {
       finished = true;
-      SystemNavigator.pop();
+      unawaited(_finishCapture());
     }
   }
 
@@ -222,67 +340,73 @@ class _PreviewState extends State<Preview> {
       key: captureKey,
       child: Stack(
         children: [
-          SceneView(
-            widget.world.scene,
-            cameraBuilder: (_) => widget.world.camera(_previewSettings),
-            onTick: (_, dt) {
-              if (skyCapture) {
-                _skyPreview(dt);
-              } else if (graphics) {
-                _graphicsPreview(dt);
-              } else if (capture) {
-                age += dt.clamp(0, .1);
-                if (age > 2 && dt > 0 && dt < 1) frameTimes.add(dt * 1000);
-                if (combat) {
-                  _combatPreview();
-                } else {
-                  final next = (age / 8).floor().clamp(0, 5);
-                  if (next != index) {
-                    index = next;
-                    widget.game.weapon.switchTo(
-                      WeaponType.values[index],
-                      rounds: 2,
-                    );
-                  }
-                  final local = age % 8;
-                  if (local > 3 &&
-                      local < 3.3 &&
-                      !widget.game.weapon.reloading) {
-                    widget.game.reload();
-                  }
-                  final label = '${index}_${local < 3 ? 'hold' : 'reload'}';
-                  if (((local > 1.5 && local < 2) ||
-                          (local > 4.3 && local < 4.8)) &&
-                      captured.add(label)) {
-                    captureFrame(label);
-                  }
-                  if (age > 48) {
-                    widget.game.player.position.setValues(18, 0, -14);
-                    widget.game.player.yaw = .3;
-                    if (age > 50 && captured.add('forest_close')) {
-                      captureFrame('forest_close');
-                    }
-                  }
-                  if (age > 52 && !finished) {
-                    finished = true;
-                    frameTimes.sort();
-                    if (frameTimes.isNotEmpty) {
-                      debugPrint(
-                        'SCENE_FRAME_MS median=${frameTimes[frameTimes.length ~/ 2].toStringAsFixed(2)} p95=${frameTimes[(frameTimes.length * .95).floor()].toStringAsFixed(2)}',
+          if (_showScene)
+            SceneView(
+              widget.world.scene,
+              cameraBuilder: (_) => widget.world.camera(_previewSettings),
+              onTick: (_, dt) {
+                if (finished) return;
+                if (animation) {
+                  _animationPreview(dt);
+                } else if (movement) {
+                  _movementPreview(dt);
+                } else if (skyCapture) {
+                  _skyPreview(dt);
+                } else if (graphics) {
+                  _graphicsPreview(dt);
+                } else if (capture) {
+                  age += dt.clamp(0, .1);
+                  if (age > 2 && dt > 0 && dt < 1) frameTimes.add(dt * 1000);
+                  if (combat) {
+                    _combatPreview();
+                  } else {
+                    final next = (age / 8).floor().clamp(0, 5);
+                    if (next != index) {
+                      index = next;
+                      widget.game.weapon.switchTo(
+                        WeaponType.values[index],
+                        rounds: 2,
                       );
                     }
-                    SystemNavigator.pop();
+                    final local = age % 8;
+                    if (local > 3 &&
+                        local < 3.3 &&
+                        !widget.game.weapon.reloading) {
+                      widget.game.reload();
+                    }
+                    final label = '${index}_${local < 3 ? 'hold' : 'reload'}';
+                    if (((local > 1.5 && local < 2) ||
+                            (local > 4.3 && local < 4.8)) &&
+                        captured.add(label)) {
+                      captureFrame(label);
+                    }
+                    if (age > 48) {
+                      widget.game.player.position.setValues(18, 0, -14);
+                      widget.game.player.yaw = .3;
+                      if (age > 50 && captured.add('forest_close')) {
+                        captureFrame('forest_close');
+                      }
+                    }
+                    if (age > 52 && !finished) {
+                      finished = true;
+                      frameTimes.sort();
+                      if (frameTimes.isNotEmpty) {
+                        debugPrint(
+                          'SCENE_FRAME_MS median=${frameTimes[frameTimes.length ~/ 2].toStringAsFixed(2)} p95=${frameTimes[(frameTimes.length * .95).floor()].toStringAsFixed(2)}',
+                        );
+                      }
+                      unawaited(_finishCapture());
+                    }
                   }
                 }
-              }
-              widget.game.advance(dt);
-              widget.world.update(
-                dt,
-                _previewSettings,
-                aspectRatio: MediaQuery.sizeOf(context).aspectRatio,
-              );
-            },
-          ),
+                widget.game.advance(dt);
+                widget.world.update(
+                  dt,
+                  _previewSettings,
+                  aspectRatio: MediaQuery.sizeOf(context).aspectRatio,
+                );
+              },
+            ),
           BlocBuilder<TrainingCubit, TrainingState>(
             bloc: widget.game,
             builder: (_, state) =>

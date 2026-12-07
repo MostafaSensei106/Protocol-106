@@ -27,7 +27,6 @@ for asset, names, budget in [
   alpha=bpy.data.images.load(str(alpha_path));alpha.colorspace_settings.name='Non-Color'
   for old in list(bpy.data.images):
    if 'diff' not in old.name.lower():continue
-   if asset=='tree_small_02' and 'leaves' not in old.name.lower():continue
    width,height=old.size[:];alpha.scale(width,height)
    rgba=array('f',[0])*(width*height*4);mask=array('f',[0])*(width*height*4)
    old.pixels.foreach_get(rgba);alpha.pixels.foreach_get(mask)

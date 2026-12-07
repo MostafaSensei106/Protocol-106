@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 /// Conservative sphere/frustum tests in the renderer's +Z-forward convention.
-/// A sphere touching an edge stays visible, preventing canopy pop at the edge.
+/// A sphere touching an edge stays visible, preventing edge pop.
 class ViewVisibility {
   ViewVisibility({
     required this.eye,
@@ -41,17 +41,4 @@ class ViewVisibility {
     if (delta.dot(_up).abs() * _cosV - z * _sinV > radius) return false;
     return true;
   }
-}
-
-/// Hysteresis keeps camera motion around a threshold from flipping detail.
-int visibleDetail(double screenSize, int previous, {bool lowQuality = false}) {
-  if (lowQuality) return screenSize > .38 ? 1 : 2;
-  if (previous == 0 && screenSize >= .50) return 0;
-  if (previous == 1 && screenSize >= .25 && screenSize <= .64) return 1;
-  if (previous == 2 && screenSize <= .32) return 2;
-  return screenSize >= .58
-      ? 0
-      : screenSize >= .28
-      ? 1
-      : 2;
 }

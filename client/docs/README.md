@@ -9,8 +9,11 @@
 | [ENGINE_AUDIT.md](ENGINE_AUDIT.md) | قدرات المحرك التي تحققنا منها، وحدود التحقق، وقرار Reuse / Implement / Extend. |
 | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) | سجل دفعات التنفيذ والملفات المتأثرة والتحقق لكل دفعة. |
 | [LEVEL_PIPELINE.md](LEVEL_PIPELINE.md) | صيغة المستوى وأوامر الـValidator والـBlender Exporter وتجربة مستوى الاختبار. |
-
 | [GRAPHICS_QUALITY.md](GRAPHICS_QUALITY.md) | خامات PBR والسماء والطقس ولمبات الليل وخطة الإضاءة والتحقق البصري. |
+| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | إعدادات وحالات الحركة وSlope Policy وMantle/Vault والتحقق. |
+| [ANIMATION_FRAMEWORK.md](ANIMATION_FRAMEWORK.md) | Rig مشترك وSkin variants وPose layers وSkeletal Reload وBaking والتحقق. |
+
+| [GAMEPLAY_ENVIRONMENT.md](GAMEPLAY_ENVIRONMENT.md) | تحدّي التدريب، مزج خامات الأرضية، إزالة الأشجار والاختبارات وحدود التنفيذ. |
 
 ## طريقة التحديث
 

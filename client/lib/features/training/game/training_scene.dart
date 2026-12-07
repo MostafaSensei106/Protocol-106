@@ -1,8 +1,5 @@
 import 'dart:math' as math;
-import 'dart:convert';
 import 'dart:async';
-
-import 'package:flutter/services.dart';
 
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_scene/physics.dart';
@@ -21,6 +18,8 @@ import '../../../core/rendering/surface_box.dart';
 import '../../../core/rendering/view_visibility.dart';
 import '../../../core/rendering/visible_instance.dart';
 import 'detailed_weapon_rig.dart';
+import 'universal_arms_rig.dart';
+import '../../../core/animation/pose_composer.dart';
 import 'arena_layout.dart';
 import 'arena_materials.dart';
 import 'training_cubit.dart';
@@ -38,16 +37,7 @@ class TrainingScene {
   final _materials = ArenaMaterials();
   final physics = PhysicsWorld(BasicSimulation());
   final _vegetation = <VisibleInstance>[];
-  bool _impostorLoaded = false;
-  ({int hidden, int full, int medium, int impostors, int grass, int triangles})
-  visibilityStats = (
-    hidden: 0,
-    full: 0,
-    medium: 0,
-    impostors: 0,
-    grass: 0,
-    triangles: 0,
-  );
+  ({int hidden, int visible}) visibilityStats = (hidden: 0, visible: 0);
   GameSettings? _settings;
   SceneSky? _sky;
   final _nightLamps = NightLamps();
@@ -57,6 +47,27 @@ class TrainingScene {
   final _targetMaterials = <PhysicallyBasedMaterial>[];
   final _guns = <WeaponType, Node>{};
   final _rigs = <WeaponType, DetailedWeaponRig>{};
+  UniversalArmsRig? _arms;
+  int get armsMeshCount {
+    var count = 0;
+    void visit(Node node) {
+      if (node.name == 'FPArms') count++;
+      for (final child in node.children) {
+        visit(child);
+      }
+    }
+
+    for (final rig in _rigs.values) {
+      visit(rig.model);
+    }
+    return count;
+  }
+
+  int get armsJointCount => _arms?.jointCount ?? 0;
+  String? get armsWeapon => _arms?.activeWeapon;
+  vm.Vector3? get leftWristPosition =>
+      _arms?.leftWrist.globalTransform.getTranslation();
+  double _breathingTime = 0;
   final _pickupNodes = <int, Node>{};
   final _effects = WeaponEffects();
   final _combat = CombatEffects();
@@ -74,7 +85,11 @@ class TrainingScene {
   double _aim = 0;
   double get aimProgress => _aim;
   double _bob = 0, _bobWeight = 0;
-  double _sprintPose = 0, _slidePose = 0, _wallLowering = 0, _strafeTilt = 0;
+  double _sprintPose = 0,
+      _slidePose = 0,
+      _wallLowering = 0,
+      _strafeTilt = 0,
+      _traversalPose = 0;
 
   Future<void> load() async {
     await Scene.initializeStaticResources();
@@ -172,7 +187,6 @@ class TrainingScene {
       buildRangeEnvironment(scene, game.arena, _materials);
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
-        if (box.kind == ArenaBoxKind.trunk) continue;
         scene.add(
           _box('arena block $i', box.center, box.size, switch (box.kind) {
             ArenaBoxKind.platform => concrete,
@@ -192,7 +206,7 @@ class TrainingScene {
           );
         }
       }
-      await _loadForest();
+      await _loadGroundCover();
     }
     if (_disposed) return;
     final lampX = game.level == null ? 6.0 : 8.0;
@@ -247,6 +261,12 @@ class TrainingScene {
       _weaponRig.add(holder);
       _guns[type] = holder;
     }
+    final clips = await loadScene('assets/animations/fps_reload.glb');
+    if (_disposed) return;
+    for (final rig in _rigs.values) {
+      rig.setSkeletalAnimations(clips.parsedAnimations);
+    }
+    _arms = UniversalArmsRig(_rigs.values.toList());
     final flashMaterial = _material(
       vm.Vector3(1.0, 0.85, 0.35),
       roughness: 0.2,
@@ -367,7 +387,8 @@ class TrainingScene {
     final alpha = game.renderAlpha;
     game.player.mouse.stepVisual(safeDt, smooth: settings.smoothLook);
     _aim +=
-        (game.input.aiming ? 1 - _aim : -_aim) * (1 - math.exp(-15 * safeDt));
+        (game.input.aiming && !game.player.traversing ? 1 - _aim : -_aim) *
+        (1 - math.exp(-15 * safeDt));
     final speedNorm = game.player.grounded && !game.player.sliding
         ? (game.player.horizontalSpeed / 7).clamp(0.0, 1.0)
         : 0.0;
@@ -395,65 +416,25 @@ class TrainingScene {
     );
     final low = settings.graphicsPreset == GraphicsPreset.low;
     final high = settings.graphicsPreset == GraphicsPreset.high;
-    var hidden = 0,
-        full = 0,
-        medium = 0,
-        impostors = 0,
-        grass = 0,
-        triangles = 0;
+    var hidden = 0, visible = 0;
     for (final instance in _vegetation) {
-      final distance = instance.grass
-          ? (low
-                ? 14.0
-                : high
-                ? 28.0
-                : 22.0)
-          : (low
-                ? 48.0
-                : high
-                ? 78.0
-                : 64.0);
       if (!visibility.containsSphere(
         instance.center,
         instance.radius,
-        distance: distance,
+        distance: low
+            ? 14
+            : high
+            ? 28
+            : 22,
       )) {
         instance.setLevel(-1);
         hidden++;
-        continue;
-      }
-      if (instance.grass) {
-        instance.setLevel(0);
-        grass++;
-        triangles += 1800;
-        continue;
-      }
-      final delta = instance.center - playerCamera.position;
-      final depth = math.max(.1, delta.length);
-      final screenSize =
-          instance.radius / (depth * math.tan(playerCamera.fovRadiansY / 2));
-      final level = visibleDetail(screenSize, instance.level, lowQuality: low);
-      final shadow = settings.shadows && level < 2 && depth < (high ? 32 : 23);
-      instance.setLevel(level, shadow: shadow);
-      if (level == 0) {
-        full++;
-      } else if (level == 1) {
-        medium++;
       } else {
-        impostors++;
-        final angle = math.atan2(-delta.x, -delta.z);
-        instance.faceCamera(angle);
+        instance.setLevel(0);
+        visible++;
       }
-      triangles += instance.estimatedTriangles[level];
     }
-    visibilityStats = (
-      hidden: hidden,
-      full: full,
-      medium: medium,
-      impostors: impostors,
-      grass: grass,
-      triangles: triangles,
-    );
+    visibilityStats = (hidden: hidden, visible: visible);
     _pickTimer += dt;
     if (_pickTimer > 0.08) {
       _pickTimer = 0;
@@ -497,49 +478,93 @@ class TrainingScene {
     final poseBlend = 1 - math.exp(-12 * safeDt);
     _sprintPose += (sprint - _sprintPose) * poseBlend;
     _slidePose += (slideTarget - _slidePose) * poseBlend;
+    _traversalPose +=
+        ((game.player.traversing ? 1 : 0) - _traversalPose) * poseBlend;
     _strafeTilt += (strafeTarget - _strafeTilt) * poseBlend;
     _wallLowering += (wallLowering - _wallLowering) * poseBlend;
     final swayX = math.sin(_bob) * 0.012 * _bobWeight * settings.weaponSway,
         swayY = math.cos(_bob * 2) * 0.009 * _bobWeight * settings.weaponSway;
     final hip = rig?.hipPosition ?? vm.Vector3.zero();
     final aim = rig?.aimPosition ?? vm.Vector3.zero();
-    final base = hip * (1 - _aim) + aim * _aim;
     final fb = game.feedback;
-    _weaponRig.position =
-        base +
-        vm.Vector3(
-          swayX * (1 - _aim * .8) +
-              _lookSwayX * (1 - _aim * .85) +
-              fb.weaponJoltX.at(alpha) * .018,
-          swayY * (1 - _aim * .8) +
-              _lookSwayY * (1 - _aim * .7) +
-              fb.weaponRise.at(alpha) * .022 -
-              reload.lower -
-              _sprintPose * .04 -
-              _wallLowering * .07,
-          -fb.kick.at(alpha) - _wallLowering * .10 - w.equip * .18,
-        );
-    final hipRotation = rig?.hipRotation ?? vm.Quaternion.identity();
-    _weaponRig.rotation =
-        vm.Quaternion(
-          hipRotation.x * (1 - _aim),
-          hipRotation.y * (1 - _aim),
-          hipRotation.z * (1 - _aim),
-          hipRotation.w * (1 - _aim) + _aim,
-        ).normalized() *
-        vm.Quaternion.euler(
-          -fb.weaponPitch.at(alpha) -
-              fb.pitch.at(alpha) * .35 +
-              _sprintPose * .25 +
-              reload.tilt +
-              w.equip * .35,
-          fb.weaponYaw.at(alpha) + _lookSwayX * .65,
-          reload.roll -
-              _sprintPose * .18 +
-              _lookRoll * (1 - _aim * .7) +
-              fb.weaponRoll.at(alpha) +
-              fb.roll.at(alpha) * .4,
-        );
+    _breathingTime += safeDt;
+    final motionScale = settings.weaponSway;
+    final breathing = breathingOffset(
+      _breathingTime,
+      motionScale: motionScale,
+      ads: _aim,
+      movementWeight: _bobWeight,
+      amplitude: rig?.animationProfile.breathingAmplitude ?? 0,
+    );
+    final pose = composeViewmodelPose(
+      hip: hip,
+      aim: aim,
+      hipRotation: rig?.hipRotation ?? vm.Quaternion.identity(),
+      ads: _aim,
+      layers: [
+        PoseLayer(
+          PoseLayerKind.locomotion,
+          offset: vm.Vector3(0, -_sprintPose * .04, 0),
+          rotation: vm.Quaternion.euler(
+            _sprintPose * .25,
+            0,
+            -_sprintPose * .18,
+          ),
+        ),
+        PoseLayer(
+          PoseLayerKind.procedural,
+          offset:
+              breathing +
+              vm.Vector3(
+                swayX * (1 - _aim * .8) +
+                    _lookSwayX * (1 - _aim * .85) * motionScale,
+                swayY * (1 - _aim * .8) +
+                    _lookSwayY * (1 - _aim * .7) * motionScale,
+                0,
+              ),
+          rotation: vm.Quaternion.euler(
+            0,
+            _lookSwayX * .65 * motionScale,
+            _lookRoll * (1 - _aim * .7) * motionScale,
+          ),
+        ),
+        PoseLayer(
+          PoseLayerKind.reload,
+          offset: vm.Vector3(0, -reload.lower, 0),
+          rotation: vm.Quaternion.euler(reload.tilt, 0, reload.roll),
+        ),
+        PoseLayer(
+          PoseLayerKind.feedback,
+          offset: vm.Vector3(
+            fb.weaponJoltX.at(alpha) * .018,
+            fb.weaponRise.at(alpha) * .022,
+            -fb.kick.at(alpha),
+          ),
+          rotation: vm.Quaternion.euler(
+            -fb.weaponPitch.at(alpha) - fb.pitch.at(alpha) * .35,
+            fb.weaponYaw.at(alpha),
+            fb.weaponRoll.at(alpha) + fb.roll.at(alpha) * .4,
+          ),
+        ),
+        PoseLayer(
+          PoseLayerKind.equip,
+          offset: vm.Vector3(0, 0, -w.equip * .18),
+          rotation: vm.Quaternion.euler(w.equip * .35, 0, 0),
+        ),
+        PoseLayer(
+          PoseLayerKind.traversal,
+          offset: vm.Vector3(0, -_traversalPose * .2, 0),
+          rotation: vm.Quaternion.euler(_traversalPose * .4, 0, 0),
+        ),
+        PoseLayer(
+          PoseLayerKind.obstruction,
+          offset: vm.Vector3(0, -_wallLowering * .07, -_wallLowering * .10),
+        ),
+      ],
+    );
+    _weaponRig
+      ..position = pose.position
+      ..rotation = pose.rotation;
     rig?.update(w);
     assert(
       rig == null ||
@@ -682,39 +707,12 @@ class TrainingScene {
     }
   }
 
-  Future<void> _loadForest() async {
-    final tree = await loadScene('assets/resources/models/tree_small_02.glb');
-    final mediumTree = await loadScene(
-      'assets/resources/models/tree_small_02_medium.glb',
-    );
+  Future<void> _loadGroundCover() async {
     final fern = await loadScene('assets/resources/models/fern_02.glb');
     final grass = await loadScene(
       'assets/resources/models/grass_medium_01.glb',
     );
     if (_disposed) return;
-    final atlas = await loadTexture(
-      'assets/resources/textures/tree_impostor.png',
-    );
-    _impostorLoaded = true;
-    final impostorInfo = jsonDecode(
-      await rootBundle.loadString('assets/resources/tree_impostor.json'),
-    ) as Map<String, dynamic>;
-    final frameScale = (impostorInfo['frameScale'] as num).toDouble();
-    final cards = List.generate(
-      4,
-      (index) => PhysicallyBasedMaterial()
-        ..baseColorTexture = atlas
-        ..baseColorFactor = vm.Vector4(.8, .8, .8, 1)
-        ..baseColorTextureTransform = TextureTransform(
-          scale: vm.Vector2(.25, 1),
-          offset: vm.Vector2(index / 4, 0),
-        )
-        ..metallicFactor = 0
-        ..roughnessFactor = 1
-        ..doubleSided = true
-        ..alphaMode = AlphaMode.mask
-        ..alphaCutoff = .3,
-    );
     Node plant(Node template, vm.Vector3 position, double height, double yaw) {
       final node = template.clone();
       final bounds = node.combinedLocalBounds!;
@@ -725,64 +723,13 @@ class TrainingScene {
         ..scale = vm.Vector3.all(scale)
         ..position = vm.Vector3(-center.x, -bounds.min.y, -center.z) * scale
         ..add(node);
-      return Node(name: 'forest vegetation')
+      return Node(name: 'ground cover')
         ..position = position
         ..rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), yaw)
         ..add(metric);
     }
 
-    for (final setup in game.arena.forest.trees) {
-      final fine = plant(tree, vm.Vector3.zero(), setup.height, 0);
-      final medium = plant(mediumTree, vm.Vector3.zero(), setup.height, 0);
-      final cardSize = setup.height * frameScale;
-      final card = Node(name: 'distant tree card')
-        ..add(
-          Node(
-              name: 'tree impostor',
-              mesh: Mesh(
-                PlaneGeometry(width: cardSize, depth: cardSize),
-                cards[(setup.yaw / (math.pi * .5)).floor() % 4],
-              ),
-            )
-            ..position = vm.Vector3(0, setup.height / 2, 0)
-            ..rotation = vm.Quaternion.axisAngle(
-              vm.Vector3(1, 0, 0),
-              math.pi / 2,
-            ),
-        );
-      final node = Node(name: 'tree visibility group')
-        ..position =
-            setup.position +
-            vm.Vector3(
-              0,
-              game.arena.terrain.height(setup.position.x, setup.position.z),
-              0,
-            )
-        ..rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), setup.yaw)
-        ..add(fine)
-        ..add(medium)
-        ..add(card)
-        ..addComponent(
-          Collider(
-            shape: BoxShape(
-              halfExtents: vm.Vector3(.225, setup.height / 2, .225),
-            ),
-            localPose: vm.Matrix4.translationValues(0, setup.height / 2, 0),
-            collisionLayer: 1,
-          ),
-        );
-      scene.add(node);
-      _vegetation.add(
-        VisibleInstance(
-          root: node,
-          levels: [fine, medium, card],
-          grass: false,
-          yaw: setup.yaw,
-          impostorFrames: cards,
-        ),
-      );
-    }
-    for (final setup in game.arena.forest.undergrowth) {
+    for (final setup in game.arena.groundCover.plants) {
       final detail = plant(
         setup.variant == 1 ? fern : grass,
         vm.Vector3.zero(),
@@ -799,14 +746,7 @@ class TrainingScene {
             )
         ..add(detail);
       scene.add(node);
-      _vegetation.add(
-        VisibleInstance(
-          root: node,
-          levels: [detail],
-          grass: true,
-          yaw: setup.yaw,
-        ),
-      );
+      _vegetation.add(VisibleInstance(root: node, levels: [detail]));
     }
   }
 
@@ -856,9 +796,6 @@ class TrainingScene {
   void dispose() {
     _disposed = true;
     scene.dispose();
-    if (_impostorLoaded) {
-      unawaited(releaseTexture('assets/resources/textures/tree_impostor.png'));
-    }
     _materials.dispose();
     _effects.dispose();
     _combat.dispose();

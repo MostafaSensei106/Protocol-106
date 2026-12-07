@@ -73,7 +73,7 @@ class _TrainingPageState extends State<TrainingPage> {
     );
   }
 
-  Future<void> _begin() async {
+  Future<void> _begin({bool drill = false}) async {
     if (_game.state.phase == GamePhase.loading) return;
     final settings = context.read<SettingsCubit>().state;
     if (!_loaded) {
@@ -125,6 +125,7 @@ class _TrainingPageState extends State<TrainingPage> {
       }
     }
     if (_disposed) return;
+    if (drill) _game.startDrill();
     _game.start();
     _world?.setPaused(false);
     _focus.requestFocus();
@@ -357,6 +358,9 @@ class _TrainingPageState extends State<TrainingPage> {
                     state: state,
                     onStart: () => unawaited(_begin()),
                     onSettings: _openSettings,
+                    onDrill: () {
+                      unawaited(_begin(drill: true));
+                    },
                     onReset: () {
                       _game.reset();
                       unawaited(_begin());
@@ -384,7 +388,11 @@ class _TrainingPageState extends State<TrainingPage> {
                   ),
                   GamePhase.playing => Stack(
                     children: [
-                      TrainingHud(state: state, onPause: _pause),
+                      TrainingHud(
+                        state: state,
+                        onPause: _pause,
+                        drill: _game.drill,
+                      ),
                       if (_showPerformance && _world != null)
                         Positioned(
                           top: 54,

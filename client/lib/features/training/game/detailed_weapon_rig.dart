@@ -5,12 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
-import 'viewmodel_arms.dart' show solveArm;
+import 'viewmodel_arms.dart' show placeArm;
+import 'animation_profile.dart';
+import '../../../core/animation/skeletal_clip_layer.dart';
+import '../../../core/animation/pose_composer.dart';
 import 'weapon_state.dart';
 
 /// Authored weapon-specific arms. No bounding-box centering of the grip frame.
 class DetailedWeaponRig {
-  DetailedWeaponRig(this.model, this.id, this.profile) {
+  DetailedWeaponRig(
+    this.model,
+    this.id,
+    this.profile, {
+    WeaponAnimationProfile? animationProfile,
+  }) : animationProfile =
+           animationProfile ?? WeaponAnimationProfile.forModel(id) {
     _walk(model, (node) {
       _nodes[node.name] = node;
       node.shadowCastingMode = ShadowCastingMode.off;
@@ -45,17 +54,24 @@ class DetailedWeaponRig {
           ),
         );
     if (id != 'm1911') hipPosition.add(vm.Vector3(.015, -.035, .055));
-    final sight = switch (id) {
-      'm4a1' => vm.Vector3(0, .2498, .255),
-      'scarl' => vm.Vector3(0, .2655, .2311),
-      'mp5a5' => vm.Vector3(0, .238, .0978),
-      'm1911' => vm.Vector3(0, .1297, .1299),
-      'shotgun' => vm.Vector3(0, .16, 0),
-      _ => vm.Vector3(0, .21, .06),
-    };
+    final sight = this.animationProfile.sightPosition;
     aimPosition =
-        vm.Vector3(0, 0, id == 'm1911' ? .38 : .30) -
+        vm.Vector3(0, 0, this.animationProfile.adsDistance) -
         vm.Vector3(sight.x, sight.y, -sight.z) * .5;
+    final correction = this.animationProfile.supportArmOffset;
+    final localOffset = vm.Vector3(correction[0], correction[1], correction[2]);
+    if (localOffset.length2 > 0) {
+      final delta =
+          model.globalTransform.transform3(localOffset) -
+          model.globalTransform.getTranslation();
+      for (final name in ['Arm_L', 'IK_Hand_Cntrl_L']) {
+        final node = _nodes[name];
+        if (node != null) {
+          node.globalTransform = node.globalTransform.clone()
+            ..setTranslation(node.globalTransform.getTranslation() + delta);
+        }
+      }
+    }
     for (final name in [
       'Hand_L',
       'ChargingHandle',
@@ -71,6 +87,37 @@ class DetailedWeaponRig {
       if (node != null) _rest[node] = (node.position, node.rotation);
     }
   }
+  final WeaponAnimationProfile animationProfile;
+  void Function()? _prepareArms;
+  Set<String> _sharedBones = {};
+  SkeletalClipLayer? _skeletalLayer;
+  List<Animation>? _skeletalAnimations;
+  void setSkeletalAnimations(Iterable<Animation> animations) {
+    final library = List<Animation>.of(animations);
+    for (final name in [
+      animationProfile.idleClip,
+      animationProfile.reloadClip,
+    ].whereType<String>()) {
+      if (!library.any((clip) => clip.name == name)) {
+        throw ArgumentError('$id: missing configured clip $name');
+      }
+    }
+    _skeletalAnimations = library;
+    _skeletalLayer = null;
+  }
+
+  void bindSharedArms(
+    Map<String, Node> nodes,
+    void Function() prepare,
+    Set<String> bones,
+  ) {
+    _rest.removeWhere((node, _) => nodes.containsKey(node.name));
+    _nodes.addAll(nodes);
+    _prepareArms = prepare;
+    _sharedBones = Set.of(bones);
+    _skeletalLayer = null;
+  }
+
   final Node model;
   late final Node frame;
   final String id;
@@ -98,18 +145,6 @@ class DetailedWeaponRig {
   }
 
   vm.Vector3 _position(Node node) => node.globalTransform.getTranslation();
-  vm.Quaternion _rotation(Node node) {
-    final q = vm.Quaternion.identity();
-    node.globalTransform.decompose(vm.Vector3.zero(), q, vm.Vector3.zero());
-    return q;
-  }
-
-  void _turn(Node node, vm.Vector3 from, vm.Vector3 to) {
-    if (from.length2 < 1e-8 || to.length2 < 1e-8) return;
-    final desired = vm.Quaternion.fromTwoVectors(from, to) * _rotation(node);
-    node.rotation = _rotation(node.parent!).inverted() * desired;
-  }
-
   vm.Vector3? get muzzle =>
       _nodes['MuzzleSocket']?.globalTransform.getTranslation();
   vm.Vector3? get ejection =>
@@ -117,6 +152,28 @@ class DetailedWeaponRig {
   vm.Vector3? get grip => _nodes['GripR']?.globalTransform.getTranslation();
 
   void update(WeaponState weapon) {
+    _prepareArms?.call();
+    final clipName = weapon.reloading
+        ? animationProfile.reloadClip
+        : animationProfile.idleClip;
+    final skeletalReload =
+        _prepareArms != null && _skeletalAnimations != null && clipName != null;
+    if (skeletalReload) {
+      _skeletalLayer ??= SkeletalClipLayer(
+        model,
+        _skeletalAnimations!.where(
+          (clip) =>
+              clip.name == animationProfile.reloadClip ||
+              clip.name == animationProfile.idleClip,
+        ),
+        bones: _sharedBones,
+      );
+      _skeletalLayer!.sample(
+        clipName,
+        weapon.reloading ? weapon.reloadProgress : 0,
+      );
+    }
+
     for (final entry in _rest.entries) {
       entry.key
         ..position = entry.value.$1
@@ -124,7 +181,7 @@ class DetailedWeaponRig {
     }
     _nodes['Magazine']?.visible = true;
     if (!weapon.reloading) {
-      if (weapon.flash > 0 && id != 'm24' && id != 'shotgun') {
+      if (weapon.flash > 0 && !animationProfile.cartridgeReload) {
         final blowback = math.sin(
           (weapon.flash / 0.055).clamp(0.0, 1.0) * math.pi,
         );
@@ -150,7 +207,7 @@ class DetailedWeaponRig {
     final magazine = _nodes['Magazine'];
     if (magazine != null) magazine.visible = true;
     var drop = (smooth(.17, .35) - smooth(.44, .59)) * .48;
-    if (id == 'shotgun') drop = 0;
+    if (animationProfile.handStyle == ReloadHandStyle.shells) drop = 0;
     if (magazine != null && _rest.containsKey(magazine)) {
       magazine.position =
           _rest[magazine]!.$1 + vm.Vector3(-drop * .16, -drop, 0);
@@ -159,6 +216,13 @@ class DetailedWeaponRig {
           vm.Quaternion.axisAngle(vm.Vector3(0, 0, 1), drop * .3);
       magazine.visible = !(t > .36 && t < .44);
     }
+    final bolt = _nodes['ChargingHandle'] ?? _nodes['Bolt'] ?? _nodes['Slide'];
+    if (bolt != null && _rest.containsKey(bolt)) {
+      bolt.position =
+          _rest[bolt]!.$1 +
+          vm.Vector3(0, 0, math.sin(smooth(.80, .92) * math.pi) * .075);
+    }
+    if (skeletalReload) return;
     final up = _nodes['UpArm_L'], fore = _nodes['Forearm_L'];
     final end = _nodes['BoneTwist_01L_end'] ?? _nodes['BoneTwist_01.L_end'];
     final control = _nodes['IK_Hand_Cntrl_L'];
@@ -174,7 +238,7 @@ class DetailedWeaponRig {
       final handleAt = _position(handle);
       target = target * (1 - boltReach) + handleAt * boltReach;
     }
-    if (id == 'm24') {
+    if (animationProfile.handStyle == ReloadHandStyle.receiver) {
       final receiver = _nodes['EjectionPort'];
       final port = receiver != null ? _position(receiver) : restHand;
       final load = math.sin(smooth(.15, .85) * math.pi);
@@ -183,50 +247,35 @@ class DetailedWeaponRig {
         vm.Vector3(0, -math.sin(t * math.pi * 4).abs() * .07 * load, 0),
       );
     }
-    if (id == 'shotgun') {
+    if (animationProfile.handStyle == ReloadHandStyle.shells) {
       final cycle = math
           .sin(((t - .12) / .68 * 4).clamp(0.0, 4.0) * math.pi)
           .abs();
       target =
           restHand + localOffset(vm.Vector3(-.025, -.20 * cycle, -.12 * reach));
     }
-    final s = _position(up), e = _position(fore), w = _position(end);
-    final desiredWrist = w + target - restHand;
-    final solved = solveArm(
-      s,
-      desiredWrist,
-      s +
+    final shoulder = _position(up);
+    placeArm(
+      upper: up,
+      forearm: fore,
+      end: end,
+      control: control,
+      target: target,
+      pole:
+          shoulder +
           model.globalTransform.transform3(vm.Vector3(-.7, -.9, .2)) -
           model.globalTransform.getTranslation(),
-      (e - s).length,
-      (w - e).length,
-    );
-    _turn(up, e - s, solved.elbow - s);
-    _turn(
-      fore,
-      _position(end) - _position(fore),
-      solved.wrist - _position(fore),
     );
     final hand = _nodes['Hand_L'];
     if (hand != null && socket != null && hand.parent != null && reach > 0) {
-      final desired = _rotation(hand.parent!).inverted() * _rotation(socket);
+      final desired = vm.Quaternion.identity();
+      (vm.Matrix4.inverted(hand.parent!.globalTransform) *
+              socket.globalTransform)
+          .decompose(vm.Vector3.zero(), desired, vm.Vector3.zero());
       final rest = hand.rotation;
       // The authored wrist retains its grip orientation through extraction.
       final blend = reach * .25;
-      hand.rotation = vm.Quaternion(
-        rest.x * (1 - blend) + desired.x * blend,
-        rest.y * (1 - blend) + desired.y * blend,
-        rest.z * (1 - blend) + desired.z * blend,
-        rest.w * (1 - blend) + desired.w * blend,
-      ).normalized();
-    }
-    control.globalTransform = control.globalTransform.clone()
-      ..setTranslation(target);
-    final bolt = _nodes['ChargingHandle'] ?? _nodes['Bolt'] ?? _nodes['Slide'];
-    if (bolt != null && _rest.containsKey(bolt)) {
-      bolt.position =
-          _rest[bolt]!.$1 +
-          vm.Vector3(0, 0, math.sin(smooth(.80, .92) * math.pi) * .075);
+      hand.rotation = shortestRotationBlend(rest, desired, blend);
     }
   }
 }

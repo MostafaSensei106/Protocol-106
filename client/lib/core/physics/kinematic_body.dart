@@ -44,10 +44,35 @@ class KinematicBody {
     double height,
     double dt, {
     double Function(double x, double z)? floorAt,
+    Vector3 Function(double x, double z)? floorNormalAt,
+    double maxSlopeRadians = math.pi / 2,
   }) {
     final onGround = grounded;
-    _moveAxis(0, velocity.x * dt, boxes, height, onGround);
-    _moveAxis(2, velocity.z * dt, boxes, height, onGround);
+    bool terrainAllows(Vector3 from, Vector3 to) {
+      if (!onGround || floorAt == null || floorNormalAt == null) return true;
+      final previousFloor = floorAt(from.x, from.z);
+      if (from.y > previousFloor + stepHeight) return true;
+      final nextFloor = floorAt(to.x, to.z);
+      return nextFloor <= previousFloor + 1e-6 ||
+          floorNormalAt(to.x, to.z).y >= math.cos(maxSlopeRadians);
+    }
+
+    _moveAxis(
+      0,
+      velocity.x * dt,
+      boxes,
+      height,
+      onGround,
+      terrainAllows: terrainAllows,
+    );
+    _moveAxis(
+      2,
+      velocity.z * dt,
+      boxes,
+      height,
+      onGround,
+      terrainAllows: terrainAllows,
+    );
     grounded = false;
     _moveAxis(1, velocity.y * dt, boxes, height, false);
     final floor = floorAt?.call(position.x, position.z) ?? 0;
@@ -76,12 +101,20 @@ class KinematicBody {
     double distance,
     Iterable<CollisionBox> boxes,
     double height,
-    bool allowStep,
-  ) {
+    bool allowStep, {
+    bool Function(Vector3 from, Vector3 to)? terrainAllows,
+  }) {
     if (distance == 0) return;
     final count = (distance.abs() / (radius * .5)).ceil();
     for (var i = 0; i < count; i++) {
       final increment = distance / count;
+      if (terrainAllows != null) {
+        final candidate = position.clone()..[axis] += increment;
+        if (!terrainAllows(position, candidate)) {
+          velocity[axis] = 0;
+          break;
+        }
+      }
       position[axis] += increment;
       for (final box in boxes) {
         if (!_overlaps(position, height, box)) continue;
@@ -117,6 +150,9 @@ class KinematicBody {
     double dt, {
     double groundAcceleration = 12,
     double airAcceleration = 1.5,
+    double friction = 7,
+    double stopSpeed = 2,
+    double airSpeedCap = 1.1,
   }) {
     final magnitude = wish.length.clamp(0.0, 1.0);
     if (grounded) {
@@ -126,7 +162,7 @@ class KinematicBody {
       if (horizontal > 1e-8) {
         final next = math.max(
           0.0,
-          horizontal - math.max(2.0, horizontal) * 7 * dt,
+          horizontal - math.max(stopSpeed, horizontal) * friction * dt,
         );
         velocity.x *= next / horizontal;
         velocity.z *= next / horizontal;
@@ -137,7 +173,7 @@ class KinematicBody {
     final wishSpeed = speed * magnitude;
     final projected = velocity.x * direction.x + velocity.z * direction.z;
     final available =
-        (grounded ? wishSpeed : math.min(wishSpeed, 1.1)) - projected;
+        (grounded ? wishSpeed : math.min(wishSpeed, airSpeedCap)) - projected;
     if (available <= 0) return;
     final acceleration = grounded ? groundAcceleration : airAcceleration;
     final amount = math.min(available, acceleration * wishSpeed * dt);

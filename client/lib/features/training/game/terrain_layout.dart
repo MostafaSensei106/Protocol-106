@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:vector_math/vector_math.dart';
+
 /// The rendered grid and collision sampler use exactly the same triangles.
 class TerrainLayout {
   TerrainLayout() : _flatHeight = null;
@@ -48,6 +50,22 @@ class TerrainLayout {
     return u + v <= 1
         ? a + (b - a) * u + (c - a) * v
         : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
+
+  /// Exact normal of the same triangle sampled by height(), including flats.
+  Vector3 normal(double x, double z) {
+    if (_flatHeight != null) return Vector3(0, 1, 0);
+    final gx = (x + extent) / spacing, gz = (z + extent) / spacing;
+    final ix = gx.floor(), iz = gz.floor();
+    final px = ix * spacing - extent, pz = iz * spacing - extent;
+    final a = _raw(px, pz), b = _raw(px + spacing, pz);
+    final c = _raw(px, pz + spacing), d = _raw(px + spacing, pz + spacing);
+    final first = gx - ix + gz - iz <= 1;
+    return Vector3(
+      -(first ? b - a : d - c) / spacing,
+      1,
+      -(first ? c - a : d - b) / spacing,
+    ).normalized();
   }
 
   double vertexHeight(double x, double z) => _flatHeight ?? _raw(x, z);

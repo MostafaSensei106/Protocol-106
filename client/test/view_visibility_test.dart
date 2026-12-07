@@ -5,7 +5,6 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:protocol106_client/core/rendering/visible_instance.dart';
 import 'package:protocol106_client/core/rendering/view_visibility.dart';
-import 'package:protocol106_client/features/training/game/forest_layout.dart';
 
 ViewVisibility view({
   double aspect = 16 / 9,
@@ -24,7 +23,7 @@ ViewVisibility view({
 );
 
 void main() {
-  test('Hidden trees and inactive detail levels cannot cast shadows', () {
+  test('Hidden instances and inactive detail levels cannot cast shadows', () {
     final geometry = UnskinnedGeometry()
       ..setLocalBounds(Aabb3.minMax(Vector3.all(-1), Vector3.all(1)), null);
     final levels = List.generate(
@@ -35,13 +34,8 @@ void main() {
     for (final node in levels) {
       root.add(node);
     }
-    final tree = VisibleInstance(
-      root: root,
-      levels: levels,
-      grass: false,
-      yaw: 0,
-    );
-    tree.setLevel(1, shadow: true);
+    final instance = VisibleInstance(root: root, levels: levels);
+    instance.setLevel(1, shadow: true);
     expect(root.visible, isTrue);
     expect(levels.map((node) => node.visible), [false, true, false]);
     expect(levels.map((node) => node.shadowCastingMode), [
@@ -49,14 +43,14 @@ void main() {
       ShadowCastingMode.on,
       ShadowCastingMode.off,
     ]);
-    tree.setLevel(-1);
+    instance.setLevel(-1);
     expect(root.visible, isFalse);
     expect(levels.every((node) => !node.visible), isTrue);
     expect(
       levels.every((node) => node.shadowCastingMode == ShadowCastingMode.off),
       isTrue,
     );
-    tree.setLevel(2);
+    instance.setLevel(2);
     expect(levels.map((node) => node.visible), [false, false, true]);
     expect(
       levels.every((node) => node.shadowCastingMode == ShadowCastingMode.off),
@@ -75,7 +69,7 @@ void main() {
     }
   });
   test(
-    'A canopy crossing the edge stays visible even if its center is outside',
+    'An object crossing the edge stays visible even if its center is outside',
     () {
       final camera = view(aspect: 1);
       expect(
@@ -116,34 +110,6 @@ void main() {
         view().containsSphere(Vector3(0, 0, 80), 2, distance: 60),
         isFalse,
       );
-    },
-  );
-  test('Detail selection is stable near thresholds and low quality avoids full meshes', () {
-    expect(visibleDetail(.57, 0), 0);
-    expect(visibleDetail(.57, 1), 1);
-    expect(visibleDetail(.30, 2), 2);
-    expect(visibleDetail(.30, 1), 1);
-    expect(visibleDetail(2, 2), 0);
-    expect(visibleDetail(2, 2, lowQuality: true), 1);
-  });
-  test(
-    'Turning through the forest never submits trees wholly behind the view',
-    () {
-      final forest = ForestLayout();
-      for (var angle = 0.0; angle < math.pi * 2; angle += math.pi / 8) {
-        final camera = view(yaw: angle);
-        var hidden = 0;
-        for (final tree in forest.trees) {
-          final center = tree.position + Vector3(0, tree.height / 2, 0);
-          final visible = camera.containsSphere(
-            center,
-            tree.height * .75,
-            distance: 64,
-          );
-          if (!visible) hidden++;
-        }
-        expect(hidden, greaterThan(forest.trees.length ~/ 3));
-      }
     },
   );
 }

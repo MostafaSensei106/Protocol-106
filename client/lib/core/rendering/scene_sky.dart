@@ -36,6 +36,11 @@ final class SceneSky implements SunSky {
     final sun = sunDirection;
     final drift = clock.cloudSeconds * settings.cloudSpeed * .012;
     source.parameters
+      ..setFloat('cloud_steps', switch (settings.graphicsPreset) {
+        GraphicsPreset.low => 20,
+        GraphicsPreset.balanced => 32,
+        GraphicsPreset.high => 48,
+      })
       ..setVec4('solar', Vector4(sun.x, sun.y, sun.z, clock.daylight))
       ..setVec4(
         'weather',

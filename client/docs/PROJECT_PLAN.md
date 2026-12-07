@@ -21,7 +21,7 @@ Desktop أولًا وOffline للإصدار الأول. دعم منصات Flutte
 ## الواقع الحالي
 
 - Flutter Scene المثبت **0.24.6**؛ ملف `pubspec.yaml` يستخدم نطاق `^0.24.6`، و`pubspec.lock` يحفظ الحل الحالي. تثبيت نطاق الإصدار نفسه قرار ترقية منفصل.
-- التدريب الحالي غابة محلية بستة أسلحة، مخزون والتقاط وإسقاط، أهداف ومؤثرات ودخان وفلاش وإعدادات محفوظة.
+- التدريب الحالي ميدان خارجي بدون أشجار بستة أسلحة، مخزون والتقاط وإسقاط، أهداف ومؤثرات ودخان وفلاش وإعدادات محفوظة.
 - المحاكاة المحلية 120 Hz؛ السيرفر 64 Hz. العميل Y-up بالمتر، والسيرفر Z-up بوحداته الحالية، ونموذجا الحركة مختلفان.
 - PBR وHDR وظلال وAO وBloom وLOD وCulling ونوابض ارتداد وIK موجودة بدرجات موثقة في [التدقيق](ENGINE_AUDIT.md).
 - توجد APIs شبكة وسيرفر Go به اقتصاد وجولات وBots؛ التدريب المحلي لا يستهلك هذه الأنظمة بعد.
@@ -82,7 +82,7 @@ enemies/game_modes، والعرض في hud/menus/settings/shop/scoreboard.
 | 5  Wristwatch | 2–4 أيام | ساعة فعلية على المعصم الشمال، شاشة حية وخريطة وبوصلة وقراءة مشتركة مع HUD واختيارات العرض الأربعة؛ اختبار الفحص والتحميل والإخفاء والتخلص من الموارد. |
 | 6  Weapons & Equipment | 7–12 يومًا | تعريفات Data-driven تفصل Gameplay عن الأصول والأنيميشن والصوت والمؤثرات، مع Inventory وSlots وSwitching واختبارات قواعد الذخيرة والتلقيم. |
 | 7  Throwables & Effects | 5–8 أيام | Smoke/Flash/Molotov/Frag، Particles وDecals وScreen Effects وPooling وAudio Events؛ اختبارات Lifecycle والتأثير والتخلص من العناصر. |
-| 8  World & Environment | 10–20 يومًا | خريطة Parking أولًا، ثم Desert/Industrial/Forest، مع Props وأبواب وAudio/Surface Zones؛ اجتياز مسار لعب وتصادم وإضاءة وأداء لكل خريطة. |
+| 8  World & Environment | 10–20 يومًا | خريطة Parking أولًا، ثم Desert/Industrial/Outpost، مع Props وأبواب وAudio/Surface Zones؛ اجتياز مسار لعب وتصادم وإضاءة وأداء لكل خريطة. |
 | 9  UI / HUD / Buy | 5–8 أيام | Menus وMap Selection وLoadout وBuy وPause وSettings وScoreboard وResults وLoading Progress؛ Keyboard/Mouse/Touch وتخصيص Bindings وحفظ التفضيلات. |
 | 10  Match / Economy | 5–8 أيام | Warmup → Buy → Active Round → End → Settlement → Next/Match End؛ رصيد افتراضي وقواعد شراء ومكافآت واختبارات منع الشراء غير المسموح. |
 | 11  AI / Bots | 7–14 يومًا | Navigation وA* وBehavior/Perception وAnimation/Difficulty؛ Bots محلية تصل للأهداف وتتفاعل دون LLM/ML. لا نخلطها بـBots السيرفر الموجودة. |
@@ -109,7 +109,7 @@ assets/maps/<map-id>/
 ```
 
 أسماء Blender المقترحة: `SPAWN_TEAM_A_01`, `SPAWN_TEAM_B_01`, `BUY_ZONE_A`,
-`COLLIDER_WALL_01`, `COLLIDER_FLOOR_01`, `PROP_TREE_01`, `LIGHT_STREET_01`,
+`COLLIDER_WALL_01`, `COLLIDER_FLOOR_01`, `PROP_BARREL_01`, `LIGHT_STREET_01`,
 `TRIGGER_DOOR_01`. الاتفاق يصبح Schema مختبرًا قبل الاعتماد عليه في Runtime.
 
 مصادر الأصول المرشحة للمراجعة: Poly Haven وambientCG للخامات/HDR، Fab وSketchfab
@@ -231,7 +231,7 @@ Flash له Exposure وتعافٍ تدريجي وصوت، Molotov منطقة نا
 | Underground Parking | أول Vertical Slice، مساحة محدودة لضبط الضوء والخامات والحركة والشراء. |
 | Desert District | مبانٍ وأزقة وساحات أصلية. |
 | Industrial Complex | ارتفاعات متعددة وخامات معدن وخرسانة. |
-| Forest Outpost | Vegetation/LOD/Instancing؛ الغابة الحالية قاعدة اختبار، وليست اعتمادًا نهائيًا لهذه الخريطة. |
+| Outdoor Outpost | بيئة خارجية بدون أشجار، ممرات ومبانٍ وخامات متمازجة وغطاء صلب؛ المشهد الحالي قاعدة اختبار وليس خريطة نهائية. |
 
 World Systems: Props ثابتة/ديناميكية، Doors، Indoor/Outdoor Lighting، Audio Zones،
 Surface System، وChunk Loading عند الحاجة. Wind/Water/Weather مراحل جودة لاحقة.
@@ -282,7 +282,7 @@ Object Counts. نعرض القياسات وبيئة التشغيل ونفرق ب
 القبول الأول: خمس دقائق لعب على Parking، سلاحان، ذراعان Tactical بجودة معتمدة،
 ساعة تقرأ بيانات حقيقية وخريطة وبوصلة وخيارات HUD الأربعة، حركة أساسية مصقولة،
 إضاءة وخامات، Buy Menu محلي بقواعد صحيحة، وPerformance Overlay بقياسات موثقة.
-التدريب والغابة الحالية يظلان مسار Regression خلال التطوير.
+التدريب والميدان الحالي يظلان مسار Regression خلال التطوير.
 
 تقدير Vertical Slice: 3–5 أسابيع؛ Offline Beta: 3–5 شهور. توزيع 16 أسبوعًا مقترح:
 W1–4 Foundations/Pipeline/Graphics/Movement؛ W4–8 Animation/Watch/Equipment/Effects؛
@@ -304,3 +304,15 @@ Vertical Slice أولًا. لا نفترض أن معرفة API أو وجودها
 [Game Programming Patterns](https://gameprogrammingpatterns.com/)،
 [LearnOpenGL](https://learnopengl.com/)، [Gaffer On Games](https://gafferongames.com/)،
 [glTF Specification](https://registry.khronos.org/glTF/).
+
+## Phase 3 — التنفيذ الحالي للحركة
+
+استخراج إعدادات الحركة الحالية وحالات Ground/Air/Traversal، وحد صعود Terrain من Normal المثلث، وMantle/Vault للـAABB مع فحص المسار والإلغاء وتجميد Pause. الربط في PlayerController وKinematicBody وTrainingScene، دون تغيير نظام وقت المحاكاة أو قواعد الأسلحة. التفاصيل وحدود الدعم في [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md). Hand IK وClips التسلق مراحل Animation لاحقة.
+
+## Phase 4 — التنفيذ الحالي للأنيميشن
+
+Skeleton مشترك بـ68 Joint مع Mesh/Bind variants تحافظ على الأصول المؤلفة؛ Wrist Socket يسار، وخامات الذراعين الحالية بتلوين زيتوني. Profiles لخمس عائلات، وPose Composer وBreathing وADS وRecoil/Reload/Equip/Traversal layers. مكتبة Reload GLB مشتقة من Choreography المشروع مع أداة Baking قابلة للإعادة وBone Mask/Weighted Sampling عبر AnimationPlayer المحرك، من دون ساعة أنيميشن ثانية. تفاصيل التحقق وحدود الأصول/Retargeting في [ANIMATION_FRAMEWORK.md](ANIMATION_FRAMEWORK.md). الساعة وعرض بياناتها واختيارات HUD/Watch هي Phase 5 التالية ولم تُنفذ بمجرد إضافة Socket.
+
+## قرار المنتج — 2026-12-07
+
+طلب المستخدم مراجعة Git والتغييرات غير الملتزم بها، والتركيز على Gameplay وبيئة تتنوع فيها الخامات بدل أرضية واحدة. أضيف تحدّي تدريب 60 ثانية وTerrain Material واحدة تمزج الغطاء الأرضي والحجر والتربة حسب الموقع والميل والممرات وضفة النهر. طلب لاحقًا إزالة الأشجار وكل ما يتعلق بها؛ حُذفت النماذج والمصادر والـLOD والـImpostors والتوليد وتصادم الجذوع، ولن يعيدها Importer. الحشائش القصيرة والسرخسيات باقية كغطاء أرضي مستقل. الساعة ما زالت مرحلة تالية وليست منفذة. راجع [GAMEPLAY_ENVIRONMENT.md](GAMEPLAY_ENVIRONMENT.md).

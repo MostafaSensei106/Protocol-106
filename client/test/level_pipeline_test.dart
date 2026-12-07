@@ -143,7 +143,7 @@ void main() {
       addTearDown(game.close);
       final level = parse(source());
       game.configureLevel(level);
-      expect(game.arena.forest.trees, isEmpty);
+      expect(game.arena.groundCover.plants, isEmpty);
       expect(game.arena.boxes, hasLength(level.colliders.length));
       expect(
         game.targets.map((target) => target.position),

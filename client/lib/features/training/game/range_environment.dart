@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'arena_layout.dart';
 import 'arena_materials.dart';
 import 'terrain_layout.dart';
+import 'terrain_surfaces.dart';
 
 PhysicallyBasedMaterial rangeColor(
   double r,
@@ -37,13 +38,21 @@ void buildRangeEnvironment(
   // Small independent patches retain engine frustum culling on the ground.
   for (var iz = 0; iz < 88; iz += 11) {
     for (var ix = 0; ix < 88; ix += 11) {
-      final positions = <double>[], uv = <double>[], indices = <int>[];
+      final positions = <double>[],
+          normals = <double>[],
+          uv = <double>[],
+          colors = <double>[],
+          indices = <int>[];
       for (var z = 0; z <= 11; z++) {
         for (var x = 0; x <= 11; x++) {
           final px = (ix + x) * step - TerrainLayout.extent,
               pz = (iz + z) * step - TerrainLayout.extent;
           positions.addAll([px, terrain.vertexHeight(px, pz), pz]);
+          final normal = terrain.normal(px, pz);
+          normals.addAll([normal.x, normal.y, normal.z]);
           uv.addAll([(px + 66) / 132, (pz + 66) / 132]);
+          final weights = terrainWeights(terrain, px, pz);
+          colors.addAll([weights.forest, weights.stone, weights.soil, 1]);
         }
       }
       for (var z = 0; z < 11; z++) {
@@ -58,10 +67,12 @@ void buildRangeEnvironment(
           mesh: Mesh(
             MeshGeometry.fromArrays(
               positions: Float32List.fromList(positions),
+              normals: Float32List.fromList(normals),
               texCoords: Float32List.fromList(uv),
+              colors: Float32List.fromList(colors),
               indices: indices,
             ),
-            materials.floor,
+            materials.terrain,
           ),
         ),
       );

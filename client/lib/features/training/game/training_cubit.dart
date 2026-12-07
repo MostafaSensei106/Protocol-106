@@ -13,6 +13,7 @@ import 'arena_layout.dart';
 import 'player_controller.dart';
 import 'training_grenade.dart';
 import 'training_state.dart';
+import 'training_drill.dart';
 import 'weapon_animation.dart';
 import 'weapon_feedback.dart';
 import 'weapon_pickup.dart';
@@ -84,6 +85,7 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   final input = GameInput();
+  final drill = TrainingDrill();
   final weapon = WeaponState();
   final feedback = WeaponFeedback();
   Vector3 get aimForward => feedback.direction(player.yaw, player.pitch);
@@ -317,6 +319,7 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void reset() {
+    drill.reset();
     regions?.reset();
     if (state.notice.isNotEmpty) notice('');
     final spawn = level?.spawns.first;
@@ -366,6 +369,12 @@ class TrainingCubit extends Cubit<TrainingState> {
       _hudTime = 0;
       _publish();
     }
+  }
+
+  void startDrill() {
+    reset();
+    drill.start();
+    _publish();
   }
 
   void _step(double dt) {
@@ -460,7 +469,10 @@ class TrainingCubit extends Cubit<TrainingState> {
     _lastTrigger = input.firing;
     final wasReloading = weapon.reloading;
     final previousReload = weapon.reloadProgress;
-    if (weapon.step(dt, trigger: input.firing)) {
+    if (weapon.step(
+      dt,
+      trigger: input.firing && drill.phase != DrillPhase.complete,
+    )) {
       onSound?.call(switch (weapon.type) {
         WeaponType.pistol => SoundCue.pistol,
         WeaponType.shotgun => SoundCue.shotgun,
@@ -479,6 +491,12 @@ class TrainingCubit extends Cubit<TrainingState> {
         }
       }
     }
+    final previousPhase = drill.phase;
+    drill.step(
+      dt,
+      () => (score: score, shots: shots, hits: hits, targets: destroyed),
+    );
+    if (previousPhase != drill.phase) _publish();
   }
 
   void _shoot() {

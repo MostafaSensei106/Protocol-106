@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 import 'arena_layout.dart';
+import 'movement_config.dart';
+import 'locomotion_state.dart';
+import 'obstacle_traversal.dart';
 import '../../../core/physics/kinematic_body.dart';
 import '../../../core/input/fps_mouse_look.dart';
 
@@ -33,6 +36,16 @@ class GameInput {
 
 class PlayerController {
   static const radius = 0.32, height = 1.75, eyeHeight = 1.58;
+  PlayerController({
+    this.config = const MovementConfig(),
+    TraversalConfig traversalConfig = const TraversalConfig(),
+  }) : traversal = ObstacleTraversal(config: traversalConfig) {
+    body.stepHeight = config.stepHeight;
+  }
+  final MovementConfig config;
+  final locomotion = LocomotionMachine();
+  final ObstacleTraversal traversal;
+  bool get traversing => traversal.active;
   final body = KinematicBody(
     radius: radius,
     standingHeight: height,
@@ -56,7 +69,7 @@ class PlayerController {
   double _stepSmoothY = 0;
 
   bool get sliding => slideRemaining > 0;
-  double get bodyHeight => sliding || crouching ? 1.0 : height;
+  double get bodyHeight => sliding || crouching ? config.crouchHeight : height;
 
   Vector3 get forward => Vector3(
     math.sin(yaw) * math.cos(pitch),
@@ -89,6 +102,52 @@ class PlayerController {
     _isAiming = input.aiming;
     if (dt <= 0 || !dt.isFinite) return;
     dt = math.min(dt, 0.1);
+    final direction = Vector3(math.sin(yaw), 0, math.cos(yaw));
+    if (!traversing &&
+        grounded &&
+        input.jumpRequested &&
+        input.forward > .1 &&
+        !input.crouch &&
+        !crouching &&
+        !sliding &&
+        !input.aiming) {
+      traversal.tryStart(
+        body: body,
+        forward: direction,
+        boxes: arena.boxes,
+        height: height,
+        min: arena.min,
+        max: arena.max,
+        floorAt: arena.terrain.height,
+      );
+    }
+    if (traversing) {
+      final kind = traversal.plan!.kind;
+      input.jumpRequested = input.slideRequested = false;
+      sprinting = crouching = false;
+      _jumpBuffer = _coyoteTime = 0;
+      slideRemaining = 0;
+      _eyeHeight +=
+          (eyeHeight - _eyeHeight) * (1 - math.exp(-config.eyeResponse * dt));
+      _stepSmoothY *= math.exp(-22 * dt);
+      if (input.crouch || input.forward < -.1) {
+        traversal.cancel();
+        velocity.setZero();
+        grounded = false;
+      } else {
+        traversal.step(
+          body,
+          height,
+          arena.boxes,
+          arena.min,
+          arena.max,
+          arena.terrain.height,
+          dt,
+        );
+      }
+      locomotion.traverse(kind, active: traversing, grounded: grounded);
+      return;
+    }
     crouching = input.crouch || ((crouching || sliding) && !_canStand(arena));
     sprinting =
         input.sprint &&
@@ -107,40 +166,54 @@ class PlayerController {
     if (input.slideRequested &&
         grounded &&
         sprinting &&
-        horizontalSpeed > 3.5 &&
+        horizontalSpeed > config.slideMinSpeed &&
         _slideCooldown == 0) {
-      slideRemaining = 0.8;
-      _slideCooldown = 1.35;
+      slideRemaining = config.slideDuration;
+      _slideCooldown = config.slideCooldown;
       final direction = Vector3(velocity.x, 0, velocity.z).normalized();
-      velocity.x = direction.x * 9;
-      velocity.z = direction.z * 9;
+      velocity.x = direction.x * config.slideSpeed;
+      velocity.z = direction.z * config.slideSpeed;
     }
     input.slideRequested = false;
 
     _eyeHeight +=
-        ((sliding || crouching ? 0.82 : eyeHeight) - _eyeHeight) *
-        (1 - math.exp(-16 * dt));
+        ((sliding || crouching ? config.crouchEyeHeight : eyeHeight) -
+            _eyeHeight) *
+        (1 - math.exp(-config.eyeResponse * dt));
 
     if (sliding) {
-      final drag = math.exp(-1.15 * dt);
+      final drag = math.exp(-config.slideDrag * dt);
       velocity.x *= drag;
       velocity.z *= drag;
     } else {
       final speed = crouching
-          ? 1.9
+          ? config.crouchSpeed
           : input.aiming
-          ? 2.6
+          ? config.aimSpeed
           : sprinting
-          ? 7.0
-          : 4.6;
-      body.accelerate(wish, speed, dt);
+          ? config.sprintSpeed
+          : config.walkSpeed;
+      body.accelerate(
+        wish,
+        speed,
+        dt,
+        groundAcceleration: config.groundAcceleration,
+        airAcceleration: config.airAcceleration,
+        friction: config.groundFriction,
+        stopSpeed: config.stopSpeed,
+        airSpeedCap: config.airSpeedCap,
+      );
     }
 
-    _coyoteTime = grounded ? 0.1 : math.max(0, _coyoteTime - dt);
-    _jumpBuffer = input.jumpRequested ? 0.12 : math.max(0, _jumpBuffer - dt);
+    _coyoteTime = grounded
+        ? config.coyoteSeconds
+        : math.max(0, _coyoteTime - dt);
+    _jumpBuffer = input.jumpRequested
+        ? config.jumpBufferSeconds
+        : math.max(0, _jumpBuffer - dt);
     input.jumpRequested = false;
     if (_jumpBuffer > 0 && _coyoteTime > 0 && _canStand(arena)) {
-      velocity.y = 7.2;
+      velocity.y = config.jumpSpeed;
       slideRemaining = 0;
       crouching = false;
       grounded = false;
@@ -148,10 +221,17 @@ class PlayerController {
       _coyoteTime = 0;
     }
 
-    velocity.y -= 20 * dt;
+    velocity.y -= config.gravity * dt;
     final prevY = position.y;
     final wasGrounded = grounded;
-    body.move(arena.boxes, bodyHeight, dt, floorAt: arena.terrain.height);
+    body.move(
+      arena.boxes,
+      bodyHeight,
+      dt,
+      floorAt: arena.terrain.height,
+      floorNormalAt: arena.terrain.normal,
+      maxSlopeRadians: config.maxSlopeDegrees * math.pi / 180,
+    );
     if (wasGrounded && grounded) {
       final dy = position.y - prevY;
       if (dy.abs() > 0.015 && dy.abs() <= 0.35) {
@@ -162,6 +242,17 @@ class PlayerController {
     // A forest perimeter prevents leaving the authored ground without walls.
     position.x = position.x.clamp(arena.min.x, arena.max.x);
     position.z = position.z.clamp(arena.min.z, arena.max.z);
+    // A slide and a sprint are mutually exclusive movement states.
+    if (sliding) sprinting = false;
+    locomotion.resolve(
+      grounded: grounded,
+      wasGrounded: wasGrounded,
+      crouching: crouching,
+      sliding: sliding,
+      sprinting: sprinting,
+      speed: horizontalSpeed,
+      verticalSpeed: velocity.y,
+    );
   }
 
   bool _canStand(ArenaLayout arena) => body.canOccupy(arena.boxes, height);
@@ -182,5 +273,7 @@ class PlayerController {
     _slideCooldown = 0;
     _eyeHeight = eyeHeight;
     _stepSmoothY = 0;
+    locomotion.reset();
+    traversal.cancel();
   }
 }

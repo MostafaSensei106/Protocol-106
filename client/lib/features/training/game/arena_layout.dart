@@ -4,7 +4,7 @@ import 'package:vector_math/vector_math.dart';
 
 import '../../../core/physics/kinematic_body.dart';
 import '../../../core/levels/level_manifest.dart';
-import 'forest_layout.dart';
+import 'ground_cover_layout.dart';
 import 'terrain_layout.dart';
 
 class ArenaBox extends CollisionBox {
@@ -34,29 +34,14 @@ class ArenaBox extends CollisionBox {
   }
 }
 
-enum ArenaBoxKind { wall, cover, platform, rack, trunk, cabin, container }
+enum ArenaBoxKind { wall, cover, platform, rack, cabin, container }
 
 class ArenaLayout {
   ArenaLayout()
-    : forest = ForestLayout(),
+    : groundCover = GroundCoverLayout(),
       terrain = TerrainLayout(),
       min = Vector3(-halfSize, -10, -halfSize),
       max = Vector3(halfSize, 30, halfSize) {
-    for (final tree in forest.trees) {
-      boxes.add(
-        ArenaBox(
-          tree.position +
-              Vector3(
-                0,
-                terrain.height(tree.position.x, tree.position.z) +
-                    tree.height / 2,
-                0,
-              ),
-          Vector3(.45, tree.height, .45),
-          kind: ArenaBoxKind.trunk,
-        ),
-      );
-    }
     for (final site in [Vector3(-23, 1, -7), Vector3(-25, 4, 26)]) {
       void part(Vector3 offset, Vector3 size) =>
           boxes.add(ArenaBox(site + offset, size, kind: ArenaBoxKind.cabin));
@@ -106,7 +91,7 @@ class ArenaLayout {
     }
   }
   ArenaLayout.fromLevel(LevelManifest level)
-    : forest = ForestLayout.empty(),
+    : groundCover = GroundCoverLayout.empty(),
       terrain = TerrainLayout.flat(level.floorHeight),
       min = level.min.clone(),
       max = level.max.clone() {
@@ -118,7 +103,7 @@ class ArenaLayout {
         ),
       );
   }
-  final ForestLayout forest;
+  final GroundCoverLayout groundCover;
   final TerrainLayout terrain;
   final Vector3 min, max;
   static const halfSize = 55.0;

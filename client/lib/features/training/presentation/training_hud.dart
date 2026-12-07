@@ -4,12 +4,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
 import '../game/training_state.dart';
+import '../game/training_drill.dart';
 import '../game/weapon_state.dart';
 
 class TrainingHud extends StatelessWidget {
-  const TrainingHud({super.key, required this.state, required this.onPause});
+  const TrainingHud({
+    super.key,
+    required this.state,
+    required this.onPause,
+    this.drill,
+  });
   final TrainingState state;
   final VoidCallback onPause;
+  final TrainingDrill? drill;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +25,22 @@ class TrainingHud extends StatelessWidget {
     return SafeArea(
       child: Stack(
         children: [
+          if (drill case final drill? when drill.phase != DrillPhase.idle)
+            Positioned(
+              top: 16,
+              left: 60,
+              right: 170,
+              child: IgnorePointer(
+                child: Text(
+                  drill.phase == DrillPhase.running
+                      ? 'DRILL  ${drill.remaining.ceil()}s'
+                      : 'DRILL COMPLETE  ${drill.result!.score} PTS  '
+                            '${(drill.accuracy * 100).round()}%  '
+                            '${drill.result!.targets} TARGETS · ESC TO RETRY',
+                  style: gameText(size: 10, color: GameColors.teal),
+                ),
+              ),
+            ),
           if (state.notice.isNotEmpty)
             Positioned(
               top: 54,

@@ -40,14 +40,13 @@ void main() {
     expect(rig.frame.scale, Vector3.all(.5));
   });
 
-  test('Forest opens into traversable trees without perimeter walls', () {
+  test('Open range has ground cover and no vegetation collision', () {
     final arena = ArenaLayout();
     expect(arena.boxes.where((box) => box.kind == ArenaBoxKind.wall), isEmpty);
-    expect(arena.forest.trees.length, greaterThan(60));
-    expect(arena.forest.undergrowth.length, greaterThan(200));
+    expect(arena.groundCover.plants.length, greaterThan(200));
     expect(
-      arena.boxes.where((box) => box.kind == ArenaBoxKind.trunk).length,
-      arena.forest.trees.length,
+      arena.boxes.every((box) => box.size.x != .45 || box.size.z != .45),
+      isTrue,
     );
   });
 

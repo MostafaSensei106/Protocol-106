@@ -25,20 +25,18 @@ def download(item):
 def main():
     files = []
     records = []
-    for asset in ['tree_small_02', 'fern_02', 'grass_medium_01']:
+    for asset in ['fern_02', 'grass_medium_01']:
         spec = metadata(asset)['gltf']['1k']['gltf']
         if any(v['size'] > 150_000_000 for v in spec['include'].values()):
             raise ValueError('Source exceeds the import size budget: ' + asset)
         folder = SOURCES / asset
         files.append((folder / (asset + '.gltf'), spec))
-        files.extend((folder / name, included) for name, included in spec['include'].items()
-                     if not (asset == 'tree_small_02' and name.endswith('.bin')))
+        files.extend((folder / name, included) for name, included in spec['include'].items())
         records.append({'asset': asset, 'page': 'https://polyhaven.com/a/' + asset, 'license': 'CC0-1.0'})
-    for asset, channel in [('tree_small_02', 'leaves_alpha'), ('fern_02', 'Alpha'), ('grass_medium_01', 'Alpha')]:
+    for asset, channel in [('fern_02', 'Alpha'), ('grass_medium_01', 'Alpha')]:
         data = metadata(asset)
         if channel in data:
             files.append((SOURCES / asset / 'alpha.png', data[channel]['1k']['png']))
-    files.append((SOURCES / 'tree_small_02/source.blend', metadata('tree_small_02')['blend']['1k']['blend']))
     material = metadata('forest_floor')
     for target, channel in [('albedo', 'Diffuse'), ('normal', 'nor_gl'), ('arm', 'arm')]:
         files.append((ROOT / 'assets/resources/materials/forest_floor' / (target + '.jpg'), material[channel]['1k']['jpg']))

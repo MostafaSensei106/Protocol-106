@@ -25,7 +25,6 @@ void main(List<String> args) async {
         'assets/resources/particles/$sprite.png',
     ];
     textures.add('assets/resources/materials/forest_floor/albedo_macro.jpg');
-    textures.add('assets/resources/textures/tree_impostor.png');
     buildTextures(
       buildInput: input,
       buildOutput: output,

@@ -10,6 +10,7 @@ class ArenaMaterials {
   final _textures = <String, List<TextureSource>>{};
   final surfaces = <SurfaceProfile, PhysicallyBasedMaterial>{};
   late PhysicallyBasedMaterial floor, wall, metal, wood, concrete;
+  late PreprocessedMaterial terrain;
   Future<void> load() async {
     final values = await Future.wait([
       _load('forest_floor', vm.Vector2(56, 56), 0.65),
@@ -23,6 +24,20 @@ class ArenaMaterials {
     metal = values[2];
     wood = values[3];
     concrete = values[4];
+    terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
+    for (final entry in {
+      'forest': 'forest_floor',
+      'stone': 'concrete_floor_02',
+    }.entries) {
+      for (var i = 0; i < 3; i++) {
+        final source = _textures[entry.value]![i];
+        terrain.parameters.setTexture(
+          '${entry.key}_${['color', 'normal', 'arm'][i]}',
+          source.sampledTexture!,
+          sampler: source.sampledSampler,
+        );
+      }
+    }
     for (final profile in SurfaceProfile.values) {
       surfaces[profile] = _material(
         profile.directory,
@@ -40,10 +55,7 @@ class ArenaMaterials {
   ) async {
     final textures = await Future.wait(
       ['albedo', 'normal', 'arm'].map((channel) async {
-        final imageName = name == 'forest_floor' && channel == 'albedo'
-            ? 'albedo_macro'
-            : channel;
-        final path = 'assets/resources/materials/$name/$imageName.jpg';
+        final path = 'assets/resources/materials/$name/$channel.jpg';
         final texture = await loadTexture(path);
         _paths.add(path);
         return texture;

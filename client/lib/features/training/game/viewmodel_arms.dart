@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:vector_math/vector_math.dart' as vm;
+import 'package:flutter_scene/scene.dart' show Node;
 
 ({vm.Vector3 elbow, vm.Vector3 wrist}) solveArm(
   vm.Vector3 shoulder,
@@ -37,4 +38,48 @@ import 'package:vector_math/vector_math.dart' as vm;
         bend * math.sqrt(math.max(0, upper * upper - along * along)),
     wrist: wrist,
   );
+}
+
+vm.Vector3 bonePosition(Node node) => node.globalTransform.getTranslation();
+void turnArmBone(Node node, vm.Vector3 from, vm.Vector3 to) {
+  if (from.length2 < 1e-8 || to.length2 < 1e-8) return;
+  // Convert directions through the complete parent basis, including the
+  // importer's reflection. Decomposing world rotations loses that reflection.
+  final inverse = vm.Matrix4.inverted(node.parent!.globalTransform);
+  final translation = inverse.getTranslation();
+  final localFrom = inverse.transform3(from.clone()) - translation;
+  final localTo = inverse.transform3(to.clone()) - translation;
+  node.rotation =
+      vm.Quaternion.fromTwoVectors(localFrom, localTo) * node.rotation;
+}
+
+/// Preserve the canonical joint axes and clamp the hand to the arm's reach.
+void placeArm({
+  required Node upper,
+  required Node forearm,
+  required Node end,
+  required Node control,
+  required vm.Vector3 target,
+  required vm.Vector3 pole,
+}) {
+  final s = bonePosition(upper),
+      e = bonePosition(forearm),
+      w = bonePosition(end);
+  final hand = bonePosition(control);
+  final offset = w - hand;
+  final solved = solveArm(
+    s,
+    target + offset,
+    pole,
+    (e - s).length,
+    (w - e).length,
+  );
+  turnArmBone(upper, e - s, solved.elbow - s);
+  turnArmBone(
+    forearm,
+    bonePosition(end) - bonePosition(forearm),
+    solved.wrist - bonePosition(forearm),
+  );
+  control.globalTransform = control.globalTransform.clone()
+    ..setTranslation(solved.wrist - offset);
 }

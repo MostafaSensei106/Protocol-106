@@ -11,9 +11,11 @@ class TrainingMenu extends StatelessWidget {
     required this.onStart,
     required this.onReset,
     required this.onSettings,
+    this.onDrill,
   });
   final TrainingState state;
   final VoidCallback onStart, onReset, onSettings;
+  final VoidCallback? onDrill;
 
   @override
   Widget build(BuildContext context) => RangeBackdrop(
@@ -43,6 +45,10 @@ class TrainingMenu extends StatelessWidget {
                   primary: true,
                   onPressed: onStart,
                 ),
+                if (onDrill != null) ...[
+                  const SizedBox(height: 16),
+                  GameButton(label: '60 SECOND DRILL', onPressed: onDrill!),
+                ],
                 if (state.phase == GamePhase.paused) ...[
                   const SizedBox(height: 16),
                   GameButton(label: 'RESTART', onPressed: onReset),
