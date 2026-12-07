@@ -6,6 +6,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'arena_layout.dart';
 import 'arena_materials.dart';
+import 'fft_ocean_surface.dart';
 import 'terrain_layout.dart';
 import 'terrain_surfaces.dart';
 
@@ -28,7 +29,7 @@ Node rangePart(
 ) =>
     Node(name: name, mesh: Mesh(CuboidGeometry(size), material))..position = at;
 
-void buildRangeEnvironment(
+FftOceanSurface buildRangeEnvironment(
   Scene scene,
   ArenaLayout arena,
   ArenaMaterials materials,
@@ -78,30 +79,8 @@ void buildRangeEnvironment(
       );
     }
   }
-  final water = rangeColor(.035, .19, .17, metallic: .32, roughness: .16);
-  final positions = <double>[], uv = <double>[], indices = <int>[];
-  for (var i = 0; i <= 88; i++) {
-    final z = i * 1.5 - 66, x = terrain.riverX(z);
-    positions.addAll([x - 2.6, -.32, z, x + 2.6, -.32, z]);
-    uv.addAll([0, i / 5, 1, i / 5]);
-    if (i < 88) {
-      final a = i * 2;
-      indices.addAll([a, a + 2, a + 1, a + 1, a + 2, a + 3]);
-    }
-  }
-  scene.add(
-    Node(
-      name: 'winding forest stream',
-      mesh: Mesh(
-        MeshGeometry.fromArrays(
-          positions: Float32List.fromList(positions),
-          texCoords: Float32List.fromList(uv),
-          indices: indices,
-        ),
-        water,
-      ),
-    )..shadowCastingMode = ShadowCastingMode.off,
-  );
+  final water = FftOceanSurface(terrain);
+  scene.add(water.build(materials.water));
   final stone = rangeColor(.22, .25, .21),
       trim = rangeColor(.12, .13, .10),
       paint = rangeColor(.76, .64, .29);
@@ -205,18 +184,7 @@ void buildRangeEnvironment(
       )..shadowCastingMode = ShadowCastingMode.off,
     );
   }
-  // Thin water glints avoid expensive screen-space reflections.
-  for (var i = 0; i < 30; i++) {
-    final z = -48 + i * 3.2;
-    scene.add(
-      rangePart(
-        'stream ripple',
-        vm.Vector3(terrain.riverX(z) + math.sin(i.toDouble()), -.309, z),
-        vm.Vector3(.7 + (i % 3) * .3, .006, .025),
-        rangeColor(.16, .34, .31, roughness: .18),
-      )..shadowCastingMode = ShadowCastingMode.off,
-    );
-  }
+  return water;
 }
 
 Node buildRangeTarget(

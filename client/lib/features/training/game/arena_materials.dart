@@ -10,7 +10,7 @@ class ArenaMaterials {
   final _textures = <String, List<TextureSource>>{};
   final surfaces = <SurfaceProfile, PhysicallyBasedMaterial>{};
   late PhysicallyBasedMaterial floor, wall, metal, wood, concrete;
-  late PreprocessedMaterial terrain;
+  late PreprocessedMaterial terrain, water;
   Future<void> load() async {
     final values = await Future.wait([
       _load('gravelly_sand', vm.Vector2.all(1), 0.55),
@@ -26,6 +26,7 @@ class ArenaMaterials {
     wood = values[3];
     concrete = values[4];
     terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
+    water = await loadFmatMaterial('assets/shaders/fft_water.fmat');
     for (final entry in {
       'gravel': 'gravelly_sand',
       'stone': 'concrete_floor_02',

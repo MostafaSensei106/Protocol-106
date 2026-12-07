@@ -71,6 +71,8 @@ class _PreviewState extends State<Preview> {
   final captured = <String>{};
   double age = 0;
   final frameTimes = <double>[];
+  var waterCpuTotalMicros = 0;
+  var waterCpuSamples = 0;
   bool finished = false;
   bool _showScene = true;
   Future<void> _finishCapture() async {
@@ -82,6 +84,7 @@ class _PreviewState extends State<Preview> {
   }
 
   static const mapCapture = bool.fromEnvironment('MAP_CAPTURE');
+  static const waterCapture = bool.fromEnvironment('WATER_CAPTURE');
   static const economy = bool.fromEnvironment('ECONOMY_CAPTURE');
   bool _economyCapturing = false;
   void _economyPreview(double dt) {
@@ -391,13 +394,20 @@ class _PreviewState extends State<Preview> {
               cameraBuilder: (_) => widget.world.camera(_previewSettings),
               onTick: (_, dt) {
                 if (finished) return;
-                if (mapCapture) {
+                if (mapCapture || waterCapture) {
                   age += dt.clamp(0, .1);
                   if (age > 3 && !finished) {
                     finished = true;
+                    if (waterCapture && waterCpuSamples > 0) {
+                      debugPrint(
+                        'WATER_FFT_CPU_US average=${waterCpuTotalMicros ~/ waterCpuSamples} peak=${widget.world.waterPeakUpdateMicros}',
+                      );
+                    }
                     unawaited(
                       captureFrame(
-                        'map_${widget.game.level?.id ?? 'range_106'}',
+                        waterCapture
+                            ? 'fft_water_range'
+                            : 'map_${widget.game.level?.id ?? 'range_106'}',
                       ).then((_) => _finishCapture()),
                     );
                   }
@@ -457,7 +467,11 @@ class _PreviewState extends State<Preview> {
                   }
                 }
                 widget.game.advance(dt);
-                if (mapCapture) {
+                if (waterCapture) {
+                  widget.game.player.position.setValues(25, -1.8, 0);
+                  widget.game.player.yaw = .04;
+                  widget.game.player.pitch = -.025;
+                } else if (mapCapture) {
                   final game = widget.game;
                   final at = game.level?.id;
                   if (at == 'parking_deck') {
@@ -483,9 +497,13 @@ class _PreviewState extends State<Preview> {
                   _previewSettings,
                   aspectRatio: MediaQuery.sizeOf(context).aspectRatio,
                 );
+                if (waterCapture && age > 0.5) {
+                  waterCpuTotalMicros += widget.world.waterUpdateMicros;
+                  waterCpuSamples++;
+                }
               },
             ),
-          if (!mapCapture)
+          if (!mapCapture && !waterCapture)
             BlocBuilder<TrainingCubit, TrainingState>(
               bloc: widget.game,
               builder: (_, state) => Stack(

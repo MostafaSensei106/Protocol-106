@@ -27,6 +27,7 @@ import 'weapon_state.dart';
 import 'weapon_effects.dart';
 import 'combat_effects.dart';
 import 'range_environment.dart';
+import 'fft_ocean_surface.dart';
 import 'reload_motion.dart';
 
 class TrainingScene {
@@ -40,6 +41,9 @@ class TrainingScene {
   ({int hidden, int visible}) visibilityStats = (hidden: 0, visible: 0);
   GameSettings? _settings;
   SceneSky? _sky;
+  FftOceanSurface? _water;
+  int get waterUpdateMicros => _water?.lastUpdateMicros ?? 0;
+  int get waterPeakUpdateMicros => _water?.peakUpdateMicros ?? 0;
   final _nightLamps = NightLamps();
   final _viewRig = Node(name: 'view rig');
   final _weaponRig = Node(name: 'weapon animation rig');
@@ -183,7 +187,7 @@ class TrainingScene {
         );
       }
     } else {
-      buildRangeEnvironment(scene, game.arena, _materials);
+      _water = buildRangeEnvironment(scene, game.arena, _materials);
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
         scene.add(
@@ -388,6 +392,7 @@ class TrainingScene {
   void update(double dt, GameSettings settings, {double aspectRatio = 16 / 9}) {
     applySettings(settings);
     final safeDt = dt.clamp(0.0, 0.05);
+    _water?.update(safeDt);
     _sky?.update(safeDt, settings);
     _nightLamps.update(
       _sky?.clock.nightLightGain ?? 0,

@@ -1,0 +1,21 @@
+material {
+  name: "FFTStreamWater",
+  shading_model: lit,
+  culling: none,
+  parameters: []
+}
+fragment {
+  void Surface(inout MaterialInputs material) {
+    float foam = clamp(GetVertexColor().r, 0.0, 1.0);
+    vec3 normal = normalize(GetWorldNormal());
+    vec3 viewDirection = normalize(v_viewvector);
+    float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 4.0);
+    vec3 deep = vec3(0.004, 0.038, 0.075);
+    vec3 shallow = vec3(0.012, 0.20, 0.27);
+    vec3 waterColor = mix(deep, shallow, 0.18 + fresnel * 0.42);
+    material.base_color = vec4(mix(waterColor, vec3(0.72, 0.88, 0.82), foam), 1.0);
+    material.metallic = 0.0;
+    material.roughness = mix(0.12, 0.82, foam);
+    material.normal = normal;
+  }
+}
