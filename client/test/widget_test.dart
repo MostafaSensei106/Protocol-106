@@ -2,15 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:protocol106_client/main.dart';
 
 void main() {
-  testWidgets('Launcher shows only the game name and play action', (
+  testWidgets('Application starts in the game lobby with play and settings', (
     tester,
   ) async {
     await tester.pumpWidget(const Protocol106App());
-    expect(find.text('Protpcol 106'), findsOneWidget);
-    expect(find.text('PLAY'), findsOneWidget);
-    expect(find.text('RANGE SETUP'), findsNothing);
-    expect(find.text('SETTINGS'), findsNothing);
-    expect(find.text('SOUND TEST'), findsNothing);
-    expect(find.textContaining('WASD'), findsNothing);
+    expect(find.text('PROTOCOL\n106'), findsOneWidget);
+    expect(find.text('PLAY GAME  →'), findsOneWidget);
+    expect(find.text('SETTINGS'), findsOneWidget);
+    await tester.tap(find.text('PLAY GAME  →'));
+    await tester.pumpAndSettle();
+    expect(find.text('DEPLOYMENT'), findsOneWidget);
+    expect(find.text('TACTICAL RANGE'), findsOneWidget);
+    expect(find.textContaining('DEATHMATCH'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

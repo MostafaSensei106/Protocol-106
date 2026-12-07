@@ -10,20 +10,20 @@ import 'package:flutter_scene/scene.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
-import '../../../game/session/game_launch.dart';
-import '../../../core/levels/level_loader.dart';
 import '../../../core/input/pointer_capture.dart';
+import '../../../core/levels/level_loader.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
+import '../../../game/session/game_launch.dart';
 import '../../../widgets/game_button.dart';
 import '../game/training_cubit.dart';
 import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
 import '../game/weapon_state.dart';
+import 'buy_menu.dart';
 import 'render_performance_overlay.dart';
 import 'touch_controls.dart';
-import 'buy_menu.dart';
 import 'training_hud.dart';
 import 'training_menu.dart';
 
@@ -68,7 +68,14 @@ class _TrainingPageState extends State<TrainingPage> {
     );
     if (widget.launch case final launch?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_begin(drill: launch.mode == GameMode.drill, tactical: launch.mode == GameMode.tactical));
+        if (mounted) {
+          unawaited(
+            _begin(
+              drill: launch.mode == GameMode.drill,
+              tactical: launch.mode == GameMode.tactical,
+            ),
+          );
+        }
       });
     }
     _game.onSound = _audio.play;
@@ -92,7 +99,8 @@ class _TrainingPageState extends State<TrainingPage> {
       final world = TrainingScene(_game);
       _world = world;
       try {
-        final levelAsset = widget.launch?.map.manifest ?? AppConfig.levelManifest;
+        final levelAsset =
+            widget.launch?.map.manifest ?? AppConfig.levelManifest;
         if (levelAsset.isNotEmpty) {
           final definition = await LevelLoader().load(levelAsset);
           if (_disposed) return;
@@ -417,7 +425,9 @@ class _TrainingPageState extends State<TrainingPage> {
                   GamePhase.ready || GamePhase.paused => TrainingMenu(
                     state: state,
                     onStart: () => unawaited(_begin()),
-                    onReturn: widget.launch != null ? () => Navigator.of(context).pop() : null,
+                    onReturn: widget.launch != null
+                        ? () => Navigator.of(context).pop()
+                        : null,
                     onSettings: _openSettings,
                     onTactical: () => unawaited(_begin(tactical: true)),
                     onDrill: () {
@@ -525,7 +535,10 @@ class _TrainingPageState extends State<TrainingPage> {
             GameButton(label: 'TRY AGAIN', onPressed: retry),
             if (widget.launch != null) ...[
               const SizedBox(height: 16),
-              GameButton(label: 'RETURN TO LOBBY', onPressed: () => Navigator.of(context).pop()),
+              GameButton(
+                label: 'RETURN TO LOBBY',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
             ],
           ],
         ),

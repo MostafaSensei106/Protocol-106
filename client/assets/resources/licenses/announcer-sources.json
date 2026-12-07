@@ -1,0 +1,82 @@
+[
+  {
+    "name": "announcer_first_blood",
+    "url": "https://opengameart.org/sites/default/files/08._first_blood.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "cfaf6773b0eba0acc4b938a51643356642c858da4dc17ea5fecca7f439519208",
+    "bytes": 349362,
+    "durationSeconds": 1.9785260770975057,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_double_kill",
+    "url": "https://opengameart.org/sites/default/files/03._double_kill.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "fb7980a0f9fd30cba28b9a9eccb4b29bd0c24bff3a0fbe046669afa65d237364",
+    "bytes": 296594,
+    "durationSeconds": 1.6793877551020409,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_triple_kill",
+    "url": "https://opengameart.org/sites/default/files/04._triple_kill.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "c5711c079b2509bccc4b3689bcd18812054219c7d16fcea4ffc86a32670e3164",
+    "bytes": 307618,
+    "durationSeconds": 1.7418820861678004,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_multi_kill",
+    "url": "https://opengameart.org/sites/default/files/02._rampage.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "1b573716d55af90f387a8f005553e8f6b37f7b4e639fbefca0064f314b2a9493",
+    "bytes": 349450,
+    "durationSeconds": 1.9790249433106577,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_round_winner",
+    "url": "https://opengameart.org/sites/default/files/19._round_winner.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "0963f72be983a7ad798edb9320a7105e9d0cc3615de4d68dfcd46936473b5d94",
+    "bytes": 424434,
+    "durationSeconds": 2.4041043083900226,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_mission_failed",
+    "url": "https://opengameart.org/sites/default/files/20._mission_failed.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "c8da20d983e1099e5068805e1e0d00f2ef084216b824f8dd24137f7446d83724",
+    "bytes": 394138,
+    "durationSeconds": 2.232358276643991,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "terrorists_win",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/radio/terwin.wav",
+    "author": "Valve",
+    "license": "Proprietary; no redistribution licence supplied by mirror",
+    "sha256": "fe9ecb6e0b26bf28d5da0afe305d78a0e451264f3c300e9fc263be85ab77342f",
+    "bytes": 36394,
+    "durationSeconds": 1.6448072562358276,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "counter_terrorists_win",
+    "url": "https://raw.githubusercontent.com/sourcesounds/cstrike/master/sound/radio/ctwin.wav",
+    "author": "Valve",
+    "license": "Proprietary; no redistribution licence supplied by mirror",
+    "sha256": "58461d222d8c20abda4721e10ab95cd272678dade19b5558506e55cbb2a5e209",
+    "bytes": 41458,
+    "durationSeconds": 1.8766893424036282,
+    "modifications": "None; original recording"
+  }
+]

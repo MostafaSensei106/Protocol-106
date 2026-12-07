@@ -219,94 +219,107 @@ void buildRangeEnvironment(
   }
 }
 
-Node buildTrainingDummy(Material body, Material dark, Material marker) {
-  final root = Node(name: 'articulated training mannequin');
-  Node rounded(
+Node buildRangeTarget(
+  Material plate,
+  Material stand,
+  Material chalk, {
+  bool circular = false,
+}) {
+  final root = Node(
+    name: circular
+        ? 'circular steel training target'
+        : 'black silhouette training target',
+  );
+  Node disk(
     String name,
-    vm.Vector3 at,
-    vm.Vector3 scale,
+    double radius,
+    double inner,
+    double z,
     Material material,
-  ) =>
+  ) {
+    final positions = <double>[], normals = <double>[], indices = <int>[];
+    const segments = 48;
+    for (var i = 0; i <= segments; i++) {
+      final angle = i * math.pi * 2 / segments;
+      for (final r in [inner, radius]) {
+        positions.addAll([math.cos(angle) * r, math.sin(angle) * r, z]);
+        normals.addAll([0, 0, z < 0 ? -1.0 : 1.0]);
+      }
+      if (i < segments) {
+        final at = i * 2;
+        indices.addAll(
+          z < 0
+              ? [at, at + 3, at + 1, at, at + 2, at + 3]
+              : [at, at + 1, at + 3, at, at + 3, at + 2],
+        );
+      }
+    }
+    return Node(
+      name: name,
+      mesh: Mesh(
+        MeshGeometry.fromArrays(
+          positions: Float32List.fromList(positions),
+          normals: Float32List.fromList(normals),
+          indices: indices,
+        ),
+        material,
+      ),
+    )..raycastable = false;
+  }
+
+  if (circular) {
+    root.add(
       Node(
-          name: name,
-          mesh: Mesh(
-            SphereGeometry(radius: 1, segments: 16, rings: 10),
-            material,
-          ),
-        )
-        ..position = at
-        ..scale = scale;
-  root.add(rounded('torso', vm.Vector3.zero(), vm.Vector3(.29, .4, .2), body));
-  root.add(
-    rounded('head', vm.Vector3(0, .43, 0), vm.Vector3(.18, .2, .18), body),
-  );
-  root.add(
-    rangePart('neck', vm.Vector3(0, .25, 0), vm.Vector3(.14, .22, .14), dark),
-  );
-  root.add(
-    rangePart(
-      'training vest',
-      vm.Vector3(0, -.02, -.17),
-      vm.Vector3(.39, .40, .09),
-      dark,
-    ),
-  );
-  root.add(
-    rangePart(
-      'chest scoring plate',
-      vm.Vector3(0, 0, -.225),
-      vm.Vector3(.16, .22, .025),
-      marker,
-    ),
-  );
-  for (final side in [-1.0, 1.0]) {
-    root.add(
-      rounded(
-        'shoulder',
-        vm.Vector3(side * .34, .11, 0),
-        vm.Vector3(.11, .16, .12),
-        body,
-      ),
+        name: 'black target disk',
+        mesh: Mesh(SphereGeometry(radius: 1, segments: 32, rings: 16), plate),
+      )..scale = vm.Vector3(.4, .4, .035),
     );
+  } else {
     root.add(
-      rounded(
-        'upper arm',
-        vm.Vector3(side * .38, -.14, 0),
-        vm.Vector3(.09, .24, .09),
-        body,
-      ),
-    );
-    root.add(
-      rounded(
-        'forearm',
-        vm.Vector3(side * .40, -.45, -.04),
-        vm.Vector3(.075, .2, .08),
-        body,
-      ),
-    );
-    root.add(
-      rounded(
-        'leg',
-        vm.Vector3(side * .14, -.7, 0),
-        vm.Vector3(.11, .43, .12),
-        body,
+      rangePart(
+        'silhouette chest',
+        vm.Vector3(0, 0, 0),
+        vm.Vector3(.58, .8, .055),
+        plate,
       ),
     );
     root.add(
       rangePart(
-        'boot',
-        vm.Vector3(side * .14, -1.13, -.055),
-        vm.Vector3(.2, .15, .35),
-        dark,
+        'silhouette lower plate',
+        vm.Vector3(0, -.55, 0),
+        vm.Vector3(.52, .7, .055),
+        plate,
       ),
     );
+    root.add(
+      Node(
+          name: 'silhouette head plate',
+          mesh: Mesh(SphereGeometry(radius: 1, segments: 24, rings: 12), plate),
+        )
+        ..position = vm.Vector3(0, .43, 0)
+        ..scale = vm.Vector3(.18, .2, .03),
+    );
+  }
+  for (final face in [-1.0, 1.0]) {
+    for (final r in circular ? [.12, .24, .35] : [.1, .19, .26]) {
+      root.add(disk('painted scoring ring', r, r - .009, face * .039, chalk));
+    }
+    root.add(disk('bullseye', .035, 0, face * .041, chalk));
   }
   root.add(
     rangePart(
-      'dummy base',
-      vm.Vector3(0, -1.19, 0),
-      vm.Vector3(.8, .06, .65),
-      dark,
+      'target carrier stem',
+      vm.Vector3(0, -.99, .04),
+      vm.Vector3(.055, .4, .08),
+      stand,
+    ),
+  );
+  root.add(
+    rangePart(
+      'target carrier foot',
+      vm.Vector3(0, -1.19, .04),
+      vm.Vector3(.7, .06, .32),
+      stand,
     ),
   );
   return root;

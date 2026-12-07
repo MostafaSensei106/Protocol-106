@@ -202,22 +202,16 @@ class GameAudio {
   }
 
   SoundHandle? _announcerHandle;
-  int _voiceGeneration = 0;
   void play(SoundCue cue) {
     final source = _sources[cue];
     if (!_ready || _disposed || source == null || volume == 0) return;
     if (cue.index >= SoundCue.firstBlood.index) {
-      final generation = ++_voiceGeneration;
       final previous = _announcerHandle;
       if (previous != null && _engine.getIsValidVoiceHandle(previous)) {
         _engine.setPause(previous, true);
         unawaited(_engine.stop(previous));
       }
-      unawaited(_engine.play(source, volume: volume * effectsVolume).then((handle) {
-        if (_disposed || generation != _voiceGeneration) {
-          if (_engine.isInitialized) unawaited(_engine.stop(handle));
-        } else { _announcerHandle = handle; }
-      }));
+      _announcerHandle = _engine.play(source, volume: volume * effectsVolume);
       return;
     }
     final isStep = cue == SoundCue.step || cue == SoundCue.step2;
@@ -241,7 +235,6 @@ class GameAudio {
   }
 
   void stop() {
-    _voiceGeneration++;
     _announcerHandle = null;
     _ambient.stop();
     if (_ready && !_disposed) _engine.stopAll();

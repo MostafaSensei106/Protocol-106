@@ -81,6 +81,59 @@ def accessor(doc, binary, index):
     return result
 
 
+def batch_static(doc, binary):
+    """Bake static transforms and group by material to bound Scene draw calls."""
+    old_nodes = doc['nodes']
+    parents = {child:i for i,n in enumerate(old_nodes) for child in n.get('children', [])}
+    matrices = {}
+    def matrix(i):
+        if i not in matrices: matrices[i] = (matrix(parents[i]) if i in parents else np.eye(4)) @ transform(old_nodes[i])
+        return matrices[i]
+    groups = {}
+    for i, node in enumerate(old_nodes):
+        if 'mesh' not in node: continue
+        m = matrix(i)
+        normal_matrix = np.linalg.inv(m[:3,:3]).T
+        for primitive in doc['meshes'][node['mesh']]['primitives']:
+            attrs = primitive['attributes']
+            pos = accessor(doc, binary, attrs['POSITION'])
+            pos = (m @ np.column_stack((pos,np.ones(len(pos)))).T).T[:,:3]
+            normals = accessor(doc, binary, attrs['NORMAL']) @ normal_matrix.T
+            normals /= np.maximum(np.linalg.norm(normals, axis=1)[:,None], 1e-12)
+            uv = accessor(doc,binary,attrs['TEXCOORD_0']) if 'TEXCOORD_0' in attrs else np.zeros((len(pos),2))
+            indices = accessor(doc,binary,primitive['indices']).astype(np.uint32).reshape(-1,3)
+            if np.linalg.det(m[:3,:3]) < 0: indices = indices[:,[0,2,1]]
+            groups.setdefault(primitive.get('material',0),[]).append((pos,normals,uv,indices))
+    data = bytearray(binary)
+    def stream(values, kind, dtype):
+        values = np.asarray(values,dtype=dtype)
+        data.extend(bytes(-len(data)%4))
+        view = len(doc['bufferViews'])
+        doc['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=values.nbytes))
+        data.extend(values.tobytes())
+        item = dict(bufferView=view,componentType=5125 if kind=='SCALAR' else 5126,count=len(values),type=kind)
+        if kind=='VEC3': item.update(min=values.min(axis=0).tolist(),max=values.max(axis=0).tolist())
+        index=len(doc['accessors']);doc['accessors'].append(item);return index
+    primitives=[]
+    for material, pieces in sorted(groups.items()):
+        offset=0; ids=[]
+        for pos,normal,uv,index in pieces:
+            ids.append(index+offset);offset+=len(pos)
+        positions=np.concatenate([p[0] for p in pieces])
+        normals=np.concatenate([p[1] for p in pieces])
+        uvs=np.concatenate([p[2] for p in pieces])
+        vertices = np.column_stack((positions,normals,uvs)).astype('<f4')
+        unique, inverse = np.unique(vertices,axis=0,return_inverse=True)
+        remapped = inverse[np.concatenate(ids).reshape(-1)]
+        primitives.append(dict(material=material,attributes=dict(POSITION=stream(unique[:,:3],'VEC3','<f4'),NORMAL=stream(unique[:,3:6],'VEC3','<f4'),TEXCOORD_0=stream(unique[:,6:],'VEC2','<f4')),indices=stream(remapped,'SCALAR','<u4')))
+    doc['nodes']=[dict(name='static map material batches',mesh=0)]
+    doc['meshes']=[dict(name='static map',primitives=primitives)]
+    doc['scenes']=[dict(nodes=[0])];doc['scene']=0
+    doc.pop('skins',None)
+    doc['extensionsRequired']=[e for e in doc.get('extensionsRequired',[]) if e!='KHR_mesh_quantization']
+    return bytes(data),len(primitives)
+
+
 def compact(doc, binary):
     """Strip unreachable authoring data, including removed tree meshes/streams."""
     mesh_accessors = set()
@@ -284,6 +337,7 @@ def cook(map_id, label, slug, source_id, title):
     d.pop('animations', None)
     d['asset']['generator'] = 'Protocol106 curated CC0 map cooker'
     d['asset']['copyright'] = '3DAssets.dev, CC0-1.0; scene adapted by Protocol106'
+    binary, batches = batch_static(d, binary)
     binary = compact(d, binary)
     write_glb(d, binary, out/'level.glb')
     (out/'level.json').write_text(json.dumps(level,indent=2)+'\n')
@@ -292,7 +346,7 @@ def cook(map_id, label, slug, source_id, title):
                   cookedSha256=hashlib.sha256((out/'level.glb').read_bytes()).hexdigest(),
                   removedNodes=len(removed), collision='authored-piece conservative AABB proxies; arch openings and stair treads split',
                   changes=['Removed trees and staged characters/equipment','Added runtime collision, spawn, buy zones and training targets','Removed decorative rigid clips'],
-                  bounds=bounds, walkableGridPoints=len(component))
+                  bounds=bounds, walkableGridPoints=len(component), staticMaterialBatches=batches)
     (out/'SOURCE.json').write_text(json.dumps(record,indent=2)+'\n')
     print(map_id, digest, 'nodes',len(d['nodes']),'proxies',len(boxes),'walkable',len(component),'spawn',start,'targets',len(targets))
 

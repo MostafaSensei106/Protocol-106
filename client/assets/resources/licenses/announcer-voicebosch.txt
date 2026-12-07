@@ -1,0 +1,10 @@
+WARLORD - Video Game Announcer
+Recorded and produced by VoiceBosch.
+Source: https://opengameart.org/content/warlord-video-game-announcer
+Licence: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Used original unmodified recordings: First Blood, Double Kill, Triple Kill,
+Rampage (for Multi Kill), Round Winner, Mission Failed.
+Original recording names, source URLs, SHA-256 hashes and duration are in
+announcer-sources.json. These audio files retain their CC-BY-SA-4.0 licence.

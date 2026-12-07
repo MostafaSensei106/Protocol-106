@@ -136,7 +136,6 @@ class TrainingScene {
       ..contrast = 1.04
       ..saturation = 0.93;
     scene.ambientOcclusion.intensity = 0.65;
-    final concrete = _materials.concrete;
 
     final dark = _material(
       vm.Vector3(0.045, 0.065, 0.075),
@@ -189,9 +188,13 @@ class TrainingScene {
         final box = game.arena.boxes[i];
         scene.add(
           _box('arena block $i', box.center, box.size, switch (box.kind) {
-            ArenaBoxKind.platform => concrete,
+            ArenaBoxKind.platform => _materials.wood,
+            ArenaBoxKind.rangeWall ||
+            ArenaBoxKind.rangeRoof => _materials.metal,
+            ArenaBoxKind.rangeFrame => dark,
+            ArenaBoxKind.rangeBalcony => _materials.wood,
             ArenaBoxKind.container => _materials.metal,
-            ArenaBoxKind.cover => concrete,
+            ArenaBoxKind.cover => _materials.metal,
             _ => _materials.wood,
           }),
         );
@@ -235,11 +238,18 @@ class TrainingScene {
     for (var i = 0; i < game.targets.length; i++) {
       final root = Node(name: 'target ${i + 1}');
       final material = _material(
-        vm.Vector3(0.93, 0.26, 0.09),
-        metallic: 0.2,
-        roughness: 0.38,
+        vm.Vector3(.018, .022, .025),
+        metallic: .45,
+        roughness: .72,
       );
-      root.add(buildTrainingDummy(material, dark, teal));
+      root.add(
+        buildRangeTarget(
+          material,
+          dark,
+          _material(vm.Vector3(.84, .84, .75), roughness: .85),
+          circular: game.targets[i].circular,
+        ),
+      );
       scene.add(root);
       _targetNodes.add(root);
       _targetMaterials.add(material);

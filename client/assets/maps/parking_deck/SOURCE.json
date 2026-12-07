@@ -6,7 +6,7 @@
   "aiGenerated": true,
   "sourceSha256": "a267142f68aaa68e031ce97299d0775d3b6ed55010ea96a32e6b0768ad7813e5",
   "sourceBytes": 10895016,
-  "cookedSha256": "166a688c6121042e2e1e6e1843c15c4ef92debc7c352774d23911ec4552efe44",
+  "cookedSha256": "1ec0f204b60a04a491c585a2de690747d0e7427f615361c0b370ab1610a82e74",
   "removedNodes": 0,
   "collision": "authored-piece conservative AABB proxies; arch openings and stair treads split",
   "changes": [
@@ -26,5 +26,6 @@
       9
     ]
   ],
-  "walkableGridPoints": 163
+  "walkableGridPoints": 163,
+  "staticMaterialBatches": 16
 }

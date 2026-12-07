@@ -18,14 +18,31 @@ class _BuyMenuState extends State<BuyMenu> {
   static int _command = 0;
   String get _nextCommand => 'shop:${_command++}';
   static const _keys = [
-    LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2,
-    LogicalKeyboardKey.digit3, LogicalKeyboardKey.digit4,
-    LogicalKeyboardKey.digit5, LogicalKeyboardKey.digit6,
-    LogicalKeyboardKey.digit7, LogicalKeyboardKey.digit8,
-    LogicalKeyboardKey.digit9, LogicalKeyboardKey.digit0,
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+    LogicalKeyboardKey.digit0,
     LogicalKeyboardKey.keyK,
   ];
-  static const _labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'K'];
+  static const _labels = [
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '0',
+    'K',
+  ];
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.handled;
     final key = event.logicalKey;
@@ -38,7 +55,10 @@ class _BuyMenuState extends State<BuyMenu> {
       widget.game.buy(_nextCommand, ShopItem.catalog[index].id);
     } else if (key == LogicalKeyboardKey.backspace) {
       final game = widget.game;
-      final receipts = game.session.purchases.receipts.where((receipt) => game.session.purchases.refundable(receipt, game.purchaseContext));
+      final receipts = game.session.purchases.receipts.where(
+        (receipt) =>
+            game.session.purchases.refundable(receipt, game.purchaseContext),
+      );
       if (receipts.isNotEmpty) game.refund(_nextCommand, receipts.last.id);
     }
     return KeyEventResult.handled;
@@ -51,69 +71,98 @@ class _BuyMenuState extends State<BuyMenu> {
     final account = game.session.player;
     final contextRules = game.purchaseContext;
     return Positioned.fill(
-      child: Focus(autofocus: true, onKeyEvent: _key, child: MouseRegion(
-        cursor: SystemMouseCursors.basic,
-        child: ColoredBox(
-          color: const Color(0xF2111922),
-          child: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'EQUIPMENT  /  \$${account.wallet.balance}',
-                              style: gameText(
-                                size: 24,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: widget.onClose,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                'CLOSE  [B / ESC]',
-                                style: gameText(size: 12),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(game.state.roundLabel, style: gameText(size: 12)),
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        game.state.buyStatus,
-                        style: gameText(size: 12),
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView(
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: _key,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.basic,
+          child: ColoredBox(
+            color: const Color(0xF2111922),
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Column(
+                    children: [
+                      Padding(
                         padding: const EdgeInsets.all(20),
-                        children: [
-                          for (final kinds in [
-                            [ShopKind.weapon],
-                            [ShopKind.flash, ShopKind.smoke],
-                            [
-                              ShopKind.armor,
-                              ShopKind.helmet,
-                              ShopKind.defuseKit,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'EQUIPMENT  /  \$${account.wallet.balance}',
+                                style: gameText(
+                                  size: 24,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: widget.onClose,
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  'CLOSE  [B / ESC]',
+                                  style: gameText(size: 12),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(game.state.roundLabel, style: gameText(size: 12)),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          game.state.buyStatus,
+                          style: gameText(size: 12),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [
+                            for (final kinds in [
+                              [ShopKind.weapon],
+                              [ShopKind.flash, ShopKind.smoke],
+                              [
+                                ShopKind.armor,
+                                ShopKind.helmet,
+                                ShopKind.defuseKit,
+                              ],
+                            ]) ...[
+                              Text(
+                                switch (kinds.first) {
+                                  ShopKind.weapon => 'WEAPONS',
+                                  ShopKind.flash => 'UTILITY',
+                                  _ => 'PROTECTION',
+                                },
+                                style: gameText(
+                                  size: 12,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  for (final item in ShopItem.catalog.where(
+                                    (item) => kinds.contains(item.kind),
+                                  ))
+                                    SizedBox(
+                                      width: 260,
+                                      child: _item(
+                                        item,
+                                        ledger.availability(item, contextRules),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
                             ],
-                          ]) ...[
                             Text(
-                              switch (kinds.first) {
-                                ShopKind.weapon => 'WEAPONS',
-                                ShopKind.flash => 'UTILITY',
-                                _ => 'PROTECTION',
-                              },
+                              'REFUND UNUSED PURCHASES  [BACKSPACE: LAST]',
                               style: gameText(
                                 size: 12,
                                 weight: FontWeight.w700,
@@ -124,59 +173,37 @@ class _BuyMenuState extends State<BuyMenu> {
                               spacing: 10,
                               runSpacing: 10,
                               children: [
-                                for (final item in ShopItem.catalog.where(
-                                  (item) => kinds.contains(item.kind),
+                                for (final receipt in ledger.receipts.where(
+                                  (receipt) =>
+                                      ledger.refundable(receipt, contextRules),
                                 ))
                                   SizedBox(
                                     width: 260,
-                                    child: _item(
-                                      item,
-                                      ledger.availability(item, contextRules),
+                                    child: GameButton(
+                                      label:
+                                          '${receipt.item.label}  +\$${receipt.item.price}',
+                                      onPressed: () =>
+                                          game.refund(_nextCommand, receipt.id),
                                     ),
                                   ),
                               ],
                             ),
                             const SizedBox(height: 20),
+                            Text(
+                              'Magazines are discarded on reload. Shotguns use individual shells.\nThe range clock continues while shopping. Freeze time blocks movement.',
+                              style: gameText(size: 11),
+                            ),
                           ],
-                          Text(
-                            'REFUND UNUSED PURCHASES  [BACKSPACE: LAST]',
-                            style: gameText(size: 12, weight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              for (final receipt in ledger.receipts.where(
-                                (receipt) =>
-                                    ledger.refundable(receipt, contextRules),
-                              ))
-                                SizedBox(
-                                  width: 260,
-                                  child: GameButton(
-                                    label:
-                                        '${receipt.item.label}  +\$${receipt.item.price}',
-                                    onPressed: () =>
-                                        game.refund(_nextCommand, receipt.id),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            'Magazines are discarded on reload. Shotguns use individual shells.\nThe range clock continues while shopping. Freeze time blocks movement.',
-                            style: gameText(size: 11),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      )),
+      ),
     );
   }
 
@@ -186,7 +213,8 @@ class _BuyMenuState extends State<BuyMenu> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         GameButton(
-          label: '[${_labels[ShopItem.catalog.indexOf(item)]}] ${item.label}  \$${item.price}',
+          label:
+              '[${_labels[ShopItem.catalog.indexOf(item)]}] ${item.label}  \$${item.price}',
           onPressed: () => widget.game.buy(_nextCommand, item.id),
         ),
         if (status != PurchaseStatus.success)

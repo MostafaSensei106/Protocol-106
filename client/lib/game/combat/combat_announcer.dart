@@ -6,6 +6,7 @@ enum Announcement {
   multiKill('MULTI KILL', 'Four or more eliminations in quick succession'),
   terroristsWin('TERRORISTS WIN', 'Attackers won the round'),
   counterTerroristsWin('COUNTER-TERRORISTS WIN', 'Defenders won the round');
+
   const Announcement(this.title, this.subtitle);
   final String title, subtitle;
   bool get roundResult => index >= terroristsWin.index;
@@ -26,26 +27,35 @@ final class CombatAnnouncer {
     _lastKill = -100;
     _kills = _streak = 0;
   }
+
   void kill() {
     _streak = _clock - _lastKill <= streakWindow ? _streak + 1 : 1;
     _lastKill = _clock;
     _kills++;
-    final announcement = _kills == 1 ? Announcement.firstBlood : switch (_streak) {
-      2 => Announcement.doubleKill,
-      3 => Announcement.tripleKill,
-      >= 4 => Announcement.multiKill,
-      _ => null,
-    };
+    final announcement = _kills == 1
+        ? Announcement.firstBlood
+        : switch (_streak) {
+            2 => Announcement.doubleKill,
+            3 => Announcement.tripleKill,
+            >= 4 => Announcement.multiKill,
+            _ => null,
+          };
     if (announcement == null) return;
     // Keep first blood if it has not played; coalesce later streak upgrades.
     _pending.removeWhere((entry) => entry != Announcement.firstBlood);
     _pending.add(announcement);
   }
+
   void finish({required bool attackersWon}) {
     _pending.clear();
-    _show(attackersWon ? Announcement.terroristsWin : Announcement.counterTerroristsWin);
+    _show(
+      attackersWon
+          ? Announcement.terroristsWin
+          : Announcement.counterTerroristsWin,
+    );
     remaining = 5;
   }
+
   void advance(double dt) {
     if (!dt.isFinite || dt <= 0) return;
     _clock += dt;
@@ -54,6 +64,7 @@ final class CombatAnnouncer {
     if (_voiceCooldown == 0 && _pending.isNotEmpty) _show(_pending.removeAt(0));
     if (remaining == 0) current = null;
   }
+
   void _show(Announcement value) {
     current = value;
     remaining = value.roundResult ? 5 : 2.4;

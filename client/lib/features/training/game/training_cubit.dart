@@ -5,30 +5,34 @@ import 'package:vector_math/vector_math.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/physics/fixed_step_loop.dart';
-import '../../../core/levels/level_manifest.dart';
 import '../../../core/levels/level_collision.dart';
+import '../../../core/levels/level_manifest.dart';
 import '../../../core/levels/level_regions.dart';
-import '../../../game/session/game_session.dart';
+import '../../../core/physics/fixed_step_loop.dart';
 import '../../../game/combat/combat_announcer.dart';
-import '../../../game/player/player_account.dart';
 import '../../../game/economy/purchase_service.dart';
+import '../../../game/player/player_account.dart';
+import '../../../game/session/game_session.dart';
 import '../../../game/weapons/weapon_definition.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
+import 'training_drill.dart';
 import 'training_grenade.dart';
 import 'training_state.dart';
-import 'training_drill.dart';
 import 'weapon_animation.dart';
 import 'weapon_feedback.dart';
 import 'weapon_pickup.dart';
 import 'weapon_state.dart';
 
 class TrainingTarget {
-  TrainingTarget(this.origin, {this.moving = false})
-    : position = origin.clone();
+  TrainingTarget(
+    this.origin, {
+    this.moving = false,
+    this.circular = false,
+    this.popup = false,
+  }) : position = origin.clone();
   final Vector3 origin;
-  final bool moving;
+  final bool moving, circular, popup;
   final Vector3 position;
   int hp = 100;
   double respawn = 0, flash = 0;
@@ -40,6 +44,10 @@ class TrainingTarget {
       if (respawn == 0) hp = 100;
     }
     if (moving) position.x = origin.x + math.sin(elapsed * 0.8) * 1.5;
+    if (popup) {
+      position.y =
+          origin.y - math.max(0, math.sin(elapsed * .6 + origin.x)) * 2.7;
+    }
   }
 }
 
@@ -441,9 +449,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     TrainingTarget(Vector3(0, 1.22, 10)),
     TrainingTarget(Vector3(-6, 1.22, 16)),
     TrainingTarget(Vector3(6, 1.22, 16)),
-    TrainingTarget(Vector3(-3.5, 1.22, 25), moving: true),
-    TrainingTarget(Vector3(4, 1.22, 32), moving: true),
-    TrainingTarget(Vector3(0, 1.22, 35)),
+    TrainingTarget(Vector3(-6, 4.22, 27), moving: true, popup: true),
+    TrainingTarget(Vector3(6, 4.22, 36), moving: true, circular: true),
+    TrainingTarget(Vector3(0, 4.2, 35), moving: true, circular: true),
   ];
   void Function(SoundCue)? onSound;
   double elapsed = 0, hitMarker = 0, _hudTime = 0, _stepTime = 0;
@@ -709,7 +717,11 @@ class TrainingCubit extends Cubit<TrainingState> {
     _stepRangeThreat(dt);
     if (session.phase == RoundPhase.ended && !_roundAnnounced) {
       _roundAnnounced = true;
-      announcer.finish(attackersWon: (session.roundWon ?? false) == (session.player.team == CombatTeam.attackers));
+      announcer.finish(
+        attackersWon:
+            (session.roundWon ?? false) ==
+            (session.player.team == CombatTeam.attackers),
+      );
     }
     final previousPhase = drill.phase;
     drill.step(
@@ -801,11 +813,22 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
     for (final target in targets) {
       if (!target.active) continue;
-      for (final zone in [
-        (target.position, Vector3(.29, .40, .20), false),
-        (target.position + Vector3(0, .43, 0), Vector3(.18, .20, .18), true),
-        (target.position + Vector3(0, -.55, 0), Vector3(.26, .35, .17), false),
-      ]) {
+      for (final zone
+          in target.circular
+              ? [(target.position, Vector3(.4, .4, .04), false)]
+              : [
+                  (target.position, Vector3(.29, .40, .04), false),
+                  (
+                    target.position + Vector3(0, .43, 0),
+                    Vector3(.18, .20, .04),
+                    true,
+                  ),
+                  (
+                    target.position + Vector3(0, -.55, 0),
+                    Vector3(.26, .35, .04),
+                    false,
+                  ),
+                ]) {
         final o = origin - zone.$1, r = zone.$2;
         final local = Vector3(o.x / r.x, o.y / r.y, o.z / r.z);
         final ray = Vector3(

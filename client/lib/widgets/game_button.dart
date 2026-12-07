@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 
 import '../core/audio/game_audio.dart';
 
@@ -42,47 +43,62 @@ class GameButton extends StatefulWidget {
 }
 
 class _GameButtonState extends State<GameButton> {
-  bool _hover = false;
+  bool _hover = false, _focused = false;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: widget.label,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) {
-        GameAudio.interface(SoundCue.uiHover);
-        setState(() => _hover = true);
+    child: FocusableActionDetector(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
       },
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTapDown: (_) => GameAudio.interface(SoundCue.uiClick),
-        onTap: () {
-          GameAudio.interface(SoundCue.uiRelease);
-          widget.onPressed();
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onPressed();
+            return null;
+          },
+        ),
+      },
+      onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) {
+          GameAudio.interface(SoundCue.uiHover);
+          setState(() => _hover = true);
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 14 : 22,
-            vertical: widget.compact ? 11 : 17,
-          ),
-          decoration: BoxDecoration(
-            color: widget.primary
-                ? GameColors.accent
-                : _hover
-                ? GameColors.line
-                : GameColors.panel,
-            border: Border.all(
-              color: widget.primary ? GameColors.accent : GameColors.line,
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTapDown: (_) => GameAudio.interface(SoundCue.uiClick),
+          onTap: () {
+            GameAudio.interface(SoundCue.uiRelease);
+            widget.onPressed();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 14 : 22,
+              vertical: widget.compact ? 11 : 17,
             ),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            widget.label,
-            style: gameText(
-              size: widget.compact ? 11 : 13,
-              color: widget.primary ? GameColors.background : GameColors.ink,
-              weight: FontWeight.w700,
+            decoration: BoxDecoration(
+              color: widget.primary
+                  ? GameColors.accent
+                  : _hover || _focused
+                  ? GameColors.line
+                  : GameColors.panel,
+              border: Border.all(
+                color: widget.primary ? GameColors.accent : GameColors.line,
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              widget.label,
+              style: gameText(
+                size: widget.compact ? 11 : 13,
+                color: widget.primary ? GameColors.background : GameColors.ink,
+                weight: FontWeight.w700,
+              ),
             ),
           ),
         ),

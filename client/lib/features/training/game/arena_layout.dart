@@ -34,7 +34,18 @@ class ArenaBox extends CollisionBox {
   }
 }
 
-enum ArenaBoxKind { wall, cover, platform, rack, cabin, container }
+enum ArenaBoxKind {
+  wall,
+  cover,
+  platform,
+  rack,
+  cabin,
+  container,
+  rangeFrame,
+  rangeWall,
+  rangeRoof,
+  rangeBalcony,
+}
 
 class ArenaLayout {
   ArenaLayout()
@@ -70,6 +81,7 @@ class ArenaLayout {
         );
       }
     }
+    _buildShootingHouse();
     final bridgeX = terrain.riverX(4);
     boxes.add(
       ArenaBox(
@@ -90,6 +102,90 @@ class ArenaLayout {
       }
     }
   }
+  void _buildShootingHouse() {
+    void part(Vector3 center, Vector3 size, ArenaBoxKind kind) =>
+        boxes.add(ArenaBox(center, size, kind: kind));
+    for (final side in [-1.0, 1.0]) {
+      for (final z in [-10.0, 0.0, 10.0, 20.0, 30.0, 40.0]) {
+        part(
+          Vector3(side * 15, 4, z),
+          Vector3(.24, 8, .24),
+          ArenaBoxKind.rangeFrame,
+        );
+        part(
+          Vector3(side * 8.5, 8.05, z + 4.9),
+          Vector3(12.7, .14, 9.8),
+          ArenaBoxKind.rangeRoof,
+        );
+        if (z < 40) {
+          part(
+            Vector3(side * 15, .55, z + 5),
+            Vector3(.16, 1.1, 9.8),
+            ArenaBoxKind.rangeWall,
+          );
+          part(
+            Vector3(side * 15, 6.7, z + 5),
+            Vector3(.16, 2.5, 9.8),
+            ArenaBoxKind.rangeWall,
+          );
+          part(
+            Vector3(side * 15, 4.0, z + 5),
+            Vector3(.16, .12, 9.8),
+            ArenaBoxKind.rangeFrame,
+          );
+        }
+      }
+      for (var i = 0; i < 12; i++) {
+        part(
+          Vector3(side * 12.8, (i + 1) * .125, 18 + i * .55),
+          Vector3(1.8, (i + 1) * .25, .55),
+          ArenaBoxKind.rangeBalcony,
+        );
+      }
+    }
+    // Target façades keep an open ground-level central passage and windows
+    // above the balcony. No concrete wall closes the range lanes.
+    for (final z in [26.0, 35.0]) {
+      for (final side in [-1.0, 1.0]) {
+        part(
+          Vector3(side * 7, 1.4, z),
+          Vector3(10, 2.8, .15),
+          ArenaBoxKind.rangeWall,
+        );
+        part(
+          Vector3(side * 7, 6.5, z),
+          Vector3(10, 1.7, .15),
+          ArenaBoxKind.rangeWall,
+        );
+        part(
+          Vector3(side * 7, 3.0, z - .8),
+          Vector3(10, .2, 2.4),
+          ArenaBoxKind.rangeBalcony,
+        );
+        part(
+          Vector3(side * 7, 3.7, z - 2),
+          Vector3(10, .07, .07),
+          ArenaBoxKind.rangeFrame,
+        );
+        for (final x in [3.0, 7.0, 11.0]) {
+          part(
+            Vector3(side * x, 3.35, z - 2),
+            Vector3(.06, .7, .06),
+            ArenaBoxKind.rangeFrame,
+          );
+        }
+      }
+      for (final x in [-12.0, -8.0, -4.0, 4.0, 8.0, 12.0]) {
+        part(
+          Vector3(x, 4.2, z),
+          Vector3(.18, 2.8, .18),
+          ArenaBoxKind.rangeFrame,
+        );
+      }
+    }
+    part(Vector3(0, 3.8, 40), Vector3(30, 7.6, .2), ArenaBoxKind.rangeWall);
+  }
+
   ArenaLayout.fromLevel(LevelManifest level)
     : groundCover = GroundCoverLayout.empty(),
       terrain = TerrainLayout.flat(level.floorHeight),
@@ -108,9 +204,6 @@ class ArenaLayout {
   final Vector3 min, max;
   static const halfSize = 55.0;
   final boxes = <ArenaBox>[
-    ArenaBox(Vector3(0, 1.5, 39), Vector3(28, 3, 2.5)),
-    ArenaBox(Vector3(-15, 1.0, 19), Vector3(1.5, 2, 38)),
-    ArenaBox(Vector3(15, 1.0, 19), Vector3(1.5, 2, 38)),
     ArenaBox(Vector3(-6, .5, 9), Vector3(2, 1, .8)),
     ArenaBox(Vector3(6, .5, 9), Vector3(2, 1, .8)),
     ArenaBox(Vector3(-4, 0.7, 0), Vector3(2.6, 1.4, 2.6)),

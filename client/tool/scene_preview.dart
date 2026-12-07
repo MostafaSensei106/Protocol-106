@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:protocol106_client/core/config/app_config.dart';
+import 'package:protocol106_client/game/session/game_launch.dart';
 import 'package:protocol106_client/core/rendering/sky_clock.dart';
 import 'package:protocol106_client/core/levels/level_loader.dart';
 import 'package:protocol106_client/core/settings/game_settings.dart';
@@ -27,14 +28,20 @@ import 'package:protocol106_client/features/training/presentation/buy_menu.dart'
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final game = TrainingCubit();
-  if (AppConfig.levelManifest.isNotEmpty) {
-    game.configureLevel(await LevelLoader().load(AppConfig.levelManifest));
+  final mapId = Platform.environment['P106_PREVIEW_MAP'];
+  final manifest = mapId == null
+      ? AppConfig.levelManifest
+      : GameMap.catalog.firstWhere((map) => map.id == mapId).manifest;
+  if (manifest.isNotEmpty) {
+    game.configureLevel(await LevelLoader().load(manifest));
   }
   final world = TrainingScene(game);
   await world.load();
   if (const bool.fromEnvironment('ECONOMY_CAPTURE')) game.startTacticalRange();
   game.start();
   if (!game.session.tactical) game.weapon.ammo = 12;
+  if (const bool.fromEnvironment('MAP_CAPTURE'))
+    game.weapon.switchTo(WeaponType.unarmed);
   debugPrint(
     'SCENE_PREVIEW_READY ${game.level?.id ?? 'forest'} SURFACES ${world.surfaceBindingCount}',
   );
@@ -73,6 +80,7 @@ class _PreviewState extends State<Preview> {
     await SystemNavigator.pop();
   }
 
+  static const mapCapture = bool.fromEnvironment('MAP_CAPTURE');
   static const economy = bool.fromEnvironment('ECONOMY_CAPTURE');
   bool _economyCapturing = false;
   void _economyPreview(double dt) {
@@ -382,7 +390,17 @@ class _PreviewState extends State<Preview> {
               cameraBuilder: (_) => widget.world.camera(_previewSettings),
               onTick: (_, dt) {
                 if (finished) return;
-                if (economy) {
+                if (mapCapture) {
+                  age += dt.clamp(0, .1);
+                  if (age > 3 && !finished) {
+                    finished = true;
+                    unawaited(
+                      captureFrame(
+                        'map_${widget.game.level?.id ?? 'range_106'}',
+                      ).then((_) => _finishCapture()),
+                    );
+                  }
+                } else if (economy) {
                   _economyPreview(dt);
                 } else if (animation) {
                   _animationPreview(dt);
@@ -438,6 +456,27 @@ class _PreviewState extends State<Preview> {
                   }
                 }
                 widget.game.advance(dt);
+                if (mapCapture) {
+                  final game = widget.game;
+                  final at = game.level?.id;
+                  if (at == 'parking_deck') {
+                    game.player.position.setValues(-15, 3.3, -7);
+                    game.player.yaw = .95;
+                    game.player.pitch = -.16;
+                  } else if (at == 'hill_town') {
+                    game.player.position.setValues(0, 1.3, -8);
+                    game.player.yaw = .1;
+                    game.player.pitch = -.05;
+                  } else if (at == 'loading_depot') {
+                    game.player.position.setValues(5, 2.1, -8);
+                    game.player.yaw = -.5;
+                    game.player.pitch = -.12;
+                  } else {
+                    game.player.position.setValues(-2, 1, -7);
+                    game.player.yaw = .13;
+                    game.player.pitch = .035;
+                  }
+                }
                 widget.world.update(
                   dt,
                   _previewSettings,
@@ -445,19 +484,20 @@ class _PreviewState extends State<Preview> {
                 );
               },
             ),
-          BlocBuilder<TrainingCubit, TrainingState>(
-            bloc: widget.game,
-            builder: (_, state) => Stack(
-              children: [
-                TrainingHud(state: widget.game.state, onPause: () {}),
-                if (state.buyOpen)
-                  BuyMenu(
-                    game: widget.game,
-                    onClose: () => widget.game.setBuyOpen(false),
-                  ),
-              ],
+          if (!mapCapture)
+            BlocBuilder<TrainingCubit, TrainingState>(
+              bloc: widget.game,
+              builder: (_, state) => Stack(
+                children: [
+                  TrainingHud(state: widget.game.state, onPause: () {}),
+                  if (state.buyOpen)
+                    BuyMenu(
+                      game: widget.game,
+                      onClose: () => widget.game.setBuyOpen(false),
+                    ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     ),

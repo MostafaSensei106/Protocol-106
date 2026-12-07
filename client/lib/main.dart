@@ -44,7 +44,8 @@ class Protocol106App extends StatelessWidget {
               pageBuilder: (context, animation, secondaryAnimation) =>
                   switch (settings.name) {
                     '/settings' => const SettingsPage(),
-                    '/mission' when settings.arguments is GameLaunch => TrainingPage(launch: settings.arguments as GameLaunch),
+                    '/mission' when settings.arguments is GameLaunch =>
+                      TrainingPage(launch: settings.arguments as GameLaunch),
                     _ => const GameLobbyPage(),
                   },
             ),

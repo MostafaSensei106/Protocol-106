@@ -1,0 +1,15 @@
+Bundled map geometry and source textures: 3DAssets.dev
+Licence: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Tactical Shooter Hill Town
+https://3dassets.dev/packs/tactical-shooter-hill-town
+Self Storage Facility and Loading Bay
+https://3dassets.dev/packs/self-storage-facility-and-loading-bay
+Car Park and Road Vehicle Fleet
+https://3dassets.dev/packs/car-park-and-road-vehicle-fleet
+
+Publisher identifies these as AI-generated geometry. Protocol106 removes trees
+and staged characters, adds gameplay metadata/collision proxies, and batches
+static geometry by material. Original source URLs, source and cooked hashes,
+changes and limits are in each map's SOURCE.json.
