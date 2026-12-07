@@ -54,15 +54,6 @@ final class GameMap {
   final bool downloaded;
   static const catalog = [
     GameMap(
-      'de_dust2',
-      'DUST II',
-      'CLASSIC / BOMB DEFUSAL',
-      'The recognizable Dust II layout, converted to the game level format.',
-      manifest: 'assets/maps/de_dust2/level.json',
-      preview: 'assets/maps/de_dust2/preview.png',
-      downloaded: true,
-    ),
-    GameMap(
       'outpost',
       'RANGE 106',
       'SHOOTING HOUSE / OPEN AIR',
