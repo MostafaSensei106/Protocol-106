@@ -5,33 +5,30 @@ import 'package:protocol106_client/features/training/presentation/combat_banner.
 import 'package:protocol106_client/game/combat/combat_announcer.dart';
 
 void main() {
-  test(
-    'First blood and streak upgrades use simulation time without overlapping voices',
-    () {
-      final events = <Announcement>[];
-      final announcer = CombatAnnouncer()..onAnnounce = events.add;
-      announcer.kill();
-      announcer.advance(.01);
-      expect(events, [Announcement.firstBlood]);
-      announcer.kill();
-      announcer.kill();
-      announcer.advance(.5);
-      expect(events.length, 1);
-      announcer.advance(1.4);
-      expect(events.last, Announcement.tripleKill);
-      announcer.kill();
-      announcer.advance(2);
-      expect(events.last, Announcement.multiKill);
-      announcer.advance(5);
-      announcer.kill();
-      announcer.advance(.1);
-      expect(events.length, 3);
-      announcer.reset();
-      announcer.kill();
-      announcer.advance(.01);
-      expect(events.last, Announcement.firstBlood);
-    },
-  );
+  test('First blood and streak upgrades use simulation time without overlapping voices', () {
+    final events = <Announcement>[];
+    final announcer = CombatAnnouncer()..onAnnounce = events.add;
+    announcer.kill();
+    announcer.advance(.01);
+    expect(events, [Announcement.firstBlood]);
+    announcer.kill();
+    announcer.kill();
+    announcer.advance(.5);
+    expect(events.length, 1);
+    announcer.advance(1.4);
+    expect(events.last, Announcement.tripleKill);
+    announcer.kill();
+    announcer.advance(2);
+    expect(events.last, Announcement.multiKill);
+    announcer.advance(5);
+    announcer.kill();
+    announcer.advance(.1);
+    expect(events.length, 3);
+    announcer.reset();
+    announcer.kill();
+    announcer.advance(.01);
+    expect(events.last, Announcement.firstBlood);
+  });
 
   test(
     'Streaks escalate past rampage and keep repeating with unique sequences',
@@ -59,10 +56,7 @@ void main() {
       ]);
       expect(announcer.currentStreak, 11);
       expect(announcer.sequence, 11);
-      expect(
-        announcer.currentSubtitle,
-        '11 eliminations in quick succession',
-      );
+      expect(announcer.currentSubtitle, '11 eliminations in quick succession');
     },
   );
 

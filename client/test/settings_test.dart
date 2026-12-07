@@ -91,7 +91,7 @@ void main() {
     expect(find.text('MASTER VOLUME'), findsOneWidget);
     await tester.tap(find.text('← BACK'));
     await tester.pumpAndSettle();
-    expect(find.text('Protpcol 106'), findsOneWidget);
+    expect(find.text('PROTOCOL\n106'), findsOneWidget);
   });
   testWidgets('Launcher and settings fit a phone width', (tester) async {
     tester.view.physicalSize = const Size(390, 844);

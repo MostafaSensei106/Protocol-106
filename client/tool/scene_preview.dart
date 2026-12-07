@@ -40,8 +40,9 @@ Future<void> main() async {
   if (const bool.fromEnvironment('ECONOMY_CAPTURE')) game.startTacticalRange();
   game.start();
   if (!game.session.tactical) game.weapon.ammo = 12;
-  if (const bool.fromEnvironment('MAP_CAPTURE'))
+  if (const bool.fromEnvironment('MAP_CAPTURE')) {
     game.weapon.switchTo(WeaponType.unarmed);
+  }
   debugPrint(
     'SCENE_PREVIEW_READY ${game.level?.id ?? 'forest'} SURFACES ${world.surfaceBindingCount}',
   );

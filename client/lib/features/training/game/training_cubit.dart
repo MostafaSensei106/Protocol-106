@@ -425,8 +425,11 @@ class TrainingCubit extends Cubit<TrainingState> {
     point.z = point.z.clamp(arena.min.z + 1, arena.max.z - 1);
     point.y = arena.terrain.height(point.x, point.z) + 0.18;
     // Drop above any cover under the muzzle, rather than inside its collider.
+    // Ignore geometry that starts above the player: ceilings and upper floors
+    // would otherwise lift a dropped weapon out of reach.
     for (final box in arena.boxes) {
       final a = box.min, b = box.max;
+      if (a.y > player.position.y + 0.2) continue;
       if (point.x >= a.x &&
           point.x <= b.x &&
           point.z >= a.z &&

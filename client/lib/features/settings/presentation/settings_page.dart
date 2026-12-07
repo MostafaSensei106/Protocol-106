@@ -56,6 +56,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _previewAudio?.applySettings(settings);
     GameAudio.interface(cue);
   }
+
   @override
   Widget build(BuildContext context) => Focus(
     autofocus: true,
@@ -570,42 +571,32 @@ class _SettingsPageState extends State<SettingsPage> {
                                     GameButton(
                                       label: 'FIRST BLOOD',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.firstBlood,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.firstBlood),
                                     ),
                                     GameButton(
                                       label: 'DOUBLE KILL',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.doubleKill,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.doubleKill),
                                     ),
                                     GameButton(
                                       label: 'TRIPLE KILL',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.tripleKill,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.tripleKill),
                                     ),
                                     GameButton(
                                       label: 'RAMPAGE',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.multiKill,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.multiKill),
                                     ),
                                     GameButton(
                                       label: 'DOMINATING',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.dominating,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.dominating),
                                     ),
                                     GameButton(
                                       label: 'UNSTOPPABLE',
@@ -634,10 +625,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                     GameButton(
                                       label: 'HEADSHOT',
                                       compact: true,
-                                      onPressed: () => _previewVoice(
-                                        s,
-                                        SoundCue.headshot,
-                                      ),
+                                      onPressed: () =>
+                                          _previewVoice(s, SoundCue.headshot),
                                     ),
                                   ],
                                 ),

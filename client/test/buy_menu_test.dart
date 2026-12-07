@@ -43,12 +43,12 @@ void main() {
       expect(game.session.player.count('flash'), 0);
       expect(game.session.player.wallet.balance, 800);
       await tester.sendKeyEvent(LogicalKeyboardKey.digit8);
-    await tester.pump();
-    expect(game.session.player.count('smoke'), 1);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pump();
-    expect(game.session.player.count('smoke'), 0);
-    expect(game.state.phase, GamePhase.playing);
+      await tester.pump();
+      expect(game.session.player.count('smoke'), 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(game.session.player.count('smoke'), 0);
+      expect(game.state.phase, GamePhase.playing);
       expect(find.text('EQUIPMENT  /  \$800'), findsOneWidget);
       await tester.tap(find.text('CLOSE  [B / ESC]'));
       expect(closed, isTrue);

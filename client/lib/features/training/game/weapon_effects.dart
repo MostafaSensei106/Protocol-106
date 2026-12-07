@@ -6,11 +6,20 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'weapon_state.dart';
 
+/// Muzzle, impact, and vapor effects.
+///
+/// The flash is stacked from engine-native layers instead of one flat billboard:
+/// a hot core, a soft additive bloom, and a forward jet that stretches along the
+/// shot. Every sprite dissolves through nearby geometry with `softDepthFade`, so
+/// the shot no longer reads as a cardboard cut-out poking through the barrel.
 class WeaponEffects {
   final _bursts = <_Burst>[];
   final _textures = <String>[];
-  late _Burst _muzzle;
-  final _muzzleSparks = <_Burst>[], _smoke = <_Burst>[], _sparks = <_Burst>[];
+  late _Burst _muzzle, _glow;
+  final _muzzleSparks = <_Burst>[],
+      _vapor = <_Burst>[],
+      _impacts = <_Burst>[],
+      _jets = <_Burst>[];
   int _cursor = 0;
   bool enabled = true;
 
@@ -27,61 +36,129 @@ class WeaponEffects {
       texture('smoke_volume'),
       texture('spark_01'),
     ]);
+    final flame = images[0], puff = images[1], spark = images[2];
+
     _muzzle = _create(
-      'muzzle flame',
-      images[0],
-      count: 3,
-      lifetime: 0.075,
-      size: 0.24,
+      'muzzle core flame',
+      flame,
+      count: 2,
+      lifetime: 0.055,
+      size: 0.2,
       speed: 0,
-      color: vm.Vector4(5.5, 2.5, 0.7, 1),
-      endSizeScale: 0.25,
-      endAlpha: 0.0,
+      color: vm.Vector4(7.2, 3.1, 0.85, 1),
+      endSizeScale: 0.3,
+      endAlpha: 0,
+      softDepthFade: 0.05,
+      aspectRatio: 1.35,
+      randomFlip: true,
+      spin: 11,
+      seed: 17,
     );
     weaponRig.add(_muzzle.node);
+
+    // A wider, dimmer halo sells the flash as light rather than a texture.
+    _glow = _create(
+      'muzzle bloom',
+      flame,
+      count: 1,
+      lifetime: 0.09,
+      size: 0.4,
+      speed: 0,
+      color: vm.Vector4(2.6, 1.1, 0.28, 0.55),
+      endSizeScale: 1.45,
+      endAlpha: 0,
+      softDepthFade: 0.22,
+      randomFlip: true,
+      spin: 3,
+      punch: true,
+      seed: 41,
+    );
+    weaponRig.add(_glow.node);
+
     for (var i = 0; i < 4; i++) {
-      final muzzleSpark = _create(
-        'muzzle sparks $i',
-        images[2],
-        count: 6,
-        lifetime: 0.09,
-        size: 0.026,
-        speed: 5.5,
-        color: vm.Vector4(5.0, 2.2, 0.55, 1),
-        endSizeScale: 0.3,
-        shape: const ConeEmitterShape(angle: 0.34, radius: 0.008),
-        velocityStretched: true,
+      _muzzleSparks.add(
+        _create(
+          'muzzle sparks $i',
+          spark,
+          count: 6,
+          lifetime: 0.11,
+          size: 0.024,
+          speed: 5.5,
+          color: vm.Vector4(5.0, 2.2, 0.55, 1),
+          endSizeScale: 0.25,
+          shape: const ConeEmitterShape(angle: 0.34, radius: 0.008),
+          velocityStretched: true,
+          drag: 2.4,
+          softDepthFade: 0.04,
+          seed: 7 + i,
+        ),
       );
-      final smoke = _create(
-        'muzzle vapor $i',
-        images[1],
-        count: 3,
-        lifetime: 0.72,
-        size: 0.075,
-        speed: 0.16,
-        color: vm.Vector4(0.62, 0.64, 0.66, 0.34),
-        endSizeScale: 4.5,
-        gravity: vm.Vector3(0, 0.55, 0),
-        additive: false,
+      // Turbulent, self-rotating vapor lingers where the shot punched out.
+      _vapor.add(
+        _create(
+          'muzzle vapor $i',
+          puff,
+          count: 3,
+          lifetime: 0.9,
+          size: 0.07,
+          speed: 0.22,
+          color: vm.Vector4(0.6, 0.62, 0.64, 0.32),
+          endSizeScale: 6.2,
+          endAlpha: 0,
+          gravity: vm.Vector3(0, 0.5, 0),
+          additive: false,
+          softDepthFade: 0.18,
+          randomFlip: true,
+          spin: 0.7,
+          drag: 0.9,
+          turbulence: 0.16,
+          turbulenceFrequency: 1.6,
+          turbulenceScroll: vm.Vector3(0, 0.4, 0),
+          seed: 23 + i,
+        ),
       );
-      final spark = _create(
-        'impact sparks $i',
-        images[2],
-        count: 10,
-        lifetime: 0.24,
-        size: 0.04,
-        speed: 3.1,
-        color: vm.Vector4(4.2, 1.7, 0.3, 1),
-        endSizeScale: 0.15,
-        gravity: vm.Vector3(0, -5, 0),
-        velocityStretched: true,
+      _impacts.add(
+        _create(
+          'impact sparks $i',
+          spark,
+          count: 10,
+          lifetime: 0.26,
+          size: 0.04,
+          speed: 3.1,
+          color: vm.Vector4(4.2, 1.7, 0.3, 1),
+          endSizeScale: 0.12,
+          gravity: vm.Vector3(0, -5, 0),
+          velocityStretched: true,
+          drag: 1.1,
+          softDepthFade: 0.05,
+          seed: 61 + i,
+        ),
       );
-      _muzzleSparks.add(muzzleSpark);
-      _smoke.add(smoke);
-      _sparks.add(spark);
-      scene.add(muzzleSpark.node);
-      scene.add(smoke.node);
-      scene.add(spark.node);
+      scene.add(_muzzleSparks[i].node);
+      scene.add(_vapor[i].node);
+      scene.add(_impacts[i].node);
+    }
+
+    // Two pooled forward jets: a fast flame tongue that leaves the barrel.
+    for (var i = 0; i < 2; i++) {
+      _jets.add(
+        _create(
+          'muzzle jet $i',
+          flame,
+          count: 5,
+          lifetime: 0.075,
+          size: 0.05,
+          speed: 3.4,
+          color: vm.Vector4(6.4, 2.6, 0.6, 1),
+          endSizeScale: 0.25,
+          shape: const ConeEmitterShape(angle: 0.14, radius: 0.01),
+          velocityStretched: true,
+          velocityStretch: 0.06,
+          softDepthFade: 0.05,
+          seed: 97 + i,
+        ),
+      );
+      scene.add(_jets[i].node);
     }
   }
 
@@ -99,22 +176,52 @@ class WeaponEffects {
     EmitterShape shape = const SphereEmitterShape(radius: 0.01),
     bool additive = true,
     bool velocityStretched = false,
+    double velocityStretch = 0.03,
+    double softDepthFade = 0,
+    double aspectRatio = 1,
+    bool randomFlip = false,
+    double spin = 0,
+    double drag = 0,
+    double turbulence = 0,
+    double turbulenceFrequency = 1,
+    vm.Vector3? turbulenceScroll,
+    bool punch = false,
+    int seed = 0,
   }) {
     final system = ParticleSystem(
-      maxParticles: 16,
+      maxParticles: math.max(8, count * 2),
       shape: shape,
       spawner: Spawner(bursts: [ParticleBurst(time: 0, count: count)]),
       looping: false,
       duration: math.max(0.08, lifetime),
       fixedStep: 1.0 / 120.0,
+      seed: seed,
       lifetime: UniformFloat(lifetime * 0.85, lifetime),
       startSize: UniformFloat(size * 0.85, size * 1.15),
       startSpeed: UniformFloat(speed * 0.55, speed),
       startRotation: const UniformFloat(0, 6.28),
+      startAngularVelocity: UniformFloat(-spin, spin),
       gravity: gravity,
       modules: [
+        if (drag > 0) LinearDragModule(drag),
+        if (turbulence > 0)
+          TurbulenceModule(
+            strength: turbulence,
+            frequency: turbulenceFrequency,
+            scroll: turbulenceScroll,
+            seed: seed,
+          ),
+        if (spin != 0) const RotationModule(),
         SizeOverLifeModule(
-          CurveFloat(ParticleCurve.linear(from: 1, to: endSizeScale)),
+          CurveFloat(
+            punch
+                ? ParticleCurve(const [
+                    ParticleKeyframe(0, 1),
+                    ParticleKeyframe(0.28, 1.18),
+                    ParticleKeyframe(1, 0),
+                  ])
+                : ParticleCurve.linear(from: 1, to: endSizeScale),
+          ),
         ),
         ColorOverLifeModule(
           GradientColor(
@@ -127,18 +234,22 @@ class WeaponEffects {
       ],
     );
     // Kenney's additive sprites are authored on opaque black, which alpha
-    // blends as a black plate. The vapor uses an alpha-masked puff instead.
+    // blends as a black plate. Alpha-masked puffs use the volume texture.
     final material = SpriteMaterial(colorTexture: texture)
       ..blendMode = additive ? SpriteBlendMode.additive : SpriteBlendMode.alpha
+      ..softDepthFade = softDepthFade
       ..cameraNearFade = 0.04;
     final emitter = ParticleEmitterComponent(system: system, material: material)
-      ..paused = true;
+      ..paused = true
+      ..aspectRatio = aspectRatio
+      ..randomFlipX = randomFlip;
     if (velocityStretched) {
       emitter.facing = BillboardFacing.velocityStretched;
-      emitter.velocityStretch = 0.03;
+      emitter.velocityStretch = velocityStretch;
     }
     final node = Node(name: name)
       ..shadowCastingMode = ShadowCastingMode.off
+      ..raycastable = false
       ..addComponent(emitter);
     final burst = _Burst(node, emitter);
     _bursts.add(burst);
@@ -158,19 +269,29 @@ class WeaponEffects {
       WeaponType.pistol || WeaponType.smg => 0.8,
       _ => 1.0,
     };
-    _muzzle.node.scale = vm.Vector3.all(flashScale);
-    _muzzle.trigger(muzzleLocal);
-    final index = _cursor++ % _smoke.length;
+    _muzzle
+      ..node.scale = vm.Vector3.all(flashScale)
+      ..trigger(muzzleLocal);
+    _glow
+      ..node.scale = vm.Vector3.all(flashScale)
+      ..trigger(muzzleLocal);
+    final aim = forward.length2 > 1e-6
+        ? vm.Quaternion.fromTwoVectors(
+            vm.Vector3(0, 1, 0),
+            forward.normalized(),
+          )
+        : null;
+    final index = _cursor++ % _vapor.length;
     final sparkNode = _muzzleSparks[index];
-    if (forward.length2 > 1e-6) {
-      sparkNode.node.rotation = vm.Quaternion.fromTwoVectors(
-        vm.Vector3(0, 1, 0),
-        forward.normalized(),
-      );
+    final jet = _jets[_cursor % _jets.length];
+    if (aim != null) {
+      sparkNode.node.rotation = aim;
+      jet.node.rotation = aim;
     }
     sparkNode.trigger(muzzleWorld);
-    _smoke[index].trigger(muzzleWorld);
-    if (hit != null) _sparks[index].trigger(hit);
+    jet.trigger(muzzleWorld);
+    _vapor[index].trigger(muzzleWorld);
+    if (hit != null) _impacts[index].trigger(hit);
   }
 
   void pause(bool paused) {
@@ -192,6 +313,7 @@ class _Burst {
   final Node node;
   final ParticleEmitterComponent emitter;
   bool started = false;
+
   void trigger(vm.Vector3 position) {
     started = true;
     node.position = position;
