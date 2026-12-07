@@ -42,6 +42,7 @@ flutter:
   - assets/maps/hill_town/
   - assets/maps/loading_depot/
   - assets/maps/parking_deck/
+  - assets/maps/de_dust2/
   - assets/resources/
   - assets/resources/models/
   - assets/resources/audio/

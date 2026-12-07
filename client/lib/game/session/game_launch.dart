@@ -54,30 +54,12 @@ final class GameMap {
   final bool downloaded;
   static const catalog = [
     GameMap(
-      'parking_deck',
-      'PARKING DECK',
-      'CONCRETE / CLOSE QUARTERS',
-      'A parking level with parked vehicles, columns, parapets and short flanking lanes.',
-      manifest: 'assets/maps/parking_deck/level.json',
-      preview: 'assets/maps/parking_deck/preview.png',
-      downloaded: true,
-    ),
-    GameMap(
-      'hill_town',
-      'HILL TOWN',
-      'STONE / COURTYARD',
-      'Terracotta roofs, plaster façades and a fountain square with routes around hard cover.',
-      manifest: 'assets/maps/hill_town/level.json',
-      preview: 'assets/maps/hill_town/preview.png',
-      downloaded: true,
-    ),
-    GameMap(
-      'loading_depot',
-      'LOADING DEPOT',
-      'INDUSTRIAL / STORAGE',
-      'Storage bays, a loading yard, pallets and service corridors.',
-      manifest: 'assets/maps/loading_depot/level.json',
-      preview: 'assets/maps/loading_depot/preview.png',
+      'de_dust2',
+      'DUST II',
+      'CLASSIC / BOMB DEFUSAL',
+      'The recognizable Dust II layout, converted to the game level format.',
+      manifest: 'assets/maps/de_dust2/level.json',
+      preview: 'assets/maps/de_dust2/preview.png',
       downloaded: true,
     ),
     GameMap(

@@ -21,16 +21,16 @@ void main() {
       await tester.ensureVisible(trial);
       await tester.tap(trial);
       await tester.pump();
-      final town = find.text('HILL TOWN');
-      await tester.ensureVisible(town);
-      await tester.tap(town);
+      final dust = find.text('DUST II');
+      await tester.ensureVisible(dust);
+      await tester.tap(dust);
       await tester.pump();
       final deploy = find.text('DEPLOY  →');
       await tester.ensureVisible(deploy);
       await tester.tap(deploy);
       expect(selected?.mode, GameMode.drill);
-      expect(selected?.map.id, 'hill_town');
-      expect(selected?.map.manifest, 'assets/maps/hill_town/level.json');
+      expect(selected?.map.id, 'de_dust2');
+      expect(selected?.map.manifest, 'assets/maps/de_dust2/level.json');
       expect(GameMode.defusal.available, isFalse);
       expect(tester.takeException(), isNull);
     },

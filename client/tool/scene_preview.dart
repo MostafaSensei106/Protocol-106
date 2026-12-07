@@ -486,6 +486,10 @@ class _PreviewState extends State<Preview> {
                     game.player.position.setValues(5, 2.1, -8);
                     game.player.yaw = -.5;
                     game.player.pitch = -.12;
+                  } else if (at == 'de_dust2') {
+                    game.player.position.setValues(0, 0, 0);
+                    game.player.yaw = 0;
+                    game.player.pitch = -0.05;
                   } else {
                     game.player.position.setValues(-2, 1, -7);
                     game.player.yaw = .13;
