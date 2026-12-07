@@ -12,11 +12,11 @@ void main() {
       for (var z = -66.0; z <= 66; z += 1.5) {
         for (var x = -66.0; x <= 66; x += 1.5) {
           final w = terrainWeights(terrain, x, z);
-          for (final value in [w.forest, w.stone, w.soil]) {
+          for (final value in [w.ground, w.stone, w.soil]) {
             expect(value.isFinite, isTrue);
             expect(value, inInclusiveRange(0, 1));
           }
-          expect(w.forest + w.stone + w.soil, closeTo(1, 1e-10));
+          expect(w.ground + w.stone + w.soil, closeTo(1, 1e-10));
         }
       }
       expect(terrainWeights(terrain, 0, 10).stone, greaterThan(.85));

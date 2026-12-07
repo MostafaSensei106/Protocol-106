@@ -1,4 +1,5 @@
 #include "my_application.h"
+#include "gpu_preferences.h"
 
 #include <flutter_linux/flutter_linux.h>
 
@@ -56,6 +57,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  gpu_preferences_register(view, GTK_APPLICATION(application), self->dart_entrypoint_arguments);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'assets/resources/materials'
-MATERIALS = [('concrete_floor_02','2k'),('painted_plaster_wall','1k'),('blue_metal_plate','1k'),('plywood','1k')]
+MATERIALS = [('concrete_floor_02','2k'),('painted_plaster_wall','1k'),('blue_metal_plate','1k'),('plywood','1k'),('gravelly_sand','1k'),('brown_mud_03','1k')]
 
 def fetch(material):
     asset, resolution = material

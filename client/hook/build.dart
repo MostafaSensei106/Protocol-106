@@ -10,6 +10,8 @@ void main(List<String> args) async {
       for (final material in [
         'concrete_floor_02',
         'forest_floor',
+        'gravelly_sand',
+        'brown_mud_03',
         'painted_plaster_wall',
         'blue_metal_plate',
         'plywood',

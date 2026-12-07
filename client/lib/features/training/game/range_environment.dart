@@ -52,7 +52,7 @@ void buildRangeEnvironment(
           normals.addAll([normal.x, normal.y, normal.z]);
           uv.addAll([(px + 66) / 132, (pz + 66) / 132]);
           final weights = terrainWeights(terrain, px, pz);
-          colors.addAll([weights.forest, weights.stone, weights.soil, 1]);
+          colors.addAll([weights.ground, weights.stone, weights.soil, 1]);
         }
       }
       for (var z = 0; z < 11; z++) {

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'terrain_layout.dart';
 
-typedef TerrainWeights = ({double forest, double stone, double soil});
+typedef TerrainWeights = ({double ground, double stone, double soil});
 
 /// World-space masks keep neighbouring chunks continuous and paths readable.
 TerrainWeights terrainWeights(TerrainLayout terrain, double x, double z) {
@@ -37,5 +37,5 @@ TerrainWeights terrainWeights(TerrainLayout terrain, double x, double z) {
       (1 - smooth(36, 40, z));
   final stone = math.max(slope * .85, range * .9);
   final soil = math.max(bank * .9, path * .92) * (1 - stone);
-  return (forest: 1 - stone - soil, stone: stone, soil: soil);
+  return (ground: 1 - stone - soil, stone: stone, soil: soil);
 }

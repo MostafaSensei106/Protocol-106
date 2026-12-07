@@ -48,6 +48,8 @@ flutter:
   - assets/resources/particles/
   - assets/resources/materials/
   - assets/resources/materials/forest_floor/
+  - assets/resources/materials/gravelly_sand/
+  - assets/resources/materials/brown_mud_03/
   - assets/resources/materials/concrete_floor_02/
   - assets/resources/materials/painted_plaster_wall/
   - assets/resources/materials/blue_metal_plate/

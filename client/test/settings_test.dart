@@ -68,4 +68,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Settings separate environment from graphics and collapse advanced controls',
+    (tester) async {
+      await tester.pumpWidget(const Protocol106App());
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed('/settings');
+      await tester.pumpAndSettle();
+      expect(find.text('GRAPHICS ADAPTER'), findsOneWidget);
+      expect(find.text('GLOBAL ILLUMINATION'), findsNothing);
+      await tester.ensureVisible(find.text('+ LIGHTING & EFFECTS'));
+      await tester.tap(find.text('+ LIGHTING & EFFECTS'));
+      await tester.pumpAndSettle();
+      expect(find.text('GLOBAL ILLUMINATION'), findsOneWidget);
+      await tester.ensureVisible(find.text('ENVIRONMENT'));
+      await tester.tap(find.text('ENVIRONMENT'));
+      await tester.pumpAndSettle();
+      expect(find.text('SKY / WEATHER'), findsOneWidget);
+      expect(find.text('GLOBAL ILLUMINATION'), findsNothing);
+      expect(find.text('FOG DENSITY'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

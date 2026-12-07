@@ -2,12 +2,15 @@ material {
   name: "ForestTerrainBlend",
   shading_model: lit,
   parameters: [
-    { type: sampler2d, name: forest_color, hint: default_white },
-    { type: sampler2d, name: forest_normal, hint: default_normal },
-    { type: sampler2d, name: forest_arm, hint: default_white },
+    { type: sampler2d, name: gravel_color, hint: default_white },
+    { type: sampler2d, name: gravel_normal, hint: default_normal },
+    { type: sampler2d, name: gravel_arm, hint: default_white },
     { type: sampler2d, name: stone_color, hint: default_white },
     { type: sampler2d, name: stone_normal, hint: default_normal },
-    { type: sampler2d, name: stone_arm, hint: default_white }
+    { type: sampler2d, name: stone_arm, hint: default_white },
+    { type: sampler2d, name: soil_color, hint: default_white },
+    { type: sampler2d, name: soil_normal, hint: default_normal },
+    { type: sampler2d, name: soil_arm, hint: default_white }
   ]
 }
 fragment {
@@ -15,27 +18,30 @@ fragment {
     vec2 worldXZ = GetUV0() * 132.0 - 66.0;
     vec3 weights = max(GetVertexColor().rgb, vec3(0.0));
     weights /= max(dot(weights, vec3(1.0)), 0.0001);
-    vec2 leafUV = worldXZ / 3.0;
+    vec2 gravelUV = worldXZ / 3.0;
     vec2 rockUV = worldXZ / 2.0;
-    vec3 leaf = SRGBToLinear(texture(forest_color, leafUV).rgb);
+    vec2 soilUV = worldXZ / 1.3;
+    vec3 gravel = SRGBToLinear(texture(gravel_color, gravelUV).rgb);
     vec3 rock = SRGBToLinear(texture(stone_color, rockUV).rgb);
     // A second rotated scale breaks repetition without a second ground mesh.
     vec2 macroUV = mat2(0.76, -0.65, 0.65, 0.76) * worldXZ / 9.0;
-    leaf = mix(leaf, SRGBToLinear(texture(forest_color, macroUV).rgb), 0.28);
-    vec3 soil = mix(leaf * vec3(0.68, 0.46, 0.29),
-                    rock * vec3(0.53, 0.39, 0.24), 0.68);
-    material.base_color = vec4(leaf * weights.r + rock * weights.g * 0.62
+    gravel = mix(gravel, SRGBToLinear(texture(gravel_color, macroUV).rgb), 0.28);
+    vec3 soil = SRGBToLinear(texture(soil_color, soilUV).rgb);
+    material.base_color = vec4(gravel * weights.r + rock * weights.g * 0.62
                                + soil * weights.b, 1.0);
-    vec3 leafARM = texture(forest_arm, leafUV).rgb;
+    vec3 gravelARM = texture(gravel_arm, gravelUV).rgb;
     vec3 rockARM = texture(stone_arm, rockUV).rgb;
-    vec3 arm = mix(leafARM, rockARM, weights.g + weights.b * 0.5);
+    vec3 soilARM = texture(soil_arm, soilUV).rgb;
+    vec3 arm = gravelARM * weights.r + rockARM * weights.g + soilARM * weights.b;
     material.metallic = 0.0;
     material.roughness = clamp(arm.g * (1.0 - weights.b * 0.25), 0.48, 1.0);
     material.occlusion = 1.0 - (1.0 - arm.r) * 0.65;
-    vec3 leafN = PerturbNormal(forest_normal, GetWorldNormal(), v_viewvector,
-                               leafUV, 0.55);
+    vec3 gravelN = PerturbNormal(gravel_normal, GetWorldNormal(), v_viewvector,
+                               gravelUV, 0.55);
     vec3 rockN = PerturbNormal(stone_normal, GetWorldNormal(), v_viewvector,
                                rockUV, 0.65);
-    material.normal = normalize(mix(leafN, rockN, weights.g + weights.b * 0.5));
+    vec3 soilN = PerturbNormal(soil_normal, GetWorldNormal(), v_viewvector,
+                               soilUV, 0.65);
+    material.normal = normalize(gravelN * weights.r + rockN * weights.g + soilN * weights.b);
   }
 }

@@ -102,5 +102,57 @@
         "bytes": 901468
       }
     ]
+  },
+  {
+    "id": "gravelly_sand",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/gravelly_sand",
+    "maps": [
+      {
+        "path": "assets/resources/materials/gravelly_sand/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_diff_1k.jpg",
+        "sha256": "bc1624594ce807f04eaa023f6f9df93ffefd20904570cd46ca302b954ef80eec",
+        "bytes": 1062525
+      },
+      {
+        "path": "assets/resources/materials/gravelly_sand/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_nor_gl_1k.jpg",
+        "sha256": "7ccb08525d46520a6d00262f4f73483b3569cc6cbc2908da069f033290d1c2f8",
+        "bytes": 1387739
+      },
+      {
+        "path": "assets/resources/materials/gravelly_sand/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_arm_1k.jpg",
+        "sha256": "24ae423af3a5ca6ba78fc02fc5257d0270888fb1e60996c761ee110994c6ed6b",
+        "bytes": 826170
+      }
+    ]
+  },
+  {
+    "id": "brown_mud_03",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/brown_mud_03",
+    "maps": [
+      {
+        "path": "assets/resources/materials/brown_mud_03/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_diff_1k.jpg",
+        "sha256": "6da4fbd6fc5d21044dcbdbd96e098fb464ed544b42c982e72ce8ccd1d53686c5",
+        "bytes": 526262
+      },
+      {
+        "path": "assets/resources/materials/brown_mud_03/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_nor_gl_1k.jpg",
+        "sha256": "b53758dbc93f1ab3ad2884ca07a217dd90450e6a70d055f34573573668812a2a",
+        "bytes": 1229474
+      },
+      {
+        "path": "assets/resources/materials/brown_mud_03/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_arm_1k.jpg",
+        "sha256": "5ccf63481d1e10893d389a55280c764034e218de173dd6a40610f1b111e06249",
+        "bytes": 277655
+      }
+    ]
   }
 ]

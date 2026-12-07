@@ -33,7 +33,14 @@ void main() {
       File('assets/resources/materials/sources.json').readAsStringSync(),
     ) as List;
     var bytes = 0;
-    expect(records.length, 4);
+    expect(records.map((record) => record['id']).toSet(), {
+      'concrete_floor_02',
+      'painted_plaster_wall',
+      'blue_metal_plate',
+      'plywood',
+      'gravelly_sand',
+      'brown_mud_03',
+    });
     for (final record in records) {
       expect(record['license'], 'CC0-1.0');
       final size = record['resolution'] == '2k' ? 2048 : 1024;
@@ -44,6 +51,6 @@ void main() {
         expect(data.length, map['bytes']);
       }
     }
-    expect(bytes, lessThan(12 * 1024 * 1024));
+    expect(bytes, lessThan(18 * 1024 * 1024));
   });
 }

@@ -39,3 +39,5 @@ The runtime images are the downloaded 1K JPEG maps. They have not been AI-genera
 Models were converted with Blender 3.6 using `web/scripts/convert-open-assets.py`; audio was prepared using ffmpeg through `web/scripts/process-open-audio.py`. These scripts transform existing third-party assets; they do not generate replacement meshes or synthesize shots. Source provenance and file checksums are included in `web/resources/licenses/`.
 
 License references: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes are described above. The recorded-shot attribution and this credits file must accompany distributions. Game source code licensing is separate from these asset licenses.
+
+Terrain expansion (2026-12-07): [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) and [Brown Mud 03](https://polyhaven.com/a/brown_mud_03), Poly Haven CC0-1.0. Original 1K Albedo/OpenGL Normal/ARM JPEGs are unchanged. Sources, byte sizes and SHA-256 checksums are recorded in `assets/resources/materials/sources.json`; the importer verifies upstream MD5 before accepting downloads.

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
+import 'gpu_settings_panel.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -16,7 +17,14 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   int _tab = 0;
-  static const _tabs = ['GRAPHICS', 'CONTROLS', 'AUDIO', 'GAMEPLAY'];
+  final _expanded = <String>{};
+  static const _tabs = [
+    'GRAPHICS',
+    'ENVIRONMENT',
+    'CONTROLS',
+    'AUDIO',
+    'GAMEPLAY',
+  ];
   @override
   Widget build(BuildContext context) => Focus(
     autofocus: true,
@@ -103,9 +111,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: switch (_tab) {
                             0 => [
+                              const GpuSettingsPanel(),
                               _section(
                                 'RENDERING',
-                                '1K surface maps / 2K floor. Settings apply immediately.',
+                                'Tune image quality and frame rate. Quality changes apply immediately.',
                               ),
                               _choices(
                                 'QUALITY PRESET',
@@ -141,83 +150,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                     )
                                     .toList(),
                               ),
-                              _toggle(
-                                'DYNAMIC SHADOWS',
-                                'Two overhead lights cast shadows.',
-                                s.shadows,
-                                (v) => cubit.update(s.copyWith(shadows: v)),
-                              ),
-                              _toggle(
-                                'GLOBAL ILLUMINATION',
-                                'Live probe bounce lighting. Adds rendering work.',
-                                s.globalIllumination,
-                                (v) => cubit.update(
-                                  s.copyWith(globalIllumination: v),
-                                ),
-                              ),
-                              _toggle(
-                                'CONTACT SHADOWS',
-                                'Fine shadowing where surfaces meet. Requires shadows.',
-                                s.contactShadows,
-                                (v) =>
-                                    cubit.update(s.copyWith(contactShadows: v)),
-                              ),
-                              _toggle(
-                                'AMBIENT OCCLUSION',
-                                'Soft contact shading under objects.',
-                                s.ambientOcclusion,
-                                (v) => cubit.update(
-                                  s.copyWith(ambientOcclusion: v),
-                                ),
-                              ),
-                              _toggle(
-                                'SCREEN REFLECTIONS',
-                                'Reflections on glossy surfaces. Uses extra rendering time.',
-                                s.screenReflections,
-                                (v) => cubit.update(
-                                  s.copyWith(screenReflections: v),
-                                ),
-                              ),
-                              _slider(
-                                'OCCLUSION STRENGTH',
-                                s.aoIntensity.toStringAsFixed(2),
-                                s.aoIntensity,
-                                0,
-                                1.5,
-                                (v) => cubit.update(s.copyWith(aoIntensity: v)),
-                              ),
-                              _slider(
-                                'OCCLUSION RADIUS',
-                                '${s.aoRadius.toStringAsFixed(2)} m',
-                                s.aoRadius,
-                                .05,
-                                1,
-                                (v) => cubit.update(s.copyWith(aoRadius: v)),
-                              ),
-                              _slider(
-                                'REFLECTION STRENGTH',
-                                s.reflectionIntensity.toStringAsFixed(2),
-                                s.reflectionIntensity,
-                                0,
-                                1,
-                                (v) => cubit.update(
-                                  s.copyWith(reflectionIntensity: v),
-                                ),
-                              ),
-                              _toggle(
-                                'LIGHT BLOOM',
-                                'A restrained glow around bright lights.',
-                                s.bloom,
-                                (v) => cubit.update(s.copyWith(bloom: v)),
-                              ),
-                              _toggle(
-                                'ADAPTIVE QUALITY',
-                                'Lower the render scale when frames exceed the budget.',
-                                s.adaptiveQuality,
-                                (v) => cubit.update(
-                                  s.copyWith(adaptiveQuality: v),
-                                ),
-                              ),
                               _choices(
                                 'FRAME RATE LIMIT',
                                 [30, 60, 120]
@@ -232,14 +164,104 @@ class _SettingsPageState extends State<SettingsPage> {
                                     )
                                     .toList(),
                               ),
-                              _slider(
-                                'EXPOSURE',
-                                s.exposure.toStringAsFixed(2),
-                                s.exposure,
-                                0.4,
-                                2.5,
-                                (v) => cubit.update(s.copyWith(exposure: v)),
-                              ),
+                              _details('LIGHTING & EFFECTS', [
+                                _toggle(
+                                  'DYNAMIC SHADOWS',
+                                  'Sunlight and supported local lights cast shadows.',
+                                  s.shadows,
+                                  (v) => cubit.update(s.copyWith(shadows: v)),
+                                ),
+                                _toggle(
+                                  'GLOBAL ILLUMINATION',
+                                  'Live probe bounce lighting. Adds rendering work.',
+                                  s.globalIllumination,
+                                  (v) => cubit.update(
+                                    s.copyWith(globalIllumination: v),
+                                  ),
+                                ),
+                                _toggle(
+                                  'CONTACT SHADOWS',
+                                  'Fine shadowing where surfaces meet. Requires shadows.',
+                                  s.contactShadows,
+                                  (v) => cubit.update(
+                                    s.copyWith(contactShadows: v),
+                                  ),
+                                ),
+                                _toggle(
+                                  'AMBIENT OCCLUSION',
+                                  'Soft contact shading under objects.',
+                                  s.ambientOcclusion,
+                                  (v) => cubit.update(
+                                    s.copyWith(ambientOcclusion: v),
+                                  ),
+                                ),
+                                _toggle(
+                                  'SCREEN REFLECTIONS',
+                                  'Reflections on glossy surfaces. Uses extra rendering time.',
+                                  s.screenReflections,
+                                  (v) => cubit.update(
+                                    s.copyWith(screenReflections: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'OCCLUSION STRENGTH',
+                                  s.aoIntensity.toStringAsFixed(2),
+                                  s.aoIntensity,
+                                  0,
+                                  1.5,
+                                  (v) =>
+                                      cubit.update(s.copyWith(aoIntensity: v)),
+                                ),
+                                _slider(
+                                  'OCCLUSION RADIUS',
+                                  '${s.aoRadius.toStringAsFixed(2)} m',
+                                  s.aoRadius,
+                                  .05,
+                                  1,
+                                  (v) => cubit.update(s.copyWith(aoRadius: v)),
+                                ),
+                                _slider(
+                                  'REFLECTION STRENGTH',
+                                  s.reflectionIntensity.toStringAsFixed(2),
+                                  s.reflectionIntensity,
+                                  0,
+                                  1,
+                                  (v) => cubit.update(
+                                    s.copyWith(reflectionIntensity: v),
+                                  ),
+                                ),
+                                _toggle(
+                                  'LIGHT BLOOM',
+                                  'A restrained glow around bright lights.',
+                                  s.bloom,
+                                  (v) => cubit.update(s.copyWith(bloom: v)),
+                                ),
+                                _toggle(
+                                  'ADAPTIVE QUALITY',
+                                  'Lower the render scale when frames exceed the budget.',
+                                  s.adaptiveQuality,
+                                  (v) => cubit.update(
+                                    s.copyWith(adaptiveQuality: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'EXPOSURE',
+                                  s.exposure.toStringAsFixed(2),
+                                  s.exposure,
+                                  0.4,
+                                  2.5,
+                                  (v) => cubit.update(s.copyWith(exposure: v)),
+                                ),
+                                Text(
+                                  'MSAA uses the renderer fallback on unsupported GPUs. Frame rate is a limit, not a performance guarantee.',
+                                  style: gameText(
+                                    size: 10,
+                                    color: GameColors.muted,
+                                  ),
+                                ),
+                              ]),
+                            ],
+                            1 => [
                               _section(
                                 'ATMOSPHERE',
                                 'Shape the daylight and distance haze.',
@@ -291,121 +313,122 @@ class _SettingsPageState extends State<SettingsPage> {
                                 5,
                                 (v) => cubit.update(s.copyWith(cloudSpeed: v)),
                               ),
-                              _toggle(
-                                'HEIGHT FOG',
-                                'Ground mist and aerial perspective.',
-                                s.fogEnabled,
-                                (v) => cubit.update(s.copyWith(fogEnabled: v)),
-                              ),
-                              _choices(
-                                'FOG COLOR',
-                                FogTint.values
-                                    .map(
-                                      (v) => (
-                                        v.name.toUpperCase(),
-                                        v == s.fogTint,
-                                        () => cubit.update(
-                                          s.copyWith(fogTint: v),
+                              _details('ATMOSPHERE DETAILS', [
+                                _toggle(
+                                  'HEIGHT FOG',
+                                  'Ground mist and aerial perspective.',
+                                  s.fogEnabled,
+                                  (v) =>
+                                      cubit.update(s.copyWith(fogEnabled: v)),
+                                ),
+                                _choices(
+                                  'FOG COLOR',
+                                  FogTint.values
+                                      .map(
+                                        (v) => (
+                                          v.name.toUpperCase(),
+                                          v == s.fogTint,
+                                          () => cubit.update(
+                                            s.copyWith(fogTint: v),
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                              _slider(
-                                'FOG DENSITY',
-                                s.fogDensity.toStringAsFixed(3),
-                                s.fogDensity,
-                                0,
-                                0.06,
-                                (v) => cubit.update(s.copyWith(fogDensity: v)),
-                              ),
-                              _slider(
-                                'FOG START DISTANCE',
-                                s.fogStart.toStringAsFixed(0),
-                                s.fogStart,
-                                0,
-                                50,
-                                (v) => cubit.update(s.copyWith(fogStart: v)),
-                              ),
-                              _slider(
-                                'HEIGHT FALLOFF',
-                                s.fogHeightFalloff.toStringAsFixed(2),
-                                s.fogHeightFalloff,
-                                0,
-                                1,
-                                (v) => cubit.update(
-                                  s.copyWith(fogHeightFalloff: v),
+                                      )
+                                      .toList(),
                                 ),
-                              ),
-                              _slider(
-                                'SUN SCATTER',
-                                s.fogSunScatter.toStringAsFixed(2),
-                                s.fogSunScatter,
-                                0,
-                                1,
-                                (v) =>
-                                    cubit.update(s.copyWith(fogSunScatter: v)),
-                              ),
-                              _slider(
-                                'SKY LIGHT',
-                                s.environmentLight.toStringAsFixed(2),
-                                s.environmentLight,
-                                0.1,
-                                2,
-                                (v) => cubit.update(
-                                  s.copyWith(environmentLight: v),
+                                _slider(
+                                  'FOG DENSITY',
+                                  s.fogDensity.toStringAsFixed(3),
+                                  s.fogDensity,
+                                  0,
+                                  0.06,
+                                  (v) =>
+                                      cubit.update(s.copyWith(fogDensity: v)),
                                 ),
-                              ),
-                              _slider(
-                                'SUN LIGHT',
-                                s.sunLight.toStringAsFixed(2),
-                                s.sunLight,
-                                0,
-                                5,
-                                (v) => cubit.update(s.copyWith(sunLight: v)),
-                              ),
-                              _slider(
-                                'BLOOM STRENGTH',
-                                s.bloomIntensity.toStringAsFixed(2),
-                                s.bloomIntensity,
-                                0,
-                                0.5,
-                                (v) =>
-                                    cubit.update(s.copyWith(bloomIntensity: v)),
-                              ),
-                              _slider(
-                                'CONTRAST',
-                                s.contrast.toStringAsFixed(2),
-                                s.contrast,
-                                0.7,
-                                1.4,
-                                (v) => cubit.update(s.copyWith(contrast: v)),
-                              ),
-                              _slider(
-                                'SATURATION',
-                                s.saturation.toStringAsFixed(2),
-                                s.saturation,
-                                0,
-                                1.5,
-                                (v) => cubit.update(s.copyWith(saturation: v)),
-                              ),
-                              _slider(
-                                'COLOR TEMPERATURE',
-                                s.temperature.toStringAsFixed(2),
-                                s.temperature,
-                                -1,
-                                1,
-                                (v) => cubit.update(s.copyWith(temperature: v)),
-                              ),
-                              Text(
-                                'MSAA uses the renderer fallback on unsupported GPUs. Frame rate is a limit, not a performance guarantee.',
-                                style: gameText(
-                                  size: 10,
-                                  color: GameColors.muted,
+                                _slider(
+                                  'FOG START DISTANCE',
+                                  s.fogStart.toStringAsFixed(0),
+                                  s.fogStart,
+                                  0,
+                                  50,
+                                  (v) => cubit.update(s.copyWith(fogStart: v)),
                                 ),
-                              ),
+                                _slider(
+                                  'HEIGHT FALLOFF',
+                                  s.fogHeightFalloff.toStringAsFixed(2),
+                                  s.fogHeightFalloff,
+                                  0,
+                                  1,
+                                  (v) => cubit.update(
+                                    s.copyWith(fogHeightFalloff: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'SUN SCATTER',
+                                  s.fogSunScatter.toStringAsFixed(2),
+                                  s.fogSunScatter,
+                                  0,
+                                  1,
+                                  (v) => cubit.update(
+                                    s.copyWith(fogSunScatter: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'SKY LIGHT',
+                                  s.environmentLight.toStringAsFixed(2),
+                                  s.environmentLight,
+                                  0.1,
+                                  2,
+                                  (v) => cubit.update(
+                                    s.copyWith(environmentLight: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'SUN LIGHT',
+                                  s.sunLight.toStringAsFixed(2),
+                                  s.sunLight,
+                                  0,
+                                  5,
+                                  (v) => cubit.update(s.copyWith(sunLight: v)),
+                                ),
+                                _slider(
+                                  'BLOOM STRENGTH',
+                                  s.bloomIntensity.toStringAsFixed(2),
+                                  s.bloomIntensity,
+                                  0,
+                                  0.5,
+                                  (v) => cubit.update(
+                                    s.copyWith(bloomIntensity: v),
+                                  ),
+                                ),
+                                _slider(
+                                  'CONTRAST',
+                                  s.contrast.toStringAsFixed(2),
+                                  s.contrast,
+                                  0.7,
+                                  1.4,
+                                  (v) => cubit.update(s.copyWith(contrast: v)),
+                                ),
+                                _slider(
+                                  'SATURATION',
+                                  s.saturation.toStringAsFixed(2),
+                                  s.saturation,
+                                  0,
+                                  1.5,
+                                  (v) =>
+                                      cubit.update(s.copyWith(saturation: v)),
+                                ),
+                                _slider(
+                                  'COLOR TEMPERATURE',
+                                  s.temperature.toStringAsFixed(2),
+                                  s.temperature,
+                                  -1,
+                                  1,
+                                  (v) =>
+                                      cubit.update(s.copyWith(temperature: v)),
+                                ),
+                              ]),
                             ],
-                            1 => [
+                            2 => [
                               _section(
                                 'LOOK & MOVEMENT',
                                 'Desktop mouse capture and touch controls.',
@@ -460,7 +483,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ])
                                 _binding(item.$1, item.$2),
                             ],
-                            2 => [
+                            3 => [
                               _section(
                                 'MIX',
                                 'Recorded local weapon and movement samples.',
@@ -549,6 +572,30 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   );
+  Widget _details(String title, List<Widget> children) {
+    final open = _expanded.contains(title);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: GameButton(
+            label: '${open ? '−' : '+'} $title',
+            compact: true,
+            onPressed: () => setState(() {
+              if (open) {
+                _expanded.remove(title);
+              } else {
+                _expanded.add(title);
+              }
+            }),
+          ),
+        ),
+        if (open) ...children,
+      ],
+    );
+  }
+
   Widget _section(String title, String caption) => Padding(
     padding: const EdgeInsets.only(top: 10, bottom: 24),
     child: Column(

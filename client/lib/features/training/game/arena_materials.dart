@@ -13,11 +13,12 @@ class ArenaMaterials {
   late PreprocessedMaterial terrain;
   Future<void> load() async {
     final values = await Future.wait([
-      _load('forest_floor', vm.Vector2(56, 56), 0.65),
+      _load('gravelly_sand', vm.Vector2.all(1), 0.55),
       _load('painted_plaster_wall', vm.Vector2(8, 2.3), 0.3),
       _load('blue_metal_plate', vm.Vector2(1.2, 1.2), 0.4),
       _load('plywood', vm.Vector2(1, 1), 0.28),
       _load('concrete_floor_02', vm.Vector2.all(1), .75),
+      _load('brown_mud_03', vm.Vector2.all(1), .65),
     ]);
     floor = values[0];
     wall = values[1];
@@ -26,8 +27,9 @@ class ArenaMaterials {
     concrete = values[4];
     terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
     for (final entry in {
-      'forest': 'forest_floor',
+      'gravel': 'gravelly_sand',
       'stone': 'concrete_floor_02',
+      'soil': 'brown_mud_03',
     }.entries) {
       for (var i = 0; i < 3; i++) {
         final source = _textures[entry.value]![i];
