@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../levels/level_manifest.dart';
+import '../settings/game_settings.dart';
 import 'ambient_playback.dart';
 
 enum SoundCue {
@@ -58,6 +59,15 @@ enum SoundCue {
   doubleKill,
   tripleKill,
   multiKill,
+  dominating,
+  unstoppable,
+  annihilation,
+  eradication,
+  headshot,
+  killshot,
+  precisionKill,
+  tangoDown,
+  enemyEliminated,
   terroristsWin,
   counterTerroristsWin,
 }
@@ -67,6 +77,7 @@ class GameAudio {
     _active = this;
   }
   static GameAudio? _active;
+  static bool get hasActive => _active != null;
   static void interface(SoundCue cue) => _active?.play(cue);
   final _engine = SoLoud.instance;
   final _sources = <SoundCue, AudioSource>{};
@@ -102,17 +113,30 @@ class GameAudio {
 
   void syncAmbient(LevelAudioZone? zone) {
     if (!_ready || _disposed) return;
+    final duck = _announcerPlaying ? 0.45 : 1.0;
     _ambient.sync(
       zone != null && _ambientSources.containsKey(zone.asset) ? zone : null,
-      gain: volume * effectsVolume,
+      gain: volume * ambientVolume * duck,
     );
   }
 
   bool _ready = false, _disposed = false;
   double volume = 0.45;
   double effectsVolume = 0.7, footstepsVolume = 0.45;
+  double announcerVolume = 1.0, ambientVolume = 0.55, uiVolume = 0.7;
+  bool announcerEnabled = true;
   Future<void>? _initialization;
   bool get ready => _ready;
+
+  void applySettings(GameSettings settings) {
+    volume = settings.volume;
+    effectsVolume = settings.effectsVolume;
+    footstepsVolume = settings.footstepsVolume;
+    announcerVolume = settings.announcerVolume;
+    announcerEnabled = settings.announcerEnabled;
+    ambientVolume = settings.ambientVolume;
+    uiVolume = settings.uiVolume;
+  }
 
   Future<void> initialize() {
     if (_ready) return Future.value();
@@ -184,6 +208,15 @@ class GameAudio {
       SoundCue.doubleKill: 'announcer_double_kill',
       SoundCue.tripleKill: 'announcer_triple_kill',
       SoundCue.multiKill: 'announcer_multi_kill',
+      SoundCue.dominating: 'announcer_dominating',
+      SoundCue.unstoppable: 'announcer_unstoppable',
+      SoundCue.annihilation: 'announcer_annihilation',
+      SoundCue.eradication: 'announcer_eradication',
+      SoundCue.headshot: 'announcer_headshot',
+      SoundCue.killshot: 'announcer_killshot',
+      SoundCue.precisionKill: 'announcer_precision_kill',
+      SoundCue.tangoDown: 'announcer_tango_down',
+      SoundCue.enemyEliminated: 'announcer_enemy_eliminated',
       SoundCue.terroristsWin: 'terrorists_win',
       SoundCue.counterTerroristsWin: 'counter_terrorists_win',
     };
@@ -202,16 +235,35 @@ class GameAudio {
   }
 
   SoundHandle? _announcerHandle;
+  bool get _announcerPlaying {
+    final handle = _announcerHandle;
+    return handle != null &&
+        _engine.isInitialized &&
+        _engine.getIsValidVoiceHandle(handle);
+  }
+
   void play(SoundCue cue) {
     final source = _sources[cue];
-    if (!_ready || _disposed || source == null || volume == 0) return;
+    if (!_ready || _disposed || source == null || volume <= 0) return;
     if (cue.index >= SoundCue.firstBlood.index) {
+      if (!announcerEnabled || announcerVolume <= 0) return;
       final previous = _announcerHandle;
       if (previous != null && _engine.getIsValidVoiceHandle(previous)) {
         _engine.setPause(previous, true);
         unawaited(_engine.stop(previous));
       }
-      _announcerHandle = _engine.play(source, volume: volume * effectsVolume);
+      // Announcer recordings sit ~14 dB below gunfire RMS, so boost gain here.
+      final voiceGain = (volume * announcerVolume * 2.1).clamp(0.0, 1.0);
+      _announcerHandle = _engine.play(source, volume: voiceGain);
+      return;
+    }
+    final isUi =
+        cue == SoundCue.uiClick ||
+        cue == SoundCue.uiRelease ||
+        cue == SoundCue.uiHover;
+    if (isUi) {
+      final gain = (volume * uiVolume).clamp(0.0, 1.0);
+      if (gain > 0) _engine.play(source, volume: gain);
       return;
     }
     final isStep = cue == SoundCue.step || cue == SoundCue.step2;
@@ -227,11 +279,17 @@ class GameAudio {
         : cue == SoundCue.fireInTheHole
         ? 0.9
         : 1.0;
-    _engine.play(
-      source,
-      volume: volume * (isStep ? footstepsVolume : effectsVolume) * cueScale,
-      pan: isShell ? 0.22 : 0.0,
-    );
+    final duckScale = (!isStep && cue != SoundCue.kill && _announcerPlaying)
+        ? 0.55
+        : 1.0;
+    final gain =
+        (volume *
+                (isStep ? footstepsVolume : effectsVolume) *
+                cueScale *
+                duckScale)
+            .clamp(0.0, 1.0);
+    if (gain <= 0) return;
+    _engine.play(source, volume: gain, pan: isShell ? 0.22 : 0.0);
   }
 
   void stop() {

@@ -22,6 +22,10 @@ void main() {
         cubit.state.copyWith(
           sensitivity: 0.003,
           footstepsVolume: 0.2,
+          announcerVolume: 0.85,
+          announcerEnabled: false,
+          ambientVolume: 0.35,
+          uiVolume: 0.5,
           fogDensity: .025,
           fogTint: FogTint.cool,
           sunLight: 1.4,
@@ -36,11 +40,43 @@ void main() {
       expect(restored.state, const GameSettings());
     },
   );
-  test('Older saved preferences get safe graphics defaults', () {
+  test('Older saved preferences get safe graphics and audio defaults', () {
     final settings = GameSettings.fromJson({'volume': 0.6, 'fieldOfView': 80});
     expect(settings.smoothing, EdgeSmoothing.fxaa);
     expect(settings.shadows, isTrue);
     expect(settings.volume, 0.6);
+    expect(settings.announcerEnabled, isTrue);
+    expect(settings.announcerVolume, 1.0);
+    expect(settings.ambientVolume, 0.55);
+    expect(settings.uiVolume, 0.7);
+  });
+  testWidgets('Audio settings separate announcer, combat, ambient and UI mix', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const Protocol106App());
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/settings');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AUDIO'));
+    await tester.pumpAndSettle();
+    expect(find.text('KILLSTREAK & ANNOUNCER'), findsOneWidget);
+    expect(find.text('ANNOUNCER CALLOUTS'), findsOneWidget);
+    expect(find.text('ANNOUNCER VOICE VOLUME'), findsOneWidget);
+    expect(find.text('AMBIENT & ENVIRONMENT'), findsOneWidget);
+    expect(find.text('UI & MENU SOUNDS'), findsOneWidget);
+    expect(find.text('FIRST BLOOD'), findsOneWidget);
+    expect(find.text('DOUBLE KILL'), findsOneWidget);
+    expect(find.text('TRIPLE KILL'), findsOneWidget);
+    expect(find.text('RAMPAGE'), findsOneWidget);
+    expect(find.text('DOMINATING'), findsOneWidget);
+    expect(find.text('UNSTOPPABLE'), findsOneWidget);
+    expect(find.text('ANNIHILATION'), findsOneWidget);
+    expect(find.text('ERADICATION'), findsOneWidget);
+    expect(find.text('HEADSHOT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
   testWidgets('Dedicated settings page opens and returns to the range', (
     tester,

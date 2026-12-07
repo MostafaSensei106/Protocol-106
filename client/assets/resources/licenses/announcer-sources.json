@@ -40,6 +40,96 @@
     "modifications": "None; original recording"
   },
   {
+    "name": "announcer_dominating",
+    "url": "https://opengameart.org/sites/default/files/05._dominating.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "e363af384e62c1bedf589d748f0d121f31b7d8dad8f8b2128a203c65a070a85f",
+    "bytes": 253842,
+    "durationSeconds": 1.43702947845805,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_unstoppable",
+    "url": "https://opengameart.org/sites/default/files/06._unstoppable.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "f17096eceabc41d429d1f3d879872cb87619f776e8585ac60834b0407d11d00c",
+    "bytes": 330430,
+    "durationSeconds": 1.871201814058957,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_headshot",
+    "url": "https://opengameart.org/sites/default/files/09._headshot.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "09208ebb796b45789d786850c540a42e8441c2f4709a8658aa8ea2a36c141b58",
+    "bytes": 311662,
+    "durationSeconds": 1.7648072562358277,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_killshot",
+    "url": "https://opengameart.org/sites/default/files/10._killshot.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "a26d22531f0d28221b2ef8d108f9416dbbf5b89c2231cc9c75dc184e87243140",
+    "bytes": 291458,
+    "durationSeconds": 1.6502721088435375,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_precision_kill",
+    "url": "https://opengameart.org/sites/default/files/16._precision_kill.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "4325ad8ef6b6ec049a5835df9d3f9f4775b95b6b397de7d5250c0886c58c2075",
+    "bytes": 380754,
+    "durationSeconds": 2.156485260770975,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_enemy_eliminated",
+    "url": "https://opengameart.org/sites/default/files/18._enemy_eliminated.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "23333191a12f5a5a0be29b4251bccd35e40f9186bfeb60c27d618f2871b7e73d",
+    "bytes": 451450,
+    "durationSeconds": 2.5572562358276643,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_tango_down",
+    "url": "https://opengameart.org/sites/default/files/21._tango_down.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "562a9c3c8218254155dab85752f8a3377507bdd0c45e5c82c84ae468a6be404b",
+    "bytes": 358356,
+    "durationSeconds": 2.0229024943310656,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_annihilation",
+    "url": "https://opengameart.org/sites/default/files/24._annihilation.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "1cb72e2baa5448552a2803c1bfc0f912889f3680cbc623204109b527904b60de",
+    "bytes": 367206,
+    "durationSeconds": 2.0796825396825396,
+    "modifications": "None; original recording"
+  },
+  {
+    "name": "announcer_eradication",
+    "url": "https://opengameart.org/sites/default/files/26._eradication.wav",
+    "author": "VoiceBosch",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "d2704147169c52347882a4b6c0f3d29773259e068f27235365b0a18ae16364e3",
+    "bytes": 353150,
+    "durationSeconds": 2.0,
+    "modifications": "None; original recording"
+  },
+  {
     "name": "announcer_round_winner",
     "url": "https://opengameart.org/sites/default/files/19._round_winner.wav",
     "author": "VoiceBosch",

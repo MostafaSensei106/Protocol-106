@@ -127,7 +127,14 @@ class SettingBar extends StatelessWidget {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: gameText(size: 12, color: GameColors.muted)),
+          Expanded(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: gameText(size: 12, color: GameColors.muted),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(display, style: gameText(size: 12)),
         ],
       ),

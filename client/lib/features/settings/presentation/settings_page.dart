@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../../../core/audio/game_audio.dart';
 import '../../../core/rendering/sky_clock.dart';
 
 import 'package:flutter/services.dart';
@@ -10,13 +13,15 @@ import '../../../widgets/game_button.dart';
 import 'gpu_settings_panel.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.initialTab = 0});
+  final int initialTab;
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  int _tab = 0;
+  late int _tab;
+  GameAudio? _previewAudio;
   final _expanded = <String>{};
   static const _tabs = [
     'GRAPHICS',
@@ -25,6 +30,32 @@ class _SettingsPageState extends State<SettingsPage> {
     'AUDIO',
     'GAMEPLAY',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = widget.initialTab.clamp(0, _tabs.length - 1);
+    if (!GameAudio.hasActive) {
+      final audio = GameAudio();
+      _previewAudio = audio;
+      unawaited(
+        audio.initialize().catchError((Object error) {
+          debugPrint('Settings audio preview unavailable: $error');
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _previewAudio?.dispose();
+    super.dispose();
+  }
+
+  void _previewVoice(GameSettings settings, SoundCue cue) {
+    _previewAudio?.applySettings(settings);
+    GameAudio.interface(cue);
+  }
   @override
   Widget build(BuildContext context) => Focus(
     autofocus: true,
@@ -485,8 +516,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             ],
                             3 => [
                               _section(
-                                'MIX',
-                                'Recorded local weapon and movement samples.',
+                                'MASTER OUTPUT',
+                                'Control overall game loudness across all audio channels.',
                               ),
                               _slider(
                                 'MASTER VOLUME',
@@ -496,8 +527,127 @@ class _SettingsPageState extends State<SettingsPage> {
                                 1,
                                 (v) => cubit.update(s.copyWith(volume: v)),
                               ),
+                              const SizedBox(height: 12),
+                              _section(
+                                'KILLSTREAK & ANNOUNCER',
+                                'Dedicated control for First Blood, Double Kill, Triple Kill, Multi Kill, Rampage and round callouts.',
+                              ),
+                              _toggle(
+                                'ANNOUNCER CALLOUTS',
+                                'Play killstreak and round winner voice lines above combat audio.',
+                                s.announcerEnabled,
+                                (v) => cubit.update(
+                                  s.copyWith(announcerEnabled: v),
+                                ),
+                              ),
                               _slider(
-                                'WEAPON & IMPACT EFFECTS',
+                                'ANNOUNCER VOICE VOLUME',
+                                '${(s.announcerVolume * 100).round()}%',
+                                s.announcerVolume,
+                                0,
+                                1,
+                                (v) => cubit.update(
+                                  s.copyWith(announcerVolume: v),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  bottom: 18,
+                                ),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'PREVIEW CALLOUT',
+                                      style: gameText(
+                                        size: 10,
+                                        color: GameColors.muted,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'FIRST BLOOD',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.firstBlood,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'DOUBLE KILL',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.doubleKill,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'TRIPLE KILL',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.tripleKill,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'RAMPAGE',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.multiKill,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'DOMINATING',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.dominating,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'UNSTOPPABLE',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.unstoppable,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'ANNIHILATION',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.annihilation,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'ERADICATION',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.eradication,
+                                      ),
+                                    ),
+                                    GameButton(
+                                      label: 'HEADSHOT',
+                                      compact: true,
+                                      onPressed: () => _previewVoice(
+                                        s,
+                                        SoundCue.headshot,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _section(
+                                'COMBAT & WORLD MIX',
+                                'Fine-tune gunfire, movement, map ambience and interface feedback.',
+                              ),
+                              _slider(
+                                'WEAPONS & IMPACTS',
                                 '${(s.effectsVolume * 100).round()}%',
                                 s.effectsVolume,
                                 0,
@@ -515,12 +665,22 @@ class _SettingsPageState extends State<SettingsPage> {
                                   s.copyWith(footstepsVolume: v),
                                 ),
                               ),
-                              Text(
-                                'Adjust weapon, movement and interface volume.',
-                                style: gameText(
-                                  size: 11,
-                                  color: GameColors.muted,
-                                ),
+                              _slider(
+                                'AMBIENT & ENVIRONMENT',
+                                '${(s.ambientVolume * 100).round()}%',
+                                s.ambientVolume,
+                                0,
+                                1,
+                                (v) =>
+                                    cubit.update(s.copyWith(ambientVolume: v)),
+                              ),
+                              _slider(
+                                'UI & MENU SOUNDS',
+                                '${(s.uiVolume * 100).round()}%',
+                                s.uiVolume,
+                                0,
+                                1,
+                                (v) => cubit.update(s.copyWith(uiVolume: v)),
                               ),
                             ],
                             _ => [

@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../game/combat/combat_announcer.dart';
 import 'weapon_state.dart';
 
 part 'training_state.freezed.dart';
@@ -45,6 +46,9 @@ abstract class TrainingState with _$TrainingState {
     @Default('') String bannerSubtitle,
     @Default(0) double bannerTime,
     @Default(false) bool roundBanner,
+    Announcement? bannerKind,
+    @Default(0) int bannerStreak,
+    @Default(0) int bannerSequence,
     @Default('') String notice,
     @Default('') String pickupPrompt,
     @Default(['M4A1', 'M1911']) List<String> slots,

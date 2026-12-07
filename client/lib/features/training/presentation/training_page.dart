@@ -80,9 +80,7 @@ class _TrainingPageState extends State<TrainingPage> {
     }
     _game.onSound = _audio.play;
     final settings = context.read<SettingsCubit>().state;
-    _audio.volume = settings.volume;
-    _audio.effectsVolume = settings.effectsVolume;
-    _audio.footstepsVolume = settings.footstepsVolume;
+    _audio.applySettings(settings);
     unawaited(
       _audio.initialize().catchError((Object error) {
         debugPrint('Menu audio unavailable: $error');
@@ -110,9 +108,7 @@ class _TrainingPageState extends State<TrainingPage> {
         if (_disposed) return;
         _loaded = true;
         try {
-          _audio.volume = settings.volume;
-          _audio.effectsVolume = settings.effectsVolume;
-          _audio.footstepsVolume = settings.footstepsVolume;
+          _audio.applySettings(settings);
           await _audio.initialize();
           await _audio.prepareLevelAudio(
             _game.level?.metadata.audioZones ?? [],
@@ -326,9 +322,7 @@ class _TrainingPageState extends State<TrainingPage> {
       aimBlend: _world?.aimProgress ?? (_game.input.aiming ? 1.0 : 0.0),
       adsMultiplier: _game.weapon.type.adsSensitivity,
     );
-    _audio.volume = settings.volume;
-    _audio.effectsVolume = settings.effectsVolume;
-    _audio.footstepsVolume = settings.footstepsVolume;
+    _audio.applySettings(settings);
     _game.advance(dt);
     _audio.syncAmbient(_game.regions?.activeAudioZone);
     final viewport = MediaQuery.sizeOf(context);
@@ -339,11 +333,7 @@ class _TrainingPageState extends State<TrainingPage> {
   Widget build(
     BuildContext context,
   ) => BlocListener<SettingsCubit, GameSettings>(
-    listener: (_, settings) {
-      _audio.volume = settings.volume;
-      _audio.effectsVolume = settings.effectsVolume;
-      _audio.footstepsVolume = settings.footstepsVolume;
-    },
+    listener: (_, settings) => _audio.applySettings(settings),
     child: BlocProvider.value(
       value: _game,
       child: Focus(
@@ -424,15 +414,25 @@ class _TrainingPageState extends State<TrainingPage> {
                 builder: (context, state) => switch (state.phase) {
                   GamePhase.ready || GamePhase.paused => TrainingMenu(
                     state: state,
+                    mapName: widget.launch?.map.name ?? _game.level?.name,
+                    modeLabel:
+                        widget.launch?.mode.label ??
+                        (state.tactical ? 'TACTICAL RANGE' : 'TRAINING'),
                     onStart: () => unawaited(_begin()),
                     onReturn: widget.launch != null
                         ? () => Navigator.of(context).pop()
                         : null,
                     onSettings: _openSettings,
-                    onTactical: () => unawaited(_begin(tactical: true)),
-                    onDrill: () {
-                      unawaited(_begin(drill: true));
-                    },
+                    onTactical:
+                        state.phase == GamePhase.ready || widget.launch == null
+                        ? () => unawaited(_begin(tactical: true))
+                        : null,
+                    onDrill:
+                        state.phase == GamePhase.ready || widget.launch == null
+                        ? () {
+                            unawaited(_begin(drill: true));
+                          }
+                        : null,
                     onReset: () {
                       _game.reset();
                       unawaited(_begin());

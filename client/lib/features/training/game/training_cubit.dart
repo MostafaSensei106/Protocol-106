@@ -54,14 +54,30 @@ class TrainingTarget {
 class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit() : super(const TrainingState()) {
     _resetPickups();
-    announcer.onAnnounce = (event) => onSound?.call(switch (event) {
-      Announcement.firstBlood => SoundCue.firstBlood,
-      Announcement.doubleKill => SoundCue.doubleKill,
-      Announcement.tripleKill => SoundCue.tripleKill,
-      Announcement.multiKill => SoundCue.multiKill,
-      Announcement.terroristsWin => SoundCue.terroristsWin,
-      Announcement.counterTerroristsWin => SoundCue.counterTerroristsWin,
-    });
+    announcer.onAnnounce = (event) {
+      const highCycle = [
+        SoundCue.annihilation,
+        SoundCue.eradication,
+        SoundCue.unstoppable,
+        SoundCue.dominating,
+        SoundCue.multiKill,
+      ];
+      onSound?.call(switch (event) {
+        Announcement.firstBlood => SoundCue.firstBlood,
+        Announcement.doubleKill => SoundCue.doubleKill,
+        Announcement.tripleKill => SoundCue.tripleKill,
+        Announcement.multiKill => SoundCue.killshot,
+        Announcement.rampage => SoundCue.multiKill,
+        Announcement.dominating => SoundCue.dominating,
+        Announcement.unstoppable => SoundCue.unstoppable,
+        Announcement.annihilation => SoundCue.annihilation,
+        Announcement.eradication => SoundCue.eradication,
+        Announcement.godlike =>
+          highCycle[announcer.currentStreak % highCycle.length],
+        Announcement.terroristsWin => SoundCue.terroristsWin,
+        Announcement.counterTerroristsWin => SoundCue.counterTerroristsWin,
+      });
+    };
   }
   ArenaLayout arena = ArenaLayout();
   LevelManifest? level;
@@ -873,10 +889,21 @@ class TrainingCubit extends Cubit<TrainingState> {
         }
       }
       destroyed++;
-      announcer.kill();
+      final triggeredStreak = announcer.kill();
       score += 100;
       scoreAward += 100;
       onSound?.call(SoundCue.kill);
+      if (!triggeredStreak && announcer.canPlayCallout) {
+        if (hitHead) {
+          onSound?.call(
+            destroyed.isEven ? SoundCue.precisionKill : SoundCue.headshot,
+          );
+        } else if (destroyed % 2 == 0) {
+          onSound?.call(
+            destroyed % 4 == 0 ? SoundCue.tangoDown : SoundCue.enemyEliminated,
+          );
+        }
+      }
     } else {
       onSound?.call(SoundCue.hit);
     }
@@ -886,9 +913,12 @@ class TrainingCubit extends Cubit<TrainingState> {
   void _publish() => emit(
     state.copyWith(
       bannerTitle: announcer.current?.title ?? '',
-      bannerSubtitle: announcer.current?.subtitle ?? '',
+      bannerSubtitle: announcer.currentSubtitle,
       bannerTime: announcer.remaining,
       roundBanner: announcer.current?.roundResult ?? false,
+      bannerKind: announcer.current,
+      bannerStreak: announcer.currentStreak,
+      bannerSequence: announcer.sequence,
       health: session.player.vitals.health,
       armor: session.player.vitals.armor,
       helmet: session.player.vitals.helmet,

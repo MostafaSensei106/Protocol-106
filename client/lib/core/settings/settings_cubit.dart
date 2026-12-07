@@ -42,6 +42,9 @@ class SettingsCubit extends Cubit<GameSettings> {
           temperature: decoded.temperature.clamp(-1, 1),
           effectsVolume: decoded.effectsVolume.clamp(0, 1),
           footstepsVolume: decoded.footstepsVolume.clamp(0, 1),
+          announcerVolume: decoded.announcerVolume.clamp(0, 1),
+          ambientVolume: decoded.ambientVolume.clamp(0, 1),
+          uiVolume: decoded.uiVolume.clamp(0, 1),
           weaponSway: decoded.weaponSway.clamp(0, 1),
           crosshairScale: decoded.crosshairScale.clamp(0.6, 1.5),
           frameRateLimit: [30, 60, 120].contains(decoded.frameRateLimit)
