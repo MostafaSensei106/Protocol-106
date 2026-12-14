@@ -83,6 +83,7 @@ class _PreviewState extends State<Preview> {
     await SystemNavigator.pop();
   }
 
+  static const lampCapture = bool.fromEnvironment('LAMP_CAPTURE');
   static const mapCapture = bool.fromEnvironment('MAP_CAPTURE');
   static const waterCapture = bool.fromEnvironment('WATER_CAPTURE');
   static const economy = bool.fromEnvironment('ECONOMY_CAPTURE');
@@ -394,7 +395,7 @@ class _PreviewState extends State<Preview> {
               cameraBuilder: (_) => widget.world.camera(_previewSettings),
               onTick: (_, dt) {
                 if (finished) return;
-                if (mapCapture || waterCapture) {
+                if (lampCapture || mapCapture || waterCapture) {
                   age += dt.clamp(0, .1);
                   if (age > 3 && !finished) {
                     finished = true;
@@ -405,7 +406,9 @@ class _PreviewState extends State<Preview> {
                     }
                     unawaited(
                       captureFrame(
-                        waterCapture
+                        lampCapture
+                            ? 'night_lamps'
+                            : waterCapture
                             ? 'fft_water_range'
                             : 'map_${widget.game.level?.id ?? 'range_106'}',
                       ).then((_) => _finishCapture()),
@@ -467,7 +470,18 @@ class _PreviewState extends State<Preview> {
                   }
                 }
                 widget.game.advance(dt);
-                if (waterCapture) {
+                if (lampCapture) {
+                  _previewSettings = const GameSettings(
+                    graphicsPreset: GraphicsPreset.high,
+                    timeOfDay: 18.4,
+                    fogEnabled: false,
+                    adaptiveQuality: false,
+                    weaponSway: 0,
+                  );
+                  widget.game.player.position.setValues(12, 4, -9);
+                  widget.game.player.yaw = -.95;
+                  widget.game.player.pitch = -.4;
+                } else if (waterCapture) {
                   widget.game.player.position.setValues(25, -1.8, 0);
                   widget.game.player.yaw = .04;
                   widget.game.player.pitch = -.025;

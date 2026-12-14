@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 import '../game/training_state.dart';
 import '../game/training_drill.dart';
 import '../game/weapon_state.dart';
@@ -23,6 +24,7 @@ class TrainingHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mobile = usesTouchControls;
     final settings = context.watch<SettingsCubit>().state;
     final hit = state.hitMarker > 0 && settings.hitMarkers;
     return SafeArea(
@@ -31,16 +33,16 @@ class TrainingHud extends StatelessWidget {
           CombatBanner(state: state),
           if (drill case final drill? when drill.phase != DrillPhase.idle)
             Positioned(
-              top: 16,
-              left: 60,
-              right: 170,
+              top: mobile ? 50 : 16,
+              left: mobile ? 160 : 60,
+              right: mobile ? 140 : 170,
               child: IgnorePointer(
                 child: Text(
                   drill.phase == DrillPhase.running
                       ? 'DRILL  ${drill.remaining.ceil()}s'
                       : 'DRILL COMPLETE  ${drill.result!.score} PTS  '
                             '${(drill.accuracy * 100).round()}%  '
-                            '${drill.result!.targets} TARGETS · ESC TO RETRY',
+                            '${drill.result!.targets} TARGETS${mobile ? '' : ' · ESC TO RETRY'}',
                   style: gameText(size: 10, color: GameColors.teal),
                 ),
               ),
@@ -120,8 +122,9 @@ class TrainingHud extends StatelessWidget {
               child: Semantics(
                 button: true,
                 label: 'Pause training',
+                excludeSemantics: true,
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(mobile ? 14 : 8),
                   child: Text('Ⅱ', style: gameText(size: 18)),
                 ),
               ),
@@ -139,13 +142,18 @@ class TrainingHud extends StatelessWidget {
           ),
           if (state.tactical)
             Positioned(
-              top: 62,
-              left: 20,
+              top: mobile ? 4 : 62,
+              left: mobile ? 72 : 20,
               child: GestureDetector(
                 onTap: onBuy,
-                child: Text(
-                  '${state.roundLabel}\nB  EQUIPMENT / BUY AT SPAWN',
-                  style: gameText(size: 11),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: mobile ? 12 : 0),
+                  child: Text(
+                    mobile
+                        ? 'EQUIPMENT  ·  \$${state.money}'
+                        : '${state.roundLabel}\nB  EQUIPMENT / BUY AT SPAWN',
+                    style: gameText(size: 11),
+                  ),
                 ),
               ),
             ),
@@ -157,88 +165,98 @@ class TrainingHud extends StatelessWidget {
                 ),
               ),
             ),
-          Positioned(
-            left: 20,
-            bottom: 53,
-            child: IgnorePointer(
-              child: Text(
-                'Q  FLASH ${state.flashCount}     E  SMOKE ${state.smokeCount}',
-                style: gameText(size: 10),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 20,
-            bottom: 16,
-            child: IgnorePointer(
-              child: Text(
-                '+ ${state.health}${state.tactical ? '   ARMOR ${state.armor}   \$${state.money}' : ''}',
-                style: gameText(
-                  size: state.tactical ? 17 : 24,
-                  weight: FontWeight.w700,
+          if (!mobile)
+            Positioned(
+              left: 20,
+              bottom: 53,
+              child: IgnorePointer(
+                child: Text(
+                  'Q  FLASH ${state.flashCount}     E  SMOKE ${state.smokeCount}',
+                  style: gameText(size: 10),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            right: 20,
-            bottom: 16,
-            child: IgnorePointer(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < state.slots.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        Text(
-                          '${i + 1} ${state.slots[i]}',
-                          style: gameText(
-                            size: 9,
-                            color: state.slots[i] == state.weapon.label
-                                ? GameColors.teal
-                                : GameColors.muted,
-                            weight: state.slots[i] == state.weapon.label
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ],
+          if (!mobile)
+            Positioned(
+              left: 20,
+              bottom: 16,
+              child: IgnorePointer(
+                child: Text(
+                  '+ ${state.health}${state.tactical ? '   ARMOR ${state.armor}   \$${state.money}' : ''}',
+                  style: gameText(
+                    size: state.tactical ? 17 : 24,
+                    weight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 4),
-                  Text(state.weapon.label, style: gameText(size: 10)),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}${state.tactical ? '  +${state.reserveAmmo} ${state.weapon == WeaponType.shotgun ? 'SHELLS' : 'MAGS'}' : ''}',
-                    style: gameText(
-                      size: 26,
-                      weight: FontWeight.w700,
-                      color: state.ammo < 6
-                          ? GameColors.accent
-                          : GameColors.ink,
-                    ),
-                  ),
-                  if (state.reloading) ...[
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      width: 90,
-                      height: 2,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: state.reloadProgress,
-                          child: Container(color: GameColors.ink),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
+          if (!mobile)
+            Positioned(
+              right: 20,
+              bottom: 16,
+              child: IgnorePointer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < state.slots.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          Text(
+                            '${i + 1} ${state.slots[i]}',
+                            style: gameText(
+                              size: 9,
+                              color: state.slots[i] == state.weapon.label
+                                  ? GameColors.teal
+                                  : GameColors.muted,
+                              weight: state.slots[i] == state.weapon.label
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(state.weapon.label, style: gameText(size: 10)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}${state.tactical ? '  +${state.reserveAmmo} ${state.weapon == WeaponType.shotgun ? 'SHELLS' : 'MAGS'}' : ''}',
+                      style: gameText(
+                        size: 26,
+                        weight: FontWeight.w700,
+                        color: state.ammo < 6
+                            ? GameColors.accent
+                            : GameColors.ink,
+                      ),
+                    ),
+                    if (state.reloading) ...[
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: 90,
+                        height: 2,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: state.reloadProgress,
+                            child: Container(color: GameColors.ink),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          if (mobile)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 8,
+              child: IgnorePointer(child: _MobileStatus(state: state)),
+            ),
           if (!state.aiming || hit)
             Center(
               child: IgnorePointer(
@@ -273,7 +291,9 @@ class TrainingHud extends StatelessWidget {
                   ),
                   color: const Color(0x7710191e),
                   child: Text(
-                    state.pickupPrompt,
+                    mobile
+                        ? state.pickupPrompt.replaceFirst('F  ', 'PICK UP  ')
+                        : state.pickupPrompt,
                     textAlign: TextAlign.center,
                     style: gameText(size: 11),
                   ),
@@ -284,6 +304,98 @@ class TrainingHud extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MobileStatus extends StatelessWidget {
+  const _MobileStatus({required this.state});
+  final TrainingState state;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Container(
+        width: 116,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0x9910191e),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '+ ${state.health}',
+              style: gameText(
+                size: 16,
+                weight: FontWeight.w800,
+                color: state.health < 30 ? GameColors.accent : GameColors.ink,
+              ),
+            ),
+            if (state.tactical)
+              Text(
+                'ARMOR ${state.armor}',
+                style: gameText(size: 8, color: GameColors.muted),
+              ),
+            const SizedBox(height: 5),
+            SizedBox(
+              height: 3,
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: (state.health / 100).clamp(0, 1),
+                child: const ColoredBox(color: GameColors.teal),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 240),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0x9910191e),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${state.weapon.label}  ·  ${state.flashCount} FLASH / ${state.smokeCount} SMOKE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: gameText(size: 8, color: GameColors.muted),
+                ),
+                Text(
+                  '${state.ammo} / ${state.tactical ? state.reserveAmmo : state.weapon.magazine}',
+                  style: gameText(
+                    size: 22,
+                    weight: FontWeight.w800,
+                    color: state.ammo < 6 ? GameColors.accent : GameColors.ink,
+                  ),
+                ),
+                if (state.reloading)
+                  SizedBox(
+                    width: 100,
+                    height: 3,
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: state.reloadProgress.clamp(0, 1),
+                      child: const ColoredBox(color: GameColors.teal),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _Crosshair extends CustomPainter {

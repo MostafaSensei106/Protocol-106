@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 import 'gpu_settings_panel.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -74,10 +75,13 @@ class _SettingsPageState extends State<SettingsPage> {
         child: BlocBuilder<SettingsCubit, GameSettings>(
           builder: (context, s) {
             final cubit = context.read<SettingsCubit>();
+            final mobile = usesTouchControls;
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 22, 28, 16),
+                  padding: mobile
+                      ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
+                      : const EdgeInsets.fromLTRB(28, 22, 28, 16),
                   child: Row(
                     children: [
                       GameButton(
@@ -85,7 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         compact: true,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
-                      const SizedBox(width: 22),
+                      SizedBox(width: mobile ? 12 : 22),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,15 +97,19 @@ class _SettingsPageState extends State<SettingsPage> {
                             Text(
                               'SETTINGS',
                               style: gameText(
-                                size: 26,
+                                size: mobile ? 18 : 26,
                                 weight: FontWeight.w800,
                                 spacing: 2,
                               ),
                             ),
-                            Text(
-                              'FIELD LAB / PERSONAL SETUP',
-                              style: gameText(size: 9, color: GameColors.teal),
-                            ),
+                            if (!mobile)
+                              Text(
+                                'FIELD LAB / PERSONAL SETUP',
+                                style: gameText(
+                                  size: 9,
+                                  color: GameColors.teal,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -119,16 +127,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     horizontal: 28,
                     vertical: 16,
                   ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: List.generate(
-                      _tabs.length,
-                      (i) => GameButton(
-                        label: _tabs[i],
-                        compact: true,
-                        primary: _tab == i,
-                        onPressed: () => setState(() => _tab = i),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(
+                        _tabs.length,
+                        (i) => GameButton(
+                          label: _tabs[i],
+                          compact: true,
+                          primary: _tab == i,
+                          onPressed: () => setState(() => _tab = i),
+                        ),
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 import '../game/training_state.dart';
 import 'range_backdrop.dart';
 
@@ -124,6 +125,7 @@ class _PauseOverlay extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 760;
+              final short = usesTouchControls && constraints.maxHeight < 500;
               return SingleChildScrollView(
                 padding: EdgeInsets.all(compact ? 18 : 32),
                 child: Center(
@@ -133,8 +135,8 @@ class _PauseOverlay extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _header(location, mode, compact),
-                        const SizedBox(height: 22),
-                        if (compact) ...[
+                        SizedBox(height: short ? 12 : 22),
+                        if (compact && !short) ...[
                           _actionsColumn(),
                           const SizedBox(height: 18),
                           _telemetryCard(accuracy, '$minutes:$seconds'),
@@ -243,7 +245,7 @@ class _PauseOverlay extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
           ),
           child: Text(
-            'ESC  RESUME',
+            usesTouchControls ? 'TAP RESUME TO CONTINUE' : 'ESC  RESUME',
             style: gameText(size: 10, color: GameColors.muted),
           ),
         ),
@@ -391,16 +393,27 @@ class _PauseOverlay extends StatelessWidget {
           spacing: 14,
           runSpacing: 10,
           children: [
-            for (final item in const [
-              ('WASD', 'MOVE'),
-              ('SHIFT', 'SPRINT'),
-              ('LMB / RMB', 'FIRE / AIM'),
-              ('R', 'RELOAD'),
-              ('Q / E', 'FLASH / SMOKE'),
-              ('F / G', 'SWAP / DROP'),
-              ('B', 'EQUIPMENT'),
-              ('ESC', 'RESUME'),
-            ])
+            for (final item
+                in usesTouchControls
+                    ? const [
+                        ('LEFT THUMB', 'MOVE'),
+                        ('RIGHT SWIPE', 'LOOK'),
+                        ('HOLD FIRE + DRAG', 'FIRE / LOOK'),
+                        ('HOLD AIM', 'ADS'),
+                        ('HOLD SPRINT', 'RUN'),
+                        ('HOLD CROUCH', 'CROUCH'),
+                        ('SWAP', 'CHANGE WEAPON'),
+                      ]
+                    : const [
+                        ('WASD', 'MOVE'),
+                        ('SHIFT', 'SPRINT'),
+                        ('LMB / RMB', 'FIRE / AIM'),
+                        ('R', 'RELOAD'),
+                        ('Q / E', 'FLASH / SMOKE'),
+                        ('F / G', 'SWAP / DROP'),
+                        ('B', 'EQUIPMENT'),
+                        ('ESC', 'RESUME'),
+                      ])
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(

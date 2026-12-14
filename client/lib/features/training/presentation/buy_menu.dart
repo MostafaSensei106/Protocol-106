@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../game/economy/purchase_service.dart';
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 import '../game/training_cubit.dart';
 
 /// The shop reads the ledger; only the purchase service changes equipment.
@@ -92,7 +93,7 @@ class _BuyMenuState extends State<BuyMenu> {
                               child: Text(
                                 'EQUIPMENT  /  \$${account.wallet.balance}',
                                 style: gameText(
-                                  size: 24,
+                                  size: usesTouchControls ? 17 : 24,
                                   weight: FontWeight.w700,
                                 ),
                               ),
@@ -102,7 +103,9 @@ class _BuyMenuState extends State<BuyMenu> {
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Text(
-                                  'CLOSE  [B / ESC]',
+                                  usesTouchControls
+                                      ? 'CLOSE'
+                                      : 'CLOSE  [B / ESC]',
                                   style: gameText(size: 12),
                                 ),
                               ),
@@ -162,7 +165,7 @@ class _BuyMenuState extends State<BuyMenu> {
                               const SizedBox(height: 20),
                             ],
                             Text(
-                              'REFUND UNUSED PURCHASES  [BACKSPACE: LAST]',
+                              usesTouchControls ? 'REFUND UNUSED PURCHASES' : 'REFUND UNUSED PURCHASES  [BACKSPACE: LAST]',
                               style: gameText(
                                 size: 12,
                                 weight: FontWeight.w700,
@@ -214,7 +217,7 @@ class _BuyMenuState extends State<BuyMenu> {
       children: [
         GameButton(
           label:
-              '[${_labels[ShopItem.catalog.indexOf(item)]}] ${item.label}  \$${item.price}',
+              '${usesTouchControls ? '' : '[${_labels[ShopItem.catalog.indexOf(item)]}] '}${item.label}  \$${item.price}',
           onPressed: () => widget.game.buy(_nextCommand, item.id),
         ),
         if (status != PurchaseStatus.success)

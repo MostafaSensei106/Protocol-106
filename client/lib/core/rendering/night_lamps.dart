@@ -8,7 +8,9 @@ final class NightLamps {
   final _lights = <SpotLight>[];
   PhysicallyBasedMaterial? _bulb;
 
-  void add(Scene scene, Vector3 foot) {
+  void add(Scene scene, Vector3 foot) => scene.add(create(foot));
+
+  Node create(Vector3 foot) {
     final metal = PhysicallyBasedMaterial()
       ..baseColorFactor = Vector4(.045, .055, .065, 1)
       ..metallicFactor = .65
@@ -46,19 +48,21 @@ final class NightLamps {
     final root = Node(name: 'night lamp')..position = foot;
     root
       ..add(box('lamp pole', Vector3(.16, 3.8, .16), Vector3(0, 1.9, 0), metal))
+      ..add(box('lamp arm', Vector3(.6, .12, .12), Vector3(.3, 3.8, 0), metal))
       ..add(
-        box('lamp housing', Vector3(.75, .16, .48), Vector3(0, 3.8, 0), metal),
+        box('lamp housing', Vector3(.75, .16, .48), Vector3(.6, 3.8, 0), metal),
       )
       ..add(
-        box('lamp diffuser', Vector3(.6, .045, .36), Vector3(0, 3.69, 0), bulb)
+        box('lamp diffuser', Vector3(.6, .045, .36), Vector3(.6, 3.69, 0), bulb)
           ..shadowCastingMode = ShadowCastingMode.off,
       )
       ..add(
         Node(name: 'night emitter')
-          ..position = Vector3(0, 3.55, 0)
+          // Keep the source below the diffuser and outside the opaque pole.
+          ..position = Vector3(.6, 3.55, 0)
           ..addComponent(SpotLightComponent(light)),
       );
-    scene.add(root);
+    return root;
   }
 
   void update(double gain, {bool shadows = false}) {

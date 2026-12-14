@@ -54,6 +54,7 @@ void main() {
       expect(closed, isTrue);
       expect(tester.takeException(), isNull);
     },
+    variant: TargetPlatformVariant({TargetPlatform.linux}),
   );
 
   testWidgets(
@@ -95,5 +96,6 @@ void main() {
       expect(find.textContaining('MAGS'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
+    variant: TargetPlatformVariant({TargetPlatform.linux}),
   );
 }

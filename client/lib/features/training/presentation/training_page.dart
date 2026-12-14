@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -16,6 +15,7 @@ import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
 import '../../../game/session/game_launch.dart';
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 import '../game/training_cubit.dart';
 import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
@@ -49,9 +49,7 @@ class _TrainingPageState extends State<TrainingPage> {
   bool _showPerformance = true;
   int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
-  bool get _touch =>
-      defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _touch => usesTouchControls;
 
   /// A screen swipe spans far fewer pixels than a mouse flick, so touch input
   /// needs a little more gain to turn the same amount. Mouse and touch still
@@ -466,7 +464,7 @@ class _TrainingPageState extends State<TrainingPage> {
                         onBuy: _game.session.tactical ? _toggleBuy : null,
                         drill: _game.drill,
                       ),
-                      if (_showPerformance && _world != null)
+                      if (_showPerformance && !_touch && _world != null)
                         Positioned(
                           top: 54,
                           left: 20,

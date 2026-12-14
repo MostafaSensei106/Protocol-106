@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../game/session/game_launch.dart';
 import '../../../widgets/game_button.dart';
+import '../../../widgets/game_layout.dart';
 
 class GameLobbyPage extends StatefulWidget {
   const GameLobbyPage({super.key, this.onDeploy, this.onSettings});
@@ -59,6 +60,13 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 850;
+              final mobile = usesTouchControls;
+              if (mobile && !_setup) return _mobileHome(constraints);
+              final choiceWidth = mobile && constraints.maxWidth > 600
+                  ? (constraints.maxWidth - 56) / 2
+                  : compact
+                  ? constraints.maxWidth - 44
+                  : 310.0;
               return SingleChildScrollView(
                 padding: EdgeInsets.all(compact ? 22 : 42),
                 child: Center(
@@ -102,7 +110,13 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                             ),
                           ],
                         ),
-                        SizedBox(height: compact ? 42 : 66),
+                        SizedBox(
+                          height: mobile
+                              ? 20
+                              : compact
+                              ? 42
+                              : 66,
+                        ),
                         if (!_setup) ...[
                           Text(
                             'ENTER THE FIELD',
@@ -183,9 +197,7 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                                 (mode) => mode.available,
                               ))
                                 SizedBox(
-                                  width: compact
-                                      ? constraints.maxWidth - 44
-                                      : 310,
+                                  width: choiceWidth,
                                   child: _Choice(
                                     selected: _mode == mode,
                                     label: mode.label,
@@ -219,7 +231,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                                 if (_map.id == 'custom') _map,
                               ])
                                 SizedBox(
-                                  width: compact
+                                  width: mobile
+                                      ? choiceWidth
+                                      : compact
                                       ? constraints.maxWidth - 44
                                       : 280,
                                   child: _Choice(
@@ -303,6 +317,115 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
       ],
     ),
   );
+
+  Widget _mobileHome(BoxConstraints constraints) {
+    final landscape = constraints.maxWidth > constraints.maxHeight;
+    final identity = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'READY FOR DEPLOYMENT',
+          style: gameText(size: 10, color: GameColors.teal),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'PROTOCOL\n106',
+          style: gameText(
+            size: landscape ? 48 : 64,
+            weight: FontWeight.w900,
+            spacing: -2,
+          ).copyWith(height: .95),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Choose your ground. Make every shot count.',
+          style: gameText(
+            size: 11,
+            color: GameColors.muted,
+          ).copyWith(height: 1.5),
+        ),
+      ],
+    );
+    final location = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xc0152027),
+        border: Border.all(color: GameColors.line),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'TRAINING / LOCAL PLAY',
+            style: gameText(size: 9, color: GameColors.teal),
+          ),
+          const SizedBox(height: 10),
+          Text(_map.name, style: gameText(size: 22, weight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Text(
+            _map.subtitle,
+            style: gameText(size: 11, color: GameColors.muted),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: GameButton(
+              label: 'PLAY GAME  →',
+              primary: true,
+              onPressed: () => setState(() => _setup = true),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                'P / 106',
+                style: gameText(size: 16, weight: FontWeight.w900),
+              ),
+              const Spacer(),
+              GameButton(
+                label: 'SETTINGS',
+                compact: true,
+                onPressed: _settings,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: SingleChildScrollView(
+              child: landscape
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: identity),
+                        const SizedBox(width: 24),
+                        Expanded(child: location),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 32),
+                        identity,
+                        const SizedBox(height: 32),
+                        location,
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _featured(bool compact) => Container(
     width: compact ? double.infinity : 500,

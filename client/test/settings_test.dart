@@ -60,6 +60,7 @@ void main() {
     await tester.pumpWidget(const Protocol106App());
     tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/settings');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('AUDIO'));
     await tester.tap(find.text('AUDIO'));
     await tester.pumpAndSettle();
     expect(find.text('KILLSTREAK & ANNOUNCER'), findsOneWidget);
@@ -86,6 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.text('EDGE SMOOTHING'), findsOneWidget);
+    await tester.ensureVisible(find.text('AUDIO'));
     await tester.tap(find.text('AUDIO'));
     await tester.pumpAndSettle();
     expect(find.text('MASTER VOLUME'), findsOneWidget);
