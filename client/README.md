@@ -3,6 +3,10 @@
 Native Flutter first-person training sandbox built with Flutter Scene and flutter_bloc. It runs locally without starting the Go backend.
 
 Phase 0 decisions and remaining gates: [foundation and visual identity](docs/phase-0/README.md).
+The next increment is [Phase 1 controls and weapon definitions](docs/phase-1/README.md).
+Open Settings → Controls to rebind keys or choose hold/toggle aim and crouch.
+Press **V** to cycle supported weapon fire modes. Weapon tuning is centralized in
+`assets/data/weapons.json`; restart the game after editing it.
 The menus now use original tactical artwork with locally bundled Rajdhani,
 Barlow and Cairo from Google Fonts. Artwork prompts and font source hashes live
 under `assets/ui/` and `assets/fonts/`. Performance benchmarking is currently

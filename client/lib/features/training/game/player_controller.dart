@@ -22,6 +22,7 @@ class GameInput {
     if (pressed && !firing) fireRequested = true;
     firing = pressed;
   }
+
   void setMouseButtons(int buttons) {
     setFire(buttons & 1 != 0);
     aiming = buttons & 2 != 0;
@@ -160,6 +161,7 @@ class PlayerController {
         input.forward > 0.1 &&
         !input.aiming &&
         !input.firing &&
+        !input.fireRequested &&
         !crouching;
 
     final groundForward = Vector3(math.sin(yaw), 0, math.cos(yaw));

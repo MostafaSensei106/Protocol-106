@@ -510,13 +510,28 @@ class _SettingsPageState extends State<SettingsPage> {
                               _slider(
                                 'AIM SENSITIVITY MULTIPLIER',
                                 '${s.adsSensitivityScale.toStringAsFixed(2)}×',
-                                s.adsSensitivityScale, .25, 1.5,
-                                (value) => cubit.update(s.copyWith(adsSensitivityScale: value)),
+                                s.adsSensitivityScale,
+                                .25,
+                                1.5,
+                                (value) => cubit.update(
+                                  s.copyWith(adsSensitivityScale: value),
+                                ),
                               ),
-                              _toggle('TOGGLE AIM', 'Press aim once to raise sights, again to lower them.',
-                                s.toggleAim, (value) => cubit.update(s.copyWith(toggleAim: value))),
-                              _toggle('TOGGLE CROUCH', 'Press crouch once to lower your stance, again to stand.',
-                                s.toggleCrouch, (value) => cubit.update(s.copyWith(toggleCrouch: value))),
+                              _toggle(
+                                'TOGGLE AIM',
+                                'Press aim once to raise sights, again to lower them.',
+                                s.toggleAim,
+                                (value) =>
+                                    cubit.update(s.copyWith(toggleAim: value)),
+                              ),
+                              _toggle(
+                                'TOGGLE CROUCH',
+                                'Press crouch once to lower your stance, again to stand.',
+                                s.toggleCrouch,
+                                (value) => cubit.update(
+                                  s.copyWith(toggleCrouch: value),
+                                ),
+                              ),
                               _section(
                                 'KEYBOARD MAP',
                                 'Choose the keys used in the training arena.',

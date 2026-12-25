@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../widgets/game_button.dart';
+import '../../../core/input/game_actions.dart';
 import '../../../widgets/game_layout.dart';
 import '../game/training_state.dart';
 import 'range_backdrop.dart';
@@ -17,12 +18,14 @@ class TrainingMenu extends StatelessWidget {
     this.onReturn,
     this.mapName,
     this.modeLabel,
+    this.bindings,
   });
 
   final TrainingState state;
   final VoidCallback onStart, onReset, onSettings;
   final VoidCallback? onDrill, onTactical, onReturn;
   final String? mapName, modeLabel;
+  final GameBindings? bindings;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +40,7 @@ class TrainingMenu extends StatelessWidget {
         onReturn: onReturn,
         mapName: mapName,
         modeLabel: modeLabel,
+        bindings: bindings,
       );
     }
     return RangeBackdrop(
@@ -91,12 +95,14 @@ class _PauseOverlay extends StatelessWidget {
     this.onReturn,
     this.mapName,
     this.modeLabel,
+    this.bindings,
   });
 
   final TrainingState state;
   final VoidCallback onResume, onReset, onSettings;
   final VoidCallback? onDrill, onTactical, onReturn;
   final String? mapName, modeLabel;
+  final GameBindings? bindings;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +147,7 @@ class _PauseOverlay extends StatelessWidget {
                           const SizedBox(height: 18),
                           _telemetryCard(accuracy, '$minutes:$seconds'),
                           const SizedBox(height: 18),
-                          _controlsCard(),
+                          _controlsCard(bindings ?? GameBindings()),
                         ] else
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +165,7 @@ class _PauseOverlay extends StatelessWidget {
                                       '$minutes:$seconds',
                                     ),
                                     const SizedBox(height: 16),
-                                    _controlsCard(),
+                                    _controlsCard(bindings ?? GameBindings()),
                                   ],
                                 ),
                               ),
@@ -374,7 +380,7 @@ class _PauseOverlay extends StatelessWidget {
     ),
   );
 
-  Widget _controlsCard() => Container(
+  Widget _controlsCard(GameBindings keys) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: const Color(0xe0121c22),
@@ -399,19 +405,29 @@ class _PauseOverlay extends StatelessWidget {
                         ('LEFT THUMB', 'MOVE'),
                         ('RIGHT SWIPE', 'LOOK'),
                         ('HOLD FIRE + DRAG', 'FIRE / LOOK'),
-                        ('HOLD AIM', 'ADS'),
+                        ('AIM', 'ADS'),
                         ('HOLD SPRINT', 'RUN'),
-                        ('HOLD CROUCH', 'CROUCH'),
+                        ('CROUCH', 'STANCE'),
                         ('SWAP', 'CHANGE WEAPON'),
                       ]
-                    : const [
-                        ('WASD', 'MOVE'),
-                        ('SHIFT', 'SPRINT'),
+                    : [
+                        (
+                          '${keys.label(GameAction.forward)}${keys.label(GameAction.left)}${keys.label(GameAction.backward)}${keys.label(GameAction.right)}',
+                          'MOVE',
+                        ),
+                        (keys.label(GameAction.sprint), 'SPRINT'),
                         ('LMB / RMB', 'FIRE / AIM'),
-                        ('R', 'RELOAD'),
-                        ('Q / E', 'FLASH / SMOKE'),
-                        ('F / G', 'SWAP / DROP'),
-                        ('B', 'EQUIPMENT'),
+                        (keys.label(GameAction.reload), 'RELOAD'),
+                        (
+                          '${keys.label(GameAction.flash)} / ${keys.label(GameAction.smoke)}',
+                          'FLASH / SMOKE',
+                        ),
+                        (
+                          '${keys.label(GameAction.interact)} / ${keys.label(GameAction.drop)}',
+                          'SWAP / DROP',
+                        ),
+                        (keys.label(GameAction.buy), 'EQUIPMENT'),
+                        (keys.label(GameAction.fireMode), 'FIRE MODE'),
                         ('ESC', 'RESUME'),
                       ])
               Container(

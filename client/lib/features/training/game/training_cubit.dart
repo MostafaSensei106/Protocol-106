@@ -591,7 +591,10 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   void cycleFireMode() {
     if (state.phase != GamePhase.playing || buyOpen) return;
-    if (weapon.cycleFireMode()) _publish();
+    if (weapon.cycleFireMode()) {
+      input.fireRequested = false;
+      _publish();
+    }
   }
 
   void _step(double dt) {

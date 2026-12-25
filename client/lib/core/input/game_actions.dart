@@ -31,14 +31,23 @@ class GameBindings {
   final Map<String, int> overrides;
 
   static int normalize(int id) {
-    if (id == LogicalKeyboardKey.shiftRight.keyId) return LogicalKeyboardKey.shiftLeft.keyId;
-    if (id == LogicalKeyboardKey.controlRight.keyId) return LogicalKeyboardKey.controlLeft.keyId;
-    if (id == LogicalKeyboardKey.altRight.keyId) return LogicalKeyboardKey.altLeft.keyId;
+    if (id == LogicalKeyboardKey.shiftRight.keyId) {
+      return LogicalKeyboardKey.shiftLeft.keyId;
+    }
+    if (id == LogicalKeyboardKey.controlRight.keyId) {
+      return LogicalKeyboardKey.controlLeft.keyId;
+    }
+    if (id == LogicalKeyboardKey.altRight.keyId) {
+      return LogicalKeyboardKey.altLeft.keyId;
+    }
     return id;
   }
 
-  int keyId(GameAction action) => normalize(overrides[action.name] ?? action.defaultKey.keyId);
-  LogicalKeyboardKey key(GameAction action) => LogicalKeyboardKey.findKeyByKeyId(keyId(action)) ?? action.defaultKey;
+  int keyId(GameAction action) =>
+      normalize(overrides[action.name] ?? action.defaultKey.keyId);
+  LogicalKeyboardKey key(GameAction action) =>
+      LogicalKeyboardKey.findKeyByKeyId(keyId(action)) ??
+      LogicalKeyboardKey(keyId(action));
   GameAction? actionFor(LogicalKeyboardKey key) {
     final id = normalize(key.keyId);
     for (final action in GameAction.values) {
@@ -68,7 +77,9 @@ class GameBindings {
     }
     final conflict = actionFor(candidate);
     if (conflict != null && conflict != action) {
-      throw FormatException('Already used for ${conflict.label.toLowerCase()}.');
+      throw FormatException(
+        'Already used for ${conflict.label.toLowerCase()}.',
+      );
     }
     return {...overrides, action.name: normalize(candidate.keyId)};
   }
@@ -79,8 +90,11 @@ class GameBindings {
     // Validate the final map together, so a saved pair of swapped keys survives.
     for (final action in GameAction.values) {
       final id = normalize(input[action.name] ?? action.defaultKey.keyId);
-      final key = LogicalKeyboardKey.findKeyByKeyId(id);
-      if (key == null || isReserved(key) || key.keyLabel.isEmpty || !ids.add(id)) return const {};
+      final key =
+          LogicalKeyboardKey.findKeyByKeyId(id) ?? LogicalKeyboardKey(id);
+      if (id <= 0 || isReserved(key) || key.keyLabel.isEmpty || !ids.add(id)) {
+        return const {};
+      }
       if (input.containsKey(action.name)) pending[action.name] = id;
     }
     return Map.unmodifiable(pending);

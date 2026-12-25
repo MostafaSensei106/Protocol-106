@@ -49,3 +49,5 @@ app.*.map.json
 docs/**
 !docs/phase-0/
 !docs/phase-0/**
+!docs/phase-1/
+!docs/phase-1/**

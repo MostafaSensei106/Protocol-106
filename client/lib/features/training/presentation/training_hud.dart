@@ -222,7 +222,10 @@ class TrainingHud extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('${state.weapon.label}  /  ${state.fireMode}', style: gameText(size: 10)),
+                    Text(
+                      '${state.weapon.label}  /  ${state.fireMode}',
+                      style: gameText(size: 10),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}${state.tactical ? '  +${state.reserveAmmo} ${state.weapon == WeaponType.shotgun ? 'SHELLS' : 'MAGS'}' : ''}',
@@ -295,7 +298,10 @@ class TrainingHud extends StatelessWidget {
                   child: Text(
                     mobile
                         ? state.pickupPrompt.replaceFirst('F  ', 'PICK UP  ')
-                        : state.pickupPrompt.replaceFirst('F  ', '${bindings.label(GameAction.interact)}  '),
+                        : state.pickupPrompt.replaceFirst(
+                            'F  ',
+                            '${bindings.label(GameAction.interact)}  ',
+                          ),
                     textAlign: TextAlign.center,
                     style: gameText(size: 11),
                   ),
@@ -368,7 +374,7 @@ class _MobileStatus extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${state.weapon.label}  ·  ${state.flashCount} FLASH / ${state.smokeCount} SMOKE',
+                  '${state.weapon.label}  /  ${state.fireMode}  ·  ${state.flashCount} FLASH / ${state.smokeCount} SMOKE',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: gameText(size: 8, color: GameColors.muted),

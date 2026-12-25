@@ -53,8 +53,22 @@ class _TrainingPageState extends State<TrainingPage> {
   bool _crouchPressed = false, _crouchToggle = false;
   bool _aimPressed = false, _aimToggle = false;
   int _lastMouseButtons = 0, _blockedMouseButtons = 0;
+  final _weaponScroll = Stopwatch();
+
+  void _cycleWeapon(int direction) {
+    if (_game.state.phase != GamePhase.playing ||
+        _game.buyOpen ||
+        _game.inventory.length < 2) {
+      return;
+    }
+    final next =
+        (_game.inventory.indexOf(_game.weapon.type) + direction) %
+        _game.inventory.length;
+    _game.equipSlot(next);
+  }
 
   void _clearControlModes() {
+    _blockedKeys.addAll(HardwareKeyboard.instance.logicalKeysPressed);
     _blockedMouseButtons |= _lastMouseButtons;
     _lastMouseButtons = 0;
     _crouchPressed = _crouchToggle = _aimPressed = _aimToggle = false;
@@ -75,14 +89,16 @@ class _TrainingPageState extends State<TrainingPage> {
     _game.input.aiming = toggle ? _aimToggle : pressed;
   }
 
-  void _mouseButtons(int buttons) {
-    if (_game.state.phase != GamePhase.playing || _game.buyOpen) return;
+  void _mouseButtons(int buttons, {bool freshDown = false}) {
     _blockedMouseButtons &= buttons;
+    if (_game.state.phase != GamePhase.playing || _game.buyOpen) return;
+    if (freshDown) _blockedMouseButtons = 0;
     final allowed = buttons & ~_blockedMouseButtons;
     _lastMouseButtons = allowed;
     _game.input.setFire(allowed & 1 != 0);
     _aim(allowed & 2 != 0);
   }
+
   bool get _touch => usesTouchControls;
 
   /// A screen swipe spans far fewer pixels than a mouse flick, so touch input
@@ -260,8 +276,10 @@ class _TrainingPageState extends State<TrainingPage> {
     final settings = context.read<SettingsCubit>().state;
     final bindings = GameBindings(settings.keyBindings);
     final action = bindings.actionFor(key);
-    if (_game.state.phase == GamePhase.playing && down &&
-        (action == GameAction.buy || (_game.buyOpen && key == LogicalKeyboardKey.escape))) {
+    if (_game.state.phase == GamePhase.playing &&
+        down &&
+        (action == GameAction.buy ||
+            (_game.buyOpen && key == LogicalKeyboardKey.escape))) {
       _toggleBuy();
       return KeyEventResult.handled;
     }
@@ -275,26 +293,52 @@ class _TrainingPageState extends State<TrainingPage> {
       return KeyEventResult.handled;
     }
     if (_game.state.phase != GamePhase.playing) return KeyEventResult.ignored;
-    final keys = HardwareKeyboard.instance.logicalKeysPressed.difference(_blockedKeys);
-    _game.input.forward = (bindings.held(GameAction.forward, keys) ? 1.0 : 0) -
+    final keys = HardwareKeyboard.instance.logicalKeysPressed.difference(
+      _blockedKeys,
+    );
+    _game.input.forward =
+        (bindings.held(GameAction.forward, keys) ? 1.0 : 0) -
         (bindings.held(GameAction.backward, keys) ? 1.0 : 0);
-    _game.input.strafe = (bindings.held(GameAction.right, keys) ? 1.0 : 0) -
+    _game.input.strafe =
+        (bindings.held(GameAction.right, keys) ? 1.0 : 0) -
         (bindings.held(GameAction.left, keys) ? 1.0 : 0);
     _game.input.sprint = bindings.held(GameAction.sprint, keys);
     _crouch(bindings.held(GameAction.crouch, keys));
     if (down && !_blockedKeys.contains(key)) {
       switch (action) {
-        case GameAction.jump: _game.input.jumpRequested = true; break;
-        case GameAction.slide: _game.input.slideRequested = true; break;
-        case GameAction.reload: _game.reload(); break;
-        case GameAction.interact: _world?.pickInteraction(); _game.pickUp(); break;
-        case GameAction.drop: _game.drop(); break;
-        case GameAction.flash: _game.throwGrenade(GrenadeType.flash); break;
-        case GameAction.smoke: _game.throwGrenade(GrenadeType.smoke); break;
-        case GameAction.primary: _game.equipSlot(0); break;
-        case GameAction.secondary: _game.equipSlot(1); break;
-        case GameAction.fireMode: _game.cycleFireMode(); break;
-        default: break;
+        case GameAction.jump:
+          _game.input.jumpRequested = true;
+          break;
+        case GameAction.slide:
+          _game.input.slideRequested = true;
+          break;
+        case GameAction.reload:
+          _game.reload();
+          break;
+        case GameAction.interact:
+          _world?.pickInteraction();
+          _game.pickUp();
+          break;
+        case GameAction.drop:
+          _game.drop();
+          break;
+        case GameAction.flash:
+          _game.throwGrenade(GrenadeType.flash);
+          break;
+        case GameAction.smoke:
+          _game.throwGrenade(GrenadeType.smoke);
+          break;
+        case GameAction.primary:
+          _game.equipSlot(0);
+          break;
+        case GameAction.secondary:
+          _game.equipSlot(1);
+          break;
+        case GameAction.fireMode:
+          _game.cycleFireMode();
+          break;
+        default:
+          break;
       }
     }
     return action == null ? KeyEventResult.ignored : KeyEventResult.handled;
@@ -329,10 +373,17 @@ class _TrainingPageState extends State<TrainingPage> {
       invertY: settings.invertY,
       aiming: _game.input.aiming,
       aimBlend: _world?.aimProgress ?? (_game.input.aiming ? 1.0 : 0.0),
-      adsMultiplier: _game.weapon.type.adsSensitivity * settings.adsSensitivityScale,
+      adsMultiplier:
+          _game.weapon.type.adsSensitivity * settings.adsSensitivityScale,
     );
     _audio.applySettings(settings);
+    final round = _game.session.round;
+    final alive = _game.session.player.vitals.alive;
     _game.advance(dt);
+    if (_game.session.round != round ||
+        (alive && !_game.session.player.vitals.alive)) {
+      _clearControlModes();
+    }
     _audio.syncAmbient(_game.regions?.activeAudioZone);
     final viewport = MediaQuery.sizeOf(context);
     _world?.update(dt, settings, aspectRatio: viewport.width / viewport.height);
@@ -364,13 +415,27 @@ class _TrainingPageState extends State<TrainingPage> {
                     return const SizedBox.expand();
                   }
                   return Listener(
+                    onPointerSignal: (event) {
+                      if (event is! PointerScrollEvent ||
+                          event.scrollDelta.dy == 0) {
+                        return;
+                      }
+                      if (_weaponScroll.isRunning &&
+                          _weaponScroll.elapsedMilliseconds < 150) {
+                        return;
+                      }
+                      _weaponScroll
+                        ..reset()
+                        ..start();
+                      _cycleWeapon(event.scrollDelta.dy > 0 ? 1 : -1);
+                    },
                     onPointerDown: (event) {
                       if (_game.state.phase != GamePhase.playing ||
                           _game.buyOpen ||
                           event.kind == PointerDeviceKind.touch) {
                         return;
                       }
-                      _mouseButtons(event.buttons);
+                      _mouseButtons(event.buttons, freshDown: true);
                     },
                     onPointerUp: (event) {
                       if (!_game.buyOpen) {
@@ -424,31 +489,37 @@ class _TrainingPageState extends State<TrainingPage> {
               ),
               BlocBuilder<TrainingCubit, TrainingState>(
                 builder: (context, state) => switch (state.phase) {
-                  GamePhase.ready || GamePhase.paused => TrainingMenu(
-                    state: state,
-                    mapName: widget.launch?.map.name ?? _game.level?.name,
-                    modeLabel:
-                        widget.launch?.mode.label ??
-                        (state.tactical ? 'TACTICAL RANGE' : 'TRAINING'),
-                    onStart: () => unawaited(_begin()),
-                    onReturn: widget.launch != null
-                        ? () => Navigator.of(context).pop()
-                        : null,
-                    onSettings: _openSettings,
-                    onTactical:
-                        state.phase == GamePhase.ready || widget.launch == null
-                        ? () => unawaited(_begin(tactical: true))
-                        : null,
-                    onDrill:
-                        state.phase == GamePhase.ready || widget.launch == null
-                        ? () {
-                            unawaited(_begin(drill: true));
-                          }
-                        : null,
-                    onReset: () {
-                      _game.reset();
-                      unawaited(_begin());
-                    },
+                  GamePhase.ready ||
+                  GamePhase.paused => BlocBuilder<SettingsCubit, GameSettings>(
+                    builder: (context, controls) => TrainingMenu(
+                      bindings: GameBindings(controls.keyBindings),
+                      state: state,
+                      mapName: widget.launch?.map.name ?? _game.level?.name,
+                      modeLabel:
+                          widget.launch?.mode.label ??
+                          (state.tactical ? 'TACTICAL RANGE' : 'TRAINING'),
+                      onStart: () => unawaited(_begin()),
+                      onReturn: widget.launch != null
+                          ? () => Navigator.of(context).pop()
+                          : null,
+                      onSettings: _openSettings,
+                      onTactical:
+                          state.phase == GamePhase.ready ||
+                              widget.launch == null
+                          ? () => unawaited(_begin(tactical: true))
+                          : null,
+                      onDrill:
+                          state.phase == GamePhase.ready ||
+                              widget.launch == null
+                          ? () {
+                              unawaited(_begin(drill: true));
+                            }
+                          : null,
+                      onReset: () {
+                        _game.reset();
+                        unawaited(_begin());
+                      },
+                    ),
                   ),
                   GamePhase.loading => Center(
                     child: Column(
@@ -507,15 +578,7 @@ class _TrainingPageState extends State<TrainingPage> {
                           onSlide: () => _game.input.slideRequested = true,
                           onSprint: (value) => _game.input.sprint = value,
                           onDrop: _game.drop,
-                          onSwitchWeapon: () {
-                            if (_game.inventory.length > 1) {
-                              final next =
-                                  (_game.inventory.indexOf(_game.weapon.type) +
-                                      1) %
-                                  _game.inventory.length;
-                              _game.equipSlot(next);
-                            }
-                          },
+                          onSwitchWeapon: () => _cycleWeapon(1),
                         ),
                       if (state.buyOpen)
                         BuyMenu(game: _game, onClose: _toggleBuy),
