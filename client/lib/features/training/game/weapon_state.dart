@@ -4,11 +4,32 @@ import '../../../game/weapons/weapon_type.dart';
 import '../../../game/weapons/weapon_definition.dart';
 export '../../../game/weapons/weapon_type.dart';
 
+enum WeaponPhase { unequipped, equipping, reloading, cooldown, ready }
+
 class WeaponState {
   WeaponType _type = WeaponType.rifle;
   int _ammo = 30;
   WeaponInstance? _instance;
   WeaponInstance? get instance => _instance;
+  WeaponDefinition get definition => _instance?.definition ?? type.definition;
+  final _storedModes = <WeaponType, FireMode>{};
+  FireMode get fireMode => _instance?.fireMode ?? _storedModes[type] ?? definition.fireModes.first;
+  WeaponPhase get phase => type == WeaponType.unarmed ? WeaponPhase.unequipped
+      : equip > 0 ? WeaponPhase.equipping : reloading ? WeaponPhase.reloading
+      : cooldown > 0 ? WeaponPhase.cooldown : WeaponPhase.ready;
+  bool _requireTriggerRelease = false;
+  bool cycleFireMode() {
+    if (type == WeaponType.unarmed || reloading || equip > 0 || definition.fireModes.length < 2) return false;
+    final modes = definition.fireModes;
+    final next = modes[(modes.indexOf(fireMode) + 1) % modes.length];
+    if (_instance case final instance?) {
+      instance.fireMode = next;
+    } else {
+      _storedModes[type] = next;
+    }
+    _requireTriggerRelease = true;
+    return true;
+  }
   WeaponType get type => _instance?.definition.type ?? _type;
   set type(WeaponType value) {
     _instance = null;
@@ -33,12 +54,12 @@ class WeaponState {
   bool _triggerHeld = false;
   bool get reloading => reloadRemaining > 0;
   double get reloadProgress =>
-      reloading ? 1 - reloadRemaining / type.reloadSeconds : 0;
-  bool step(double dt, {required bool trigger}) {
+      reloading ? 1 - reloadRemaining / definition.reloadSeconds : 0;
+  bool step(double dt, {required bool trigger, bool triggerPressed = false}) {
     cooldown = math.max(0, cooldown - dt);
     recoil *= math.exp(-14 * dt);
     flash = math.max(0, flash - dt);
-    equip = math.max(0, equip - dt * 4);
+    equip = math.max(0, equip - dt / definition.equipSeconds);
     if (reloading) {
       if (_instance?.definition.supply == AmmoSupply.shells &&
           trigger &&
@@ -50,9 +71,9 @@ class WeaponState {
       reloadRemaining = math.max(0, reloadRemaining - dt);
       final instance = _instance;
       if (instance == null) {
-        if (!reloading) ammo = type.magazine;
+        if (!reloading) ammo = definition.magazineCapacity;
       } else if (instance.definition.supply == AmmoSupply.shells) {
-        final progress = 1 - reloadRemaining / type.reloadSeconds;
+        final progress = 1 - reloadRemaining / definition.reloadSeconds;
         final inserted = (progress * _shellsAtStart + 1e-8).floor();
         while (_shellsInserted < inserted && instance.reserve > 0) {
           instance.ammo++;
@@ -61,23 +82,28 @@ class WeaponState {
           _shellsInserted++;
         }
       } else if (!_reloadCommitted &&
-          1 - reloadRemaining / type.reloadSeconds >= .65) {
+          1 - reloadRemaining / definition.reloadSeconds >= definition.reloadCommit) {
         // Rules commit after the magazine enters the receiver. Repeating the
         // animation or cancelling after this point never returns spent ammo.
         _reloadCommitted = true;
         instance.reserve--;
-        instance.ammo = type.magazine;
+        instance.ammo = definition.magazineCapacity;
         instance.used = true;
       }
     }
-    final fresh = trigger && !_triggerHeld;
+    if (_requireTriggerRelease) {
+      _triggerHeld = trigger;
+      if (trigger) return false;
+      _requireTriggerRelease = false;
+    }
+    final fresh = triggerPressed || (trigger && !_triggerHeld);
     _triggerHeld = trigger;
     if (type == WeaponType.unarmed ||
-        !trigger ||
+        (!trigger && !triggerPressed) ||
         reloading ||
         equip > 0 ||
         cooldown > 0 ||
-        (!type.automatic && !fresh)) {
+        (fireMode == FireMode.semiAutomatic && !fresh)) {
       return false;
     }
     if (ammo == 0) {
@@ -86,8 +112,8 @@ class WeaponState {
     }
     ammo--;
     if (_instance != null) _instance!.used = true;
-    cooldown = type.cycle;
-    recoil = math.min(1.5, recoil + type.kick);
+    cooldown = definition.cycleSeconds;
+    recoil = math.min(1.5, recoil + definition.kick);
     flash = 0.055;
     return true;
   }
@@ -95,11 +121,11 @@ class WeaponState {
   void reload() {
     if (type != WeaponType.unarmed &&
         !reloading &&
-        ammo < type.magazine &&
+        ammo < definition.magazineCapacity &&
         reserve != 0) {
-      reloadRemaining = type.reloadSeconds;
+      reloadRemaining = definition.reloadSeconds;
       _reloadCommitted = false;
-      _shellsAtStart = math.min(type.magazine - ammo, math.max(0, reserve));
+      _shellsAtStart = math.min(definition.magazineCapacity - ammo, math.max(0, reserve));
       _shellsInserted = 0;
     }
   }
@@ -116,6 +142,7 @@ class WeaponState {
     cooldown = 0.15;
     equip = 1;
     _triggerHeld = false;
+    _requireTriggerRelease = false;
   }
 
   void bind(WeaponInstance? instance) {
@@ -131,18 +158,21 @@ class WeaponState {
     flash = recoil = 0;
     _triggerHeld = false;
     _reloadCommitted = false;
+    _requireTriggerRelease = false;
   }
 
   void reset() {
     _instance = null;
     type = WeaponType.rifle;
-    ammo = 30;
+    ammo = definition.magazineCapacity;
     _storedAmmo.clear();
+    _storedModes.clear();
     cooldown = 0;
     reloadRemaining = 0;
     recoil = 0;
     flash = 0;
     equip = 0;
     _triggerHeld = false;
+    _requireTriggerRelease = false;
   }
 }

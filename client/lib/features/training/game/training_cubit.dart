@@ -589,6 +589,11 @@ class TrainingCubit extends Cubit<TrainingState> {
     _publish();
   }
 
+  void cycleFireMode() {
+    if (state.phase != GamePhase.playing || buyOpen) return;
+    if (weapon.cycleFireMode()) _publish();
+  }
+
   void _step(double dt) {
     elapsed += dt;
     announcer.advance(dt);
@@ -702,7 +707,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
     if (input.aiming && !_wasAiming) onSound?.call(SoundCue.zoom);
     _wasAiming = input.aiming;
-    if (input.firing &&
+    final firePressed = input.fireRequested;
+    input.fireRequested = false;
+    if ((input.firing || firePressed) &&
         !_lastTrigger &&
         weapon.ammo == 0 &&
         !weapon.reloading) {
@@ -714,6 +721,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (weapon.step(
       dt,
       trigger: input.firing && drill.phase != DrillPhase.complete,
+      triggerPressed: firePressed && drill.phase != DrillPhase.complete,
     )) {
       onSound?.call(switch (weapon.type) {
         WeaponType.pistol => SoundCue.pistol,
@@ -960,6 +968,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       destroyed: destroyed,
       ammo: weapon.ammo,
       weapon: weapon.type,
+      fireMode: weapon.fireMode == FireMode.automatic ? 'AUTO' : 'SEMI',
       reloading: weapon.reloading,
       aiming: input.aiming,
       sliding: player.sliding,

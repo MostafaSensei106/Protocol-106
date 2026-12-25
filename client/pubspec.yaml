@@ -54,6 +54,7 @@ flutter:
     fonts:
     - asset: assets/fonts/Cairo-Variable.ttf
   assets:
+  - assets/data/
   - assets/ui/
   - assets/fonts/OFL-Rajdhani.txt
   - assets/fonts/OFL-Barlow.txt

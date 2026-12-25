@@ -220,7 +220,7 @@ class TrainingHud extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(state.weapon.label, style: gameText(size: 10)),
+                    Text('${state.weapon.label}  /  ${state.fireMode}', style: gameText(size: 10)),
                     const SizedBox(height: 4),
                     Text(
                       '${state.ammo.toString().padLeft(2, '0')} / ${state.weapon.magazine}${state.tactical ? '  +${state.reserveAmmo} ${state.weapon == WeaponType.shotgun ? 'SHELLS' : 'MAGS'}' : ''}',

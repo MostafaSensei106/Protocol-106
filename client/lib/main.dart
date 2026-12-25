@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,9 +14,27 @@ import 'game/session/game_launch.dart';
 import 'features/settings/presentation/settings_page.dart';
 import 'widgets/game_button.dart';
 import 'core/theme/game_tokens.dart';
+import 'game/weapons/weapon_definition.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    WeaponDefinition.installCatalog(jsonDecode(await rootBundle.loadString('assets/data/weapons.json')));
+    final assets = (await AssetManifest.loadFromAssetBundle(rootBundle)).listAssets().toSet();
+    for (final weapon in WeaponDefinition.catalog) {
+      if (!assets.contains(weapon.viewModelAsset)) {
+        throw FormatException('Missing weapon model: ${weapon.viewModelAsset}');
+      }
+    }
+  } catch (error) {
+    runApp(Directionality(textDirection: TextDirection.ltr, child: ColoredBox(
+      color: GameColors.background, child: Center(child: Padding(
+        padding: const EdgeInsets.all(32), child: Text('GAME CONTENT COULD NOT LOAD\n\n$error',
+          style: gameText(size: 18)),
+      )),
+    )));
+    return;
+  }
   Bloc.observer = const AppBlocObserver(enableLogging: false);
   SettingsCubit settings;
   try {

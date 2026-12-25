@@ -17,8 +17,13 @@ class GameInput {
       firing = false,
       jumpRequested = false,
       slideRequested = false;
+  bool fireRequested = false;
+  void setFire(bool pressed) {
+    if (pressed && !firing) fireRequested = true;
+    firing = pressed;
+  }
   void setMouseButtons(int buttons) {
-    firing = buttons & 1 != 0;
+    setFire(buttons & 1 != 0);
     aiming = buttons & 2 != 0;
   }
 
@@ -29,6 +34,7 @@ class GameInput {
     crouch = false;
     aiming = false;
     firing = false;
+    fireRequested = false;
     jumpRequested = false;
     slideRequested = false;
   }

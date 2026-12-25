@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../services/shared_prefs/base_pref_storage_service.dart';
 import 'game_settings.dart';
+import '../input/game_actions.dart';
 
 class SettingsCubit extends Cubit<GameSettings> {
   SettingsCubit({this._storage}) : super(const GameSettings());
@@ -17,6 +18,8 @@ class SettingsCubit extends Cubit<GameSettings> {
       emit(
         decoded.copyWith(
           sensitivity: decoded.sensitivity.clamp(0.0003, 0.005),
+          adsSensitivityScale: decoded.adsSensitivityScale.clamp(.25, 1.5),
+          keyBindings: GameBindings.sanitize(decoded.keyBindings),
           volume: decoded.volume.clamp(0, 1),
           fieldOfView: decoded.fieldOfView.clamp(60, 100),
           renderScale: decoded.renderScale.clamp(0.6, 1),

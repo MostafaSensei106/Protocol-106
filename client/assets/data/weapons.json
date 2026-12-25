@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "weapons": [
+    {
+      "id": "m4a1",
+      "type": "rifle",
+      "displayName": "M4A1",
+      "viewModel": "fp_m4a1",
+      "price": 2900,
+      "slot": "primary",
+      "magazineCapacity": 30,
+      "cycleSeconds": 0.11,
+      "reloadSeconds": 2.2,
+      "damage": 34,
+      "length": 0.85,
+      "kick": 0.6,
+      "spread": 0,
+      "pellets": 1,
+      "adsSensitivity": 0.68,
+      "fireModes": [
+        "automatic",
+        "semiAutomatic"
+      ],
+      "startReserve": 3,
+      "supply": "magazines",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    },
+    {
+      "id": "m1911",
+      "type": "pistol",
+      "displayName": "M1911",
+      "viewModel": "fp_m1911",
+      "price": 300,
+      "slot": "secondary",
+      "magazineCapacity": 8,
+      "cycleSeconds": 0.22,
+      "reloadSeconds": 1.55,
+      "damage": 50,
+      "length": 0.36,
+      "kick": 0.48,
+      "spread": 0,
+      "pellets": 1,
+      "adsSensitivity": 0.82,
+      "fireModes": [
+        "semiAutomatic"
+      ],
+      "startReserve": 3,
+      "supply": "magazines",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    },
+    {
+      "id": "scarl",
+      "type": "carbine",
+      "displayName": "SCAR-L",
+      "viewModel": "fp_scarl",
+      "price": 3000,
+      "slot": "primary",
+      "magazineCapacity": 30,
+      "cycleSeconds": 0.09,
+      "reloadSeconds": 2.2,
+      "damage": 30,
+      "length": 0.85,
+      "kick": 0.6,
+      "spread": 0,
+      "pellets": 1,
+      "adsSensitivity": 0.68,
+      "fireModes": [
+        "automatic",
+        "semiAutomatic"
+      ],
+      "startReserve": 3,
+      "supply": "magazines",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    },
+    {
+      "id": "mp5a5",
+      "type": "smg",
+      "displayName": "MP5A5",
+      "viewModel": "fp_mp5a5",
+      "price": 1500,
+      "slot": "primary",
+      "magazineCapacity": 50,
+      "cycleSeconds": 0.065,
+      "reloadSeconds": 2.0,
+      "damage": 22,
+      "length": 0.65,
+      "kick": 0.35,
+      "spread": 0,
+      "pellets": 1,
+      "adsSensitivity": 0.68,
+      "fireModes": [
+        "automatic",
+        "semiAutomatic"
+      ],
+      "startReserve": 3,
+      "supply": "magazines",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    },
+    {
+      "id": "m870",
+      "type": "shotgun",
+      "displayName": "M870",
+      "viewModel": "fp_shotgun",
+      "price": 1050,
+      "slot": "primary",
+      "magazineCapacity": 8,
+      "cycleSeconds": 0.8,
+      "reloadSeconds": 2.8,
+      "damage": 20,
+      "length": 0.85,
+      "kick": 1.1,
+      "spread": 0.035,
+      "pellets": 6,
+      "adsSensitivity": 0.68,
+      "fireModes": [
+        "semiAutomatic"
+      ],
+      "startReserve": 24,
+      "supply": "shells",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    },
+    {
+      "id": "m24",
+      "type": "sniper",
+      "displayName": "M24",
+      "viewModel": "fp_m24",
+      "price": 4750,
+      "slot": "primary",
+      "magazineCapacity": 10,
+      "cycleSeconds": 1.1,
+      "reloadSeconds": 2.6,
+      "damage": 100,
+      "length": 1.0,
+      "kick": 1.1,
+      "spread": 0,
+      "pellets": 1,
+      "adsSensitivity": 0.38,
+      "fireModes": [
+        "semiAutomatic"
+      ],
+      "startReserve": 2,
+      "supply": "magazines",
+      "equipSeconds": 0.25,
+      "reloadCommit": 0.65
+    }
+  ]
+}

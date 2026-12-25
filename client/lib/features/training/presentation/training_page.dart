@@ -10,6 +10,7 @@ import 'package:flutter_scene/scene.dart';
 import '../../../core/audio/game_audio.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/input/pointer_capture.dart';
+import '../../../core/input/game_actions.dart';
 import '../../../core/levels/level_loader.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
@@ -49,6 +50,39 @@ class _TrainingPageState extends State<TrainingPage> {
   bool _showPerformance = const bool.fromEnvironment('SHOW_PERFORMANCE');
   int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
+  bool _crouchPressed = false, _crouchToggle = false;
+  bool _aimPressed = false, _aimToggle = false;
+  int _lastMouseButtons = 0, _blockedMouseButtons = 0;
+
+  void _clearControlModes() {
+    _blockedMouseButtons |= _lastMouseButtons;
+    _lastMouseButtons = 0;
+    _crouchPressed = _crouchToggle = _aimPressed = _aimToggle = false;
+    _game.input.clear();
+  }
+
+  void _crouch(bool pressed) {
+    final toggle = context.read<SettingsCubit>().state.toggleCrouch;
+    if (toggle && pressed && !_crouchPressed) _crouchToggle = !_crouchToggle;
+    _crouchPressed = pressed;
+    _game.input.crouch = toggle ? _crouchToggle : pressed;
+  }
+
+  void _aim(bool pressed) {
+    final toggle = context.read<SettingsCubit>().state.toggleAim;
+    if (toggle && pressed && !_aimPressed) _aimToggle = !_aimToggle;
+    _aimPressed = pressed;
+    _game.input.aiming = toggle ? _aimToggle : pressed;
+  }
+
+  void _mouseButtons(int buttons) {
+    if (_game.state.phase != GamePhase.playing || _game.buyOpen) return;
+    _blockedMouseButtons &= buttons;
+    final allowed = buttons & ~_blockedMouseButtons;
+    _lastMouseButtons = allowed;
+    _game.input.setFire(allowed & 1 != 0);
+    _aim(allowed & 2 != 0);
+  }
   bool get _touch => usesTouchControls;
 
   /// A screen swipe spans far fewer pixels than a mouse flick, so touch input
@@ -174,6 +208,7 @@ class _TrainingPageState extends State<TrainingPage> {
   }
 
   void _toggleBuy() {
+    _clearControlModes();
     if (_game.state.phase != GamePhase.playing || !_game.session.tactical) {
       return;
     }
@@ -206,6 +241,7 @@ class _TrainingPageState extends State<TrainingPage> {
       debugPrint('Training paused: $reason');
     }
     _game.pause();
+    _clearControlModes();
     _mouseCaptured = false;
     _pendingLook = Offset.zero;
     _world?.setPaused(true);
@@ -215,20 +251,22 @@ class _TrainingPageState extends State<TrainingPage> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
+    final down = event is KeyDownEvent;
     if (event is KeyUpEvent) _blockedKeys.remove(key);
-    if (event is KeyDownEvent && key == LogicalKeyboardKey.f3) {
+    if (down && key == LogicalKeyboardKey.f3) {
       setState(() => _showPerformance = !_showPerformance);
       return KeyEventResult.handled;
     }
-    if (_game.state.phase == GamePhase.playing &&
-        event is KeyDownEvent &&
-        (key == LogicalKeyboardKey.keyB ||
-            (_game.buyOpen && key == LogicalKeyboardKey.escape))) {
+    final settings = context.read<SettingsCubit>().state;
+    final bindings = GameBindings(settings.keyBindings);
+    final action = bindings.actionFor(key);
+    if (_game.state.phase == GamePhase.playing && down &&
+        (action == GameAction.buy || (_game.buyOpen && key == LogicalKeyboardKey.escape))) {
       _toggleBuy();
       return KeyEventResult.handled;
     }
     if (_game.buyOpen) return KeyEventResult.handled;
-    if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
+    if (down && key == LogicalKeyboardKey.escape) {
       if (_game.state.phase == GamePhase.playing) {
         _pause();
       } else if (_game.state.phase == GamePhase.paused) {
@@ -237,56 +275,29 @@ class _TrainingPageState extends State<TrainingPage> {
       return KeyEventResult.handled;
     }
     if (_game.state.phase != GamePhase.playing) return KeyEventResult.ignored;
-    final pressed = HardwareKeyboard.instance.logicalKeysPressed.difference(
-      _blockedKeys,
-    );
-    _game.input.forward =
-        (pressed.contains(LogicalKeyboardKey.keyW) ? 1.0 : 0) -
-        (pressed.contains(LogicalKeyboardKey.keyS) ? 1.0 : 0);
-    _game.input.strafe =
-        (pressed.contains(LogicalKeyboardKey.keyD) ? 1.0 : 0) -
-        (pressed.contains(LogicalKeyboardKey.keyA) ? 1.0 : 0);
-    _game.input.sprint =
-        pressed.contains(LogicalKeyboardKey.shiftLeft) ||
-        pressed.contains(LogicalKeyboardKey.shiftRight);
-    _game.input.crouch =
-        pressed.contains(LogicalKeyboardKey.controlLeft) ||
-        pressed.contains(LogicalKeyboardKey.controlRight);
-    if (event is KeyDownEvent) {
-      if (key == LogicalKeyboardKey.space) _game.input.jumpRequested = true;
-      if (key == LogicalKeyboardKey.keyC) _game.input.slideRequested = true;
-      if (key == LogicalKeyboardKey.keyR) _game.reload();
-      if (key == LogicalKeyboardKey.keyF) {
-        _world?.pickInteraction();
-        _game.pickUp();
+    final keys = HardwareKeyboard.instance.logicalKeysPressed.difference(_blockedKeys);
+    _game.input.forward = (bindings.held(GameAction.forward, keys) ? 1.0 : 0) -
+        (bindings.held(GameAction.backward, keys) ? 1.0 : 0);
+    _game.input.strafe = (bindings.held(GameAction.right, keys) ? 1.0 : 0) -
+        (bindings.held(GameAction.left, keys) ? 1.0 : 0);
+    _game.input.sprint = bindings.held(GameAction.sprint, keys);
+    _crouch(bindings.held(GameAction.crouch, keys));
+    if (down && !_blockedKeys.contains(key)) {
+      switch (action) {
+        case GameAction.jump: _game.input.jumpRequested = true; break;
+        case GameAction.slide: _game.input.slideRequested = true; break;
+        case GameAction.reload: _game.reload(); break;
+        case GameAction.interact: _world?.pickInteraction(); _game.pickUp(); break;
+        case GameAction.drop: _game.drop(); break;
+        case GameAction.flash: _game.throwGrenade(GrenadeType.flash); break;
+        case GameAction.smoke: _game.throwGrenade(GrenadeType.smoke); break;
+        case GameAction.primary: _game.equipSlot(0); break;
+        case GameAction.secondary: _game.equipSlot(1); break;
+        case GameAction.fireMode: _game.cycleFireMode(); break;
+        default: break;
       }
-      if (key == LogicalKeyboardKey.keyG) _game.drop();
-      if (key == LogicalKeyboardKey.keyQ) _game.throwGrenade(GrenadeType.flash);
-      if (key == LogicalKeyboardKey.keyE) _game.throwGrenade(GrenadeType.smoke);
-      if (key == LogicalKeyboardKey.digit1) _game.equipSlot(0);
-      if (key == LogicalKeyboardKey.digit2) _game.equipSlot(1);
     }
-    return [
-          LogicalKeyboardKey.keyW,
-          LogicalKeyboardKey.keyA,
-          LogicalKeyboardKey.keyS,
-          LogicalKeyboardKey.keyD,
-          LogicalKeyboardKey.space,
-          LogicalKeyboardKey.shiftLeft,
-          LogicalKeyboardKey.shiftRight,
-          LogicalKeyboardKey.keyR,
-          LogicalKeyboardKey.keyF,
-          LogicalKeyboardKey.keyG,
-          LogicalKeyboardKey.keyQ,
-          LogicalKeyboardKey.keyE,
-          LogicalKeyboardKey.keyC,
-          LogicalKeyboardKey.controlLeft,
-          LogicalKeyboardKey.controlRight,
-          LogicalKeyboardKey.digit1,
-          LogicalKeyboardKey.digit2,
-        ].contains(key)
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
+    return action == null ? KeyEventResult.ignored : KeyEventResult.handled;
   }
 
   void _look(Offset delta) {
@@ -318,7 +329,7 @@ class _TrainingPageState extends State<TrainingPage> {
       invertY: settings.invertY,
       aiming: _game.input.aiming,
       aimBlend: _world?.aimProgress ?? (_game.input.aiming ? 1.0 : 0.0),
-      adsMultiplier: _game.weapon.type.adsSensitivity,
+      adsMultiplier: _game.weapon.type.adsSensitivity * settings.adsSensitivityScale,
     );
     _audio.applySettings(settings);
     _game.advance(dt);
@@ -359,16 +370,19 @@ class _TrainingPageState extends State<TrainingPage> {
                           event.kind == PointerDeviceKind.touch) {
                         return;
                       }
-                      _game.input.setMouseButtons(event.buttons);
+                      _mouseButtons(event.buttons);
                     },
                     onPointerUp: (event) {
                       if (!_game.buyOpen) {
-                        _game.input.setMouseButtons(event.buttons);
+                        _mouseButtons(event.buttons);
                       }
                     },
                     onPointerCancel: (_) {
-                      _game.input.firing = false;
+                      _game.input.setFire(false);
+                      _game.input.fireRequested = false;
+                      _aimPressed = _aimToggle = false;
                       _game.input.aiming = false;
+                      _lastMouseButtons = _blockedMouseButtons = 0;
                     },
                     onPointerMove: (event) {
                       if (event.kind != PointerDeviceKind.mouse ||
@@ -376,7 +390,7 @@ class _TrainingPageState extends State<TrainingPage> {
                           _game.buyOpen) {
                         return;
                       }
-                      _game.input.setMouseButtons(event.buttons);
+                      _mouseButtons(event.buttons);
                       if (!_mouseCaptured && event.buttons != 0) {
                         _look(event.delta);
                       }
@@ -482,9 +496,9 @@ class _TrainingPageState extends State<TrainingPage> {
                             _game.input.forward = forward;
                           },
                           onLook: _look,
-                          onFire: (value) => _game.input.firing = value,
-                          onAim: (value) => _game.input.aiming = value,
-                          onCrouch: (value) => _game.input.crouch = value,
+                          onFire: _game.input.setFire,
+                          onAim: _aim,
+                          onCrouch: _crouch,
                           onJump: () => _game.input.jumpRequested = true,
                           onReload: _game.reload,
                           onFlash: () => _game.throwGrenade(GrenadeType.flash),
