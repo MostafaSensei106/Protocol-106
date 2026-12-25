@@ -21,6 +21,8 @@ class FixedStepLoop {
   double _accumulator = 0;
   double droppedSeconds = 0;
   int totalSteps = 0;
+  void Function(int microseconds)? onStepMeasured;
+  final _stepWatch = Stopwatch();
 
   double get alpha => (_accumulator / fixedDelta).clamp(0.0, 1.0);
 
@@ -31,7 +33,17 @@ class FixedStepLoop {
     _accumulator += accepted;
     var steps = 0;
     while (_accumulator >= fixedDelta && steps < maxSubSteps) {
-      fixedUpdate(fixedDelta);
+      final measure = onStepMeasured;
+      if (measure == null) {
+        fixedUpdate(fixedDelta);
+      } else {
+        _stepWatch
+          ..reset()
+          ..start();
+        fixedUpdate(fixedDelta);
+        _stepWatch.stop();
+        measure(_stepWatch.elapsedMicroseconds);
+      }
       _accumulator -= fixedDelta;
       steps++;
       totalSteps++;

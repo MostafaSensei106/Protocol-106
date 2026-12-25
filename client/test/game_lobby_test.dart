@@ -21,16 +21,16 @@ void main() {
       await tester.ensureVisible(trial);
       await tester.tap(trial);
       await tester.pump();
-      final dust = find.text('DUST II');
-      await tester.ensureVisible(dust);
-      await tester.tap(dust);
+      final range = find.text('▸  ${GameMap.catalog.first.name}');
+      await tester.ensureVisible(range);
+      await tester.tap(range);
       await tester.pump();
       final deploy = find.text('DEPLOY  →');
       await tester.ensureVisible(deploy);
       await tester.tap(deploy);
       expect(selected?.mode, GameMode.drill);
-      expect(selected?.map.id, 'de_dust2');
-      expect(selected?.map.manifest, 'assets/maps/de_dust2/level.json');
+      expect(selected?.map.id, 'outpost');
+      expect(selected?.map.manifest, isEmpty);
       expect(GameMode.defusal.available, isFalse);
       expect(tester.takeException(), isNull);
     },

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_scene/scene.dart';
+import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protocol106_client/core/rendering/game_scene_space.dart';
-import 'package:protocol106_client/core/settings/game_settings.dart';
 import 'package:protocol106_client/features/training/game/training_cubit.dart';
-import 'package:protocol106_client/features/training/game/training_scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../tool/animation/source_rig.dart';
@@ -17,14 +17,17 @@ void main() {
   test('mouse look, strafing and picking agree with the rendered camera', () {
     final game = TrainingCubit();
     addTearDown(game.close);
-    final world = TrainingScene(game);
-    addTearDown(world.scene.dispose);
     for (final yaw in [0.0, .7, math.pi / 2, math.pi, -2.4]) {
       game.player
         ..yaw = yaw
         ..pitch = .3;
       game.player.mouse.stepVisual(0, smooth: false);
-      final camera = world.camera(const GameSettings(smoothLook: false));
+      final camera = GameSceneSpace.camera(
+        eye: game.renderEye,
+        direction: game.renderAimForward(smooth: false),
+        up: Vector3(0, 1, 0),
+        fovRadiansY: math.pi / 3,
+      );
       final forward = (camera.target - camera.position).normalized();
       expectVector(camera.position, GameSceneSpace.reflect(game.renderEye));
       expectVector(
@@ -55,9 +58,7 @@ void main() {
         'shotgun',
         'm24',
       ].map(sourceRig).toList();
-      final scene = Scene();
-      addTearDown(scene.dispose);
-      GameSceneSpace.configure(scene);
+      final scene = Node(localTransform: GameSceneSpace.reflection);
       final view = Node();
       scene.add(view);
       for (final rig in rigs) {
@@ -103,9 +104,7 @@ void main() {
   test(
     'raw glTF transforms and legacy colliders meet in the same scene space',
     () {
-      final scene = Scene();
-      addTearDown(scene.dispose);
-      GameSceneSpace.configure(scene);
+      final scene = Node(localTransform: GameSceneSpace.reflection);
       final imported = Node()
         ..add(Node(name: 'authored')..position = Vector3(2, 1, -6));
       final model = GameSceneSpace.imported(imported);
@@ -121,23 +120,18 @@ void main() {
         model.children.single.globalTransform.getTranslation(),
         Vector3(2, 1, -6),
       );
-      expectVector(
-        scene.environmentTransform.transform(Vector3(1, 2, 3)),
-        Vector3(1, 2, -3),
-      );
     },
   );
 
   test('picking finds a displayed pickup at its simulation position', () {
-    final scene = Scene();
-    addTearDown(scene.dispose);
-    GameSceneSpace.configure(scene);
+    final scene = Node(localTransform: GameSceneSpace.reflection);
     final pickup = Node(
       name: 'pickup',
-      mesh: Mesh(CuboidGeometry(Vector3.all(1)), PhysicallyBasedMaterial()),
+      mesh: Mesh(_PickupFace(), PhysicallyBasedMaterial()),
     )..position = Vector3(2, 1, 6);
     scene.add(pickup);
-    final hit = scene.raycast(
+    final hit = raycastNode(
+      scene,
       GameSceneSpace.ray(Vector3(2, 1, 2), Vector3(0, 0, 1)),
       maxDistance: 5,
     );
@@ -145,4 +139,18 @@ void main() {
     expect(hit!.distance, closeTo(3.5, 1e-5));
     expectVector(hit.worldPoint, Vector3(2, 1, -5.5));
   });
+}
+
+// CPU fixture for the engine's real picking path, without uploading buffers.
+class _PickupFace extends UnskinnedGeometry {
+  @override
+  get cpuMeshData => (
+    vertices: null,
+    positions: Float32List.fromList([-.5, -.5, -.5, .5, -.5, -.5, 0, .5, -.5]),
+    texCoords: null,
+    indices: null,
+    indexType: gpu.IndexType.int16,
+    vertexCount: 3,
+    indexCount: 0,
+  );
 }

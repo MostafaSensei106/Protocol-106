@@ -37,6 +37,9 @@ class TrainingScene {
   }
   final TrainingCubit game;
   final scene = Scene();
+
+  /// Diagnostics can freeze sky uniforms and its environment refresh together.
+  bool skyUpdatesEnabled = true;
   int surfaceBindingCount = 0;
   final _materials = ArenaMaterials();
   final physics = PhysicsWorld(BasicSimulation());
@@ -398,7 +401,7 @@ class TrainingScene {
     applySettings(settings);
     final safeDt = dt.clamp(0.0, 0.05);
     _water?.update(safeDt);
-    _sky?.update(safeDt, settings);
+    if (skyUpdatesEnabled) _sky?.update(safeDt, settings);
     _nightLamps.update(
       _sky?.clock.nightLightGain ?? 0,
       shadows:

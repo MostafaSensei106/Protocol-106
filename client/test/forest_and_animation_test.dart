@@ -169,7 +169,16 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(DecoratedBox), findsNothing);
+    expect(
+      find.byType(Positioned).evaluate().any((element) {
+        final box = element.widget as Positioned;
+        return box.left == 0 &&
+            box.right == 0 &&
+            box.top == 0 &&
+            box.bottom == 0;
+      }),
+      isFalse,
+    );
     expect(find.byType(CustomPaint), findsNothing);
     expect(find.textContaining('WASD'), findsNothing);
     expect(tester.takeException(), isNull);

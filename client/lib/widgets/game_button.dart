@@ -2,15 +2,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 import '../core/audio/game_audio.dart';
+import '../core/theme/game_tokens.dart';
 
 abstract final class GameColors {
-  static const background = Color(0xff11191e),
-      panel = Color(0xed152027),
-      muted = Color(0xff9caaa9),
-      ink = Color(0xffedf0e7),
-      accent = Color(0xffff7548),
-      teal = Color(0xff77c8b4),
-      line = Color(0xff334249);
+  static const background = GameTokens.carbon,
+      panel = GameTokens.panel,
+      muted = GameTokens.muted,
+      ink = GameTokens.bone,
+      accent = GameTokens.amber,
+      teal = GameTokens.cyan,
+      line = GameTokens.line;
 }
 
 TextStyle gameText({
@@ -22,7 +23,7 @@ TextStyle gameText({
   fontSize: size,
   color: color,
   fontWeight: weight,
-  fontFamily: 'monospace',
+  fontFamily: GameTokens.interfaceFont,
   letterSpacing: spacing,
   decoration: TextDecoration.none,
 );
