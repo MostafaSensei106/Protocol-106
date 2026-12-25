@@ -10,6 +10,7 @@ import 'features/lobby/presentation/game_lobby_page.dart';
 import 'game/session/game_launch.dart';
 import 'features/settings/presentation/settings_page.dart';
 import 'widgets/game_button.dart';
+import 'core/theme/game_tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +37,8 @@ class Protocol106App extends StatelessWidget {
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: DefaultTextStyle(
-        style: TextStyle(color: GameColors.ink, fontFamily: 'monospace'),
+        style: const TextStyle(color: GameColors.ink, fontFamily: GameTokens.interfaceFont,
+          fontFamilyFallback: GameTokens.fontFallback),
         child: MediaQuery.fromView(
           view: View.of(context),
           child: Navigator(

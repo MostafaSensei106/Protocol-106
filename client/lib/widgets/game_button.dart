@@ -9,7 +9,7 @@ abstract final class GameColors {
       panel = GameTokens.panel,
       muted = GameTokens.muted,
       ink = GameTokens.bone,
-      accent = GameTokens.amber,
+      accent = GameTokens.coral,
       teal = GameTokens.cyan,
       line = GameTokens.line;
 }
@@ -23,7 +23,8 @@ TextStyle gameText({
   fontSize: size,
   color: color,
   fontWeight: weight,
-  fontFamily: GameTokens.interfaceFont,
+  fontFamily: size >= 20 ? GameTokens.displayFont : GameTokens.interfaceFont,
+  fontFamilyFallback: GameTokens.fontFallback,
   letterSpacing: spacing,
   decoration: TextDecoration.none,
 );
@@ -76,36 +77,53 @@ class _GameButtonState extends State<GameButton> {
             GameAudio.interface(SoundCue.uiRelease);
             widget.onPressed();
           },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
+          child: ClipPath(
+            clipper: const TacticalCorner(),
+            child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : GameTokens.transition,
+            constraints: BoxConstraints(minHeight: widget.compact ? 44 : 56),
             padding: EdgeInsets.symmetric(
               horizontal: widget.compact ? 14 : 22,
               vertical: widget.compact ? 11 : 17,
             ),
             decoration: BoxDecoration(
               color: widget.primary
-                  ? GameColors.accent
+                  ? (_hover || _focused ? GameColors.ink : GameColors.accent)
                   : _hover || _focused
                   ? GameColors.line
                   : GameColors.panel,
               border: Border.all(
-                color: widget.primary ? GameColors.accent : GameColors.line,
+                color: _focused ? GameColors.teal : widget.primary ? GameColors.accent : GameColors.line,
+                width: _focused ? 2 : 1,
               ),
-              borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               widget.label,
               style: gameText(
-                size: widget.compact ? 11 : 13,
+                size: widget.compact ? 12 : 16,
                 color: widget.primary ? GameColors.background : GameColors.ink,
                 weight: FontWeight.w700,
               ),
+            ),
             ),
           ),
         ),
       ),
     ),
   );
+}
+
+class TacticalCorner extends CustomClipper<Path> {
+  const TacticalCorner({this.cut = 9});
+  final double cut;
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(cut, 0)..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height - cut)
+    ..lineTo(size.width - cut, size.height)
+    ..lineTo(0, size.height)..lineTo(0, cut)..close();
+  @override
+  bool shouldReclip(covariant TacticalCorner oldClipper) => cut != oldClipper.cut;
 }
 
 class SettingBar extends StatelessWidget {

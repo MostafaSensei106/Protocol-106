@@ -37,7 +37,27 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  fonts:
+  - family: Rajdhani
+    fonts:
+    - asset: assets/fonts/Rajdhani-SemiBold.ttf
+      weight: 600
+    - asset: assets/fonts/Rajdhani-Bold.ttf
+      weight: 700
+  - family: Barlow
+    fonts:
+    - asset: assets/fonts/Barlow-Regular.ttf
+      weight: 400
+    - asset: assets/fonts/Barlow-SemiBold.ttf
+      weight: 600
+  - family: Cairo
+    fonts:
+    - asset: assets/fonts/Cairo-Variable.ttf
   assets:
+  - assets/ui/
+  - assets/fonts/OFL-Rajdhani.txt
+  - assets/fonts/OFL-Barlow.txt
+  - assets/fonts/OFL-Cairo.txt
   - assets/animations/
   - assets/shaders/
   - assets/maps/pipeline_lab/
