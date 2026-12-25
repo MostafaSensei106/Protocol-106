@@ -6,14 +6,15 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const Protocol106App());
-    expect(find.text('PROTOCOL\n106'), findsOneWidget);
+    expect(find.text('PROTOCOL'), findsOneWidget);
+    expect(find.text('106'), findsOneWidget);
     expect(find.text('PLAY GAME  →'), findsOneWidget);
     expect(find.text('SETTINGS'), findsOneWidget);
     await tester.tap(find.text('PLAY GAME  →'));
     await tester.pumpAndSettle();
     expect(find.text('DEPLOYMENT'), findsOneWidget);
     expect(find.text('TACTICAL RANGE'), findsOneWidget);
-    expect(find.textContaining('DEATHMATCH'), findsOneWidget);
+    expect(find.textContaining('DEATHMATCH'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

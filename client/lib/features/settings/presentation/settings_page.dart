@@ -11,6 +11,7 @@ import '../../../core/settings/game_settings.dart';
 import '../../../core/settings/settings_cubit.dart';
 import '../../../widgets/game_button.dart';
 import '../../../widgets/game_layout.dart';
+import '../../../widgets/operation_backdrop.dart';
 import 'gpu_settings_panel.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -69,8 +70,9 @@ class _SettingsPageState extends State<SettingsPage> {
       }
       return KeyEventResult.ignored;
     },
-    child: ColoredBox(
-      color: GameColors.background,
+    child: OperationBackdrop(
+      facility: true,
+      dim: true,
       child: SafeArea(
         child: BlocBuilder<SettingsCubit, GameSettings>(
           builder: (context, s) {

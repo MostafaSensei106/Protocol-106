@@ -46,7 +46,7 @@ class _TrainingPageState extends State<TrainingPage> {
   bool _mouseCaptured = false, _shopPointerTransition = false;
   Future<void>? _shopRelease;
   final _blockedKeys = <LogicalKeyboardKey>{};
-  bool _showPerformance = true;
+  bool _showPerformance = const bool.fromEnvironment('SHOW_PERFORMANCE');
   int _ignoreLookFrames = 0;
   Offset _pendingLook = Offset.zero;
   bool get _touch => usesTouchControls;
