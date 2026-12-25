@@ -128,8 +128,9 @@ class FrameMetrics {
       'flutterUiMs',
       'flutterRasterMs',
     ]) {
-      if (series[name]!.length == 0)
+      if (series[name]!.length == 0) {
         throw StateError('No $name measurements were captured');
+      }
     }
   }
 }

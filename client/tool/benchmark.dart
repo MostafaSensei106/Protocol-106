@@ -39,8 +39,9 @@ Future<void> main() async {
     'effects',
     'smoke',
   ];
-  if (!scenarios.contains(scenario))
+  if (!scenarios.contains(scenario)) {
     throw ArgumentError('Unknown scenario: $scenario');
+  }
   final game = TrainingCubit();
   final watch = Stopwatch()..start();
   await Scene.initializeStaticResources();
@@ -134,8 +135,9 @@ class _BenchmarkState extends State<Benchmark> {
     double seconds(String key, double fallback) {
       final value =
           double.tryParse(Platform.environment[key] ?? '') ?? fallback;
-      if (!value.isFinite || value <= 0)
+      if (!value.isFinite || value <= 0) {
         throw ArgumentError('$key must be positive');
+      }
       return value;
     }
 
@@ -143,8 +145,9 @@ class _BenchmarkState extends State<Benchmark> {
     _duration = seconds('P106_BENCHMARK_SECONDS', 60);
     SchedulerBinding.instance.addTimingsCallback(_timings);
     widget.game.simulationLoop.onStepMeasured = (us) {
-      if (_startFrameUs != null && !_done)
+      if (_startFrameUs != null && !_done) {
         _metrics.series['simulationTickMs']!.add(us / 1000);
+      }
     };
   }
 
@@ -153,8 +156,9 @@ class _BenchmarkState extends State<Benchmark> {
     if (start == null) return;
     for (final timing in timings) {
       final frame = timing.timestampInMicroseconds(ui.FramePhase.buildStart);
-      if (frame < start || (_endFrameUs != null && frame >= _endFrameUs!))
+      if (frame < start || (_endFrameUs != null && frame >= _endFrameUs!)) {
         continue;
+      }
       _metrics.series['flutterUiMs']!.add(
         timing.buildDuration.inMicroseconds / 1000,
       );
@@ -185,7 +189,7 @@ class _BenchmarkState extends State<Benchmark> {
         _once(stage.key, () => _captures.add(_capture(stage.key)));
       }
     }
-    if (t > 12)
+    if (t > 12) {
       _once('pause', () {
         game.pause();
         widget.world?.setPaused(true);
@@ -198,6 +202,7 @@ class _BenchmarkState extends State<Benchmark> {
         }
         _checks['pausePreservesSimulation'] = true;
       });
+    }
     if (t > 13) {
       _once('resume', () {
         game.start();
@@ -298,8 +303,9 @@ class _BenchmarkState extends State<Benchmark> {
       final frame = widget.scene.renderStats.latest;
       if (frame != null &&
           frame.timestampMicros >=
-              DateTime.now().microsecondsSinceEpoch - (t * 1e6).round())
+              DateTime.now().microsecondsSinceEpoch - (t * 1e6).round()) {
         _metrics.recordRender(frame);
+      }
     }
     if (measuring && t >= _duration) {
       _done = true;
@@ -332,8 +338,9 @@ class _BenchmarkState extends State<Benchmark> {
       await Future<void>.delayed(const Duration(seconds: 2));
       await Future.wait(_captures);
       _metrics.requireMeasurements();
-      if (Platform.environment['P106_BENCHMARK_CAPTURE'] == '1')
+      if (Platform.environment['P106_BENCHMARK_CAPTURE'] == '1') {
         await _capture('scene');
+      }
       if (!mounted) return;
       if (widget.scenario == 'smoke') {
         _checks['stanceClearance'] = widget.game.player.body.canOccupy(
