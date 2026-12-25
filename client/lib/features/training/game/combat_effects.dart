@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../../core/physics/ballistic_body.dart';
+import '../../../core/rendering/game_scene_space.dart';
 import 'arena_layout.dart';
 import 'range_environment.dart';
 import 'training_grenade.dart';
@@ -32,10 +33,10 @@ class CombatEffects {
   Future<void> load(Scene scene) async {
     _scene = scene;
     _smokeTexture = await loadTexture(_spritePath);
-    _flashTemplate = await loadScene(
+    _flashTemplate = GameSceneSpace.imported(await loadScene(
       'assets/resources/models/flashbang_west.glb',
-    );
-    _smokeTemplate = await loadScene('assets/resources/models/smoke_west.glb');
+    ));
+    _smokeTemplate = GameSceneSpace.imported(await loadScene('assets/resources/models/smoke_west.glb'));
     final brass = rangeColor(.62, .38, .10, metallic: .8, roughness: .28);
     final geometry = CylinderGeometry(
       bottomRadius: .006,
@@ -180,7 +181,7 @@ class CombatEffects {
           ParticleEmitterComponent(
               system: system,
               material: SpriteMaterial(colorTexture: _smokeTexture)
-                ..blendMode = SpriteBlendMode.alpha
+                ..blending = MaterialBlending.normal
                 ..softDepthFade = .45
                 ..cameraNearFade = .12,
             )

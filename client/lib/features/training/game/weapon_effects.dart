@@ -236,7 +236,7 @@ class WeaponEffects {
     // Kenney's additive sprites are authored on opaque black, which alpha
     // blends as a black plate. Alpha-masked puffs use the volume texture.
     final material = SpriteMaterial(colorTexture: texture)
-      ..blendMode = additive ? SpriteBlendMode.additive : SpriteBlendMode.alpha
+      ..blending = additive ? MaterialBlending.additive : MaterialBlending.normal
       ..softDepthFade = softDepthFade
       ..cameraNearFade = 0.04;
     final emitter = ParticleEmitterComponent(system: system, material: material)

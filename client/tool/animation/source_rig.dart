@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_scene/scene.dart';
 // Version-matched pure importer: the source IBMs use EXT_meshopt compression.
-import 'package:flutter_scene/src/importer/gltf.dart' as gltf_data;
+import 'package:scene3d/src/importer/gltf.dart' as gltf_data;
 import 'package:vector_math/vector_math.dart';
 import 'package:protocol106_client/features/training/game/detailed_weapon_rig.dart';
 

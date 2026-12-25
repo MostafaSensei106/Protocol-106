@@ -5,7 +5,7 @@ import '../tool/animation/source_rig.dart';
 
 import 'package:flutter_scene/scene.dart';
 // Fixture timelines use the engine's exact resolver; production uses parsed clips.
-import 'package:flutter_scene/src/animation.dart'
+import 'package:scene3d/src/animation.dart'
     show AnimationChannel, AnimationProperty, BindKey, PropertyResolver;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protocol106_client/core/animation/pose_composer.dart';
