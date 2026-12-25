@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "fonts": [
+    {
+      "path": "assets/fonts/Rajdhani-SemiBold.ttf",
+      "family": "Rajdhani",
+      "license": "SIL-OFL-1.1",
+      "licenseFile": "assets/fonts/OFL-Rajdhani.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/rajdhani/Rajdhani-SemiBold.ttf",
+      "sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da"
+    },
+    {
+      "path": "assets/fonts/Rajdhani-Bold.ttf",
+      "family": "Rajdhani",
+      "license": "SIL-OFL-1.1",
+      "licenseFile": "assets/fonts/OFL-Rajdhani.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/rajdhani/Rajdhani-Bold.ttf",
+      "sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd"
+    },
+    {
+      "path": "assets/fonts/Barlow-Regular.ttf",
+      "family": "Barlow",
+      "license": "SIL-OFL-1.1",
+      "licenseFile": "assets/fonts/OFL-Barlow.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-Regular.ttf",
+      "sha256": "95aa02c7c43096e0dd44d787ba6216864a67157e402adab59b35572e0c1577ea"
+    },
+    {
+      "path": "assets/fonts/Barlow-SemiBold.ttf",
+      "family": "Barlow",
+      "license": "SIL-OFL-1.1",
+      "licenseFile": "assets/fonts/OFL-Barlow.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-SemiBold.ttf",
+      "sha256": "86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5"
+    },
+    {
+      "path": "assets/fonts/Cairo-Variable.ttf",
+      "family": "Cairo",
+      "license": "SIL-OFL-1.1",
+      "licenseFile": "assets/fonts/OFL-Cairo.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf",
+      "sha256": "667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964"
+    }
+  ]
+}

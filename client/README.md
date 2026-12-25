@@ -2,6 +2,12 @@
 
 Native Flutter first-person training sandbox built with Flutter Scene and flutter_bloc. It runs locally without starting the Go backend.
 
+Phase 0 decisions and remaining gates: [foundation and visual identity](docs/phase-0/README.md).
+The menus now use original tactical artwork with locally bundled Rajdhani,
+Barlow and Cairo from Google Fonts. Artwork prompts and font source hashes live
+under `assets/ui/` and `assets/fonts/`. Performance benchmarking is currently
+deferred; the prepared tools are not measured performance evidence.
+
 Development plan and implementation tracking: [docs/README.md](docs/README.md).
 
 Imported level pipeline: [authoring and validation](docs/LEVEL_PIPELINE.md).

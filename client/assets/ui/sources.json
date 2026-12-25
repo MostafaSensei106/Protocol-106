@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "path": "assets/ui/operation_dusk.png",
+      "usage": "main-menu artwork",
+      "method": "built-in image_gen tool",
+      "prompt": "Use case: stylized-concept. Asset type: production background artwork for an original tactical FPS game's native main menu called Protocol-106. Create a beautiful cinematic 16:9 wide landscape illustration, not a UI mockup. An original near-future industrial training complex on a dramatic coastal cliff at blue hour, layered concrete architecture, thin illuminated cyan strips, warm coral floodlight accents, dusty atmospheric depth. On the right third stands a single original anonymous tactical operator in a charcoal technical jacket with subtle pale ceramic armor and hood, seen from the back in three-quarter profile, looking toward the facility, holding a generic compact rifle pointed safely down. Distinctive angular silhouette, rich painterly stylized 3D video-game key art, high-quality graphic shapes and beautiful lighting, restrained detail. Left half must be quiet dark navy negative space for large live menu typography; architecture and figure concentrated on the right, horizon in upper half. Palette midnight navy #101823, desaturated teal, pale bone and small vivid coral #ff5263 accents. No text, no lettering, no logos, no watermark, no known characters, no existing game symbols. Wide composition suitable for full-screen cropping on 16:9 desktop and portrait mobile. Save the final image as a project-ready artwork.",
+      "sha256": "d59273b0021fb9898dedb5c2e0f0b6941c5873a1388eb8c6b21801a565ad21b3",
+      "bytes": 1744850,
+      "width": 1672,
+      "height": 941,
+      "kind": "original generated concept illustration; not a runtime level capture"
+    },
+    {
+      "path": "assets/ui/training_facility.png",
+      "usage": "deployment card and secondary background",
+      "method": "built-in image_gen tool",
+      "prompt": "Use case: stylized-concept. Asset type: landscape artwork for the deployment card and settings background of an original tactical FPS named Protocol-106. Create a cinematic wide 16:9 illustration of a near-future coastal industrial training facility at dusk: a distinctive monolithic concrete shooting house with three angular roof fins, metal balconies, gridded skylights, cyan access lights and a restrained coral training-lane accent, overlooking a hazy ocean. Clean strong silhouette, thoughtful angular geometry, atmospheric pale steel-blue sky and desaturated warm concrete. Sophisticated stylized 3D game concept art with painterly textures and controlled graphic detail, beautiful layered perspective. No people. Readable building in center-right, open dark foreground and left edge. No text, numbers, letters, signage, game interface, logos, watermarks or existing game assets. Complement a midnight navy, bone-white, cyan and coral menu.",
+      "sha256": "6c6fda7ce4014ebcdbfa2057d06172ac0e16c5d1a3518cdd8654af8742556893",
+      "bytes": 2029695,
+      "width": 1672,
+      "height": 941,
+      "kind": "original generated concept illustration; not a runtime level capture"
+    }
+  ]
+}

@@ -218,7 +218,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                 bounds.maxHeight - (short ? 156 : 190),
               ),
               child: Row(
-                crossAxisAlignment: short ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                crossAxisAlignment: short
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
                 children: [
                   Expanded(flex: 6, child: identity),
                   const SizedBox(width: 32),
@@ -372,83 +374,90 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
         const SizedBox(height: 32),
         _section('02', 'SELECT YOUR GROUND'),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
-          children: [
-            for (final map in [
-              ...GameMap.catalog,
-              if (_map.id == 'custom') _map,
-            ])
-              SizedBox(
-                width: width < 570 ? width : math.min(width, 380),
-                child: _Choice(
-                  selected: _map.id == map.id,
-                  label: map.name,
-                  description: map.subtitle,
-                  image: AspectRatio(
-                    aspectRatio: 2.5,
-                    child: _MapImage(map: map),
-                  ),
-                  onTap: () => setState(() => _map = map),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: const BoxDecoration(
-            color: GameColors.panel,
-            border: Border(
-              left: BorderSide(color: GameColors.accent, width: 3),
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final summary = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${_map.name}  /  ${_mode.label}',
-                    style: gameText(size: 22, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    _map.description,
-                    style: gameText(
-                      size: 13,
-                      color: GameColors.muted,
-                    ).copyWith(height: 1.5),
-                  ),
-                ],
-              );
-              final button = SizedBox(
-                width: constraints.maxWidth < 550 ? double.infinity : 210,
-                child: GameButton(
-                  label: 'DEPLOY  →',
-                  primary: true,
-                  onPressed: _deploy,
-                ),
-              );
-              return constraints.maxWidth < 550
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [summary, const SizedBox(height: 22), button],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: summary),
-                        const SizedBox(width: 28),
-                        button,
-                      ],
-                    );
-            },
-          ),
-        ),
+        if (width >= 900)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 360, child: _mapChoices(360)),
+              const SizedBox(width: 24),
+              Expanded(child: _launchSummary()),
+            ],
+          )
+        else ...[
+          _mapChoices(width),
+          const SizedBox(height: 28),
+          _launchSummary(),
+        ],
       ],
     );
   }
+
+  Widget _mapChoices(double width) => Wrap(
+    spacing: 16,
+    runSpacing: 16,
+    children: [
+      for (final map in [...GameMap.catalog, if (_map.id == 'custom') _map])
+        SizedBox(
+          width: width < 570 ? width : math.min(width, 380),
+          child: _Choice(
+            selected: _map.id == map.id,
+            label: map.name,
+            description: map.subtitle,
+            image: AspectRatio(aspectRatio: 2.5, child: _MapImage(map: map)),
+            onTap: () => setState(() => _map = map),
+          ),
+        ),
+    ],
+  );
+
+  Widget _launchSummary() => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: const BoxDecoration(
+      color: GameColors.panel,
+      border: Border(left: BorderSide(color: GameColors.accent, width: 3)),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final summary = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${_map.name}  /  ${_mode.label}',
+              style: gameText(size: 22, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              _map.description,
+              style: gameText(
+                size: 13,
+                color: GameColors.muted,
+              ).copyWith(height: 1.5),
+            ),
+          ],
+        );
+        final button = SizedBox(
+          width: constraints.maxWidth < 550 ? double.infinity : 210,
+          child: GameButton(
+            label: 'DEPLOY  →',
+            primary: true,
+            onPressed: _deploy,
+          ),
+        );
+        return constraints.maxWidth < 550
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [summary, const SizedBox(height: 22), button],
+              )
+            : Row(
+                children: [
+                  Expanded(child: summary),
+                  const SizedBox(width: 28),
+                  button,
+                ],
+              );
+      },
+    ),
+  );
 
   Widget _section(String number, String title) => Row(
     children: [
@@ -520,6 +529,9 @@ class _Choice extends StatelessWidget {
         child: ClipPath(
           clipper: const TacticalCorner(cut: 12),
           child: Container(
+            constraints: number == null
+                ? null
+                : const BoxConstraints(minHeight: 142),
             decoration: BoxDecoration(
               color: selected ? const Color(0xef263c49) : GameColors.panel,
               border: Border(

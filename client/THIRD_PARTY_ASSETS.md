@@ -1,5 +1,17 @@
 # Third-party game assets
 
+## Current menu artwork and fonts
+
+The new menu images in `assets/ui/` are original illustrations generated with
+the built-in image generation tool. They contain no extracted game screenshots,
+logos or characters. Prompts, hashes and intended usage are in `assets/ui/sources.json`.
+
+Rajdhani (Indian Type Foundry), Barlow (Jeremy Tribby / Barlow Project Authors)
+and Cairo (Cairo Project Authors) are bundled locally from the official
+[Google Fonts repository](https://github.com/google/fonts). Their SIL Open Font
+License notices, exact source URLs and checksums are included under `assets/fonts/`.
+The current images and fonts are independent of older 3D/audio asset inventories below.
+
 This game ships authored, openly licensed models, photographed textures and recorded audio as ordinary files in `assets/resources/`. No Counter-Strike installation, Valve assets or synthesized weapon shots are required. Downloaded source archives are retained under `third_party/sources/`; the prepared runtime files are under `assets/resources/`.
 
 ## Models
