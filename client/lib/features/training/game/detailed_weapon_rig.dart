@@ -25,9 +25,8 @@ class DetailedWeaponRig {
       node.shadowCastingMode = ShadowCastingMode.off;
       node.raycastable = false;
     });
-    // Preserve the importer's handedness conversion. Replacing the imported
-    // root scale would reverse its Z axis a second time and face the muzzle
-    // back at the camera. Apply metres on a separate parent instead.
+    // GameSceneSpace restores the legacy import basis for authored poses.
+    // Keep that basis intact and apply metres on a separate parent.
     frame = Node(name: '$id metric frame')
       ..scale = vm.Vector3.all(.5)
       ..add(model);

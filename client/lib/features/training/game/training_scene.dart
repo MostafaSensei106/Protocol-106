@@ -267,7 +267,9 @@ class TrainingScene {
     for (final type in WeaponType.values.where(
       (type) => type != WeaponType.unarmed,
     )) {
-      final gun = GameSceneSpace.imported(await loadScene('assets/resources/models/${type.model}.glb'));
+      final gun = GameSceneSpace.imported(
+        await loadScene('assets/resources/models/${type.model}.glb'),
+      );
       if (_disposed) return;
       final id = type.model.substring(3);
       _rigs[type] = DetailedWeaponRig(gun, id, profiles[id]!);
@@ -584,7 +586,10 @@ class TrainingScene {
       rig == null ||
           rig.muzzle == null ||
           rig.grip == null ||
-          (rig.muzzle! - rig.grip!).dot(GameSceneSpace.reflect(game.player.forward)) > 0,
+          (rig.muzzle! - rig.grip!).dot(
+                GameSceneSpace.reflect(game.player.forward),
+              ) >
+              0,
       'The weapon muzzle must face away from the player.',
     );
     final worldMuzzle =
@@ -621,7 +626,10 @@ class TrainingScene {
         game.impact,
       );
       _combat.eject(
-        GameSceneSpace.reflect(rig?.ejection ?? (worldMuzzle - GameSceneSpace.reflect(game.aimForward) * .22)),
+        GameSceneSpace.reflect(
+          rig?.ejection ??
+              (worldMuzzle - GameSceneSpace.reflect(game.aimForward) * .22),
+        ),
         game.player.right,
         game.aimForward,
         w.type,
@@ -722,10 +730,12 @@ class TrainingScene {
   }
 
   Future<void> _loadGroundCover() async {
-    final fern = GameSceneSpace.imported(await loadScene('assets/resources/models/fern_02.glb'));
-    final grass = GameSceneSpace.imported(await loadScene(
-      'assets/resources/models/grass_medium_01.glb',
-    ));
+    final fern = GameSceneSpace.imported(
+      await loadScene('assets/resources/models/fern_02.glb'),
+    );
+    final grass = GameSceneSpace.imported(
+      await loadScene('assets/resources/models/grass_medium_01.glb'),
+    );
     if (_disposed) return;
     Node plant(Node template, vm.Vector3 position, double height, double yaw) {
       final node = template.clone();

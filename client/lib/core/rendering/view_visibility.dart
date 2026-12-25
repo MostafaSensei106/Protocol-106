@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:vector_math/vector_math.dart';
 
-/// Conservative sphere/frustum tests in the renderer's +Z-forward convention.
+/// Conservative sphere/frustum tests in the supplied camera's world basis.
 /// A sphere touching an edge stays visible, preventing edge pop.
 class ViewVisibility {
   ViewVisibility({
@@ -14,8 +14,8 @@ class ViewVisibility {
     this.near = .05,
   }) {
     _forward = forward.normalized();
-    _right = up.cross(_forward).normalized();
-    _up = _forward.cross(_right).normalized();
+    _right = _forward.cross(up).normalized();
+    _up = _right.cross(_forward).normalized();
     final v = math.tan(verticalFov / 2);
     final h = v * aspect;
     _cosV = 1 / math.sqrt(1 + v * v);

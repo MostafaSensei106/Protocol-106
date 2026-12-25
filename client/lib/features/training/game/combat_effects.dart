@@ -33,10 +33,12 @@ class CombatEffects {
   Future<void> load(Scene scene) async {
     _scene = scene;
     _smokeTexture = await loadTexture(_spritePath);
-    _flashTemplate = GameSceneSpace.imported(await loadScene(
-      'assets/resources/models/flashbang_west.glb',
-    ));
-    _smokeTemplate = GameSceneSpace.imported(await loadScene('assets/resources/models/smoke_west.glb'));
+    _flashTemplate = GameSceneSpace.imported(
+      await loadScene('assets/resources/models/flashbang_west.glb'),
+    );
+    _smokeTemplate = GameSceneSpace.imported(
+      await loadScene('assets/resources/models/smoke_west.glb'),
+    );
     final brass = rangeColor(.62, .38, .10, metallic: .8, roughness: .28);
     final geometry = CylinderGeometry(
       bottomRadius: .006,

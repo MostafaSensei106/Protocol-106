@@ -1,12 +1,16 @@
 import 'package:flutter_scene/build_hooks.dart';
 import 'package:hooks/hooks.dart';
 
+import 'terrain_textures.dart';
+
 void main(List<String> args) async {
   await build(args, (input, output) async {
     buildScenes(buildInput: input, buildOutput: output);
     await buildMaterials(buildInput: input, buildOutput: output);
 
+    final terrainTextures = buildTerrainTextures(input, output);
     final textures = <String>[
+      ...terrainTextures.keys,
       for (final material in [
         'concrete_floor_02',
         'forest_floor',
@@ -38,6 +42,7 @@ void main(List<String> args) async {
               : path.endsWith('/arm.jpg')
               ? TextureContent.data
               : TextureContent.color,
+        ...terrainTextures,
       },
     );
   });

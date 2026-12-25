@@ -4,13 +4,10 @@ material {
   parameters: [
     { type: sampler2d, name: gravel_color, hint: default_white },
     { type: sampler2d, name: gravel_normal, hint: default_normal },
-    { type: sampler2d, name: gravel_arm, hint: default_white },
     { type: sampler2d, name: stone_color, hint: default_white },
     { type: sampler2d, name: stone_normal, hint: default_normal },
-    { type: sampler2d, name: stone_arm, hint: default_white },
     { type: sampler2d, name: soil_color, hint: default_white },
-    { type: sampler2d, name: soil_normal, hint: default_normal },
-    { type: sampler2d, name: soil_arm, hint: default_white }
+    { type: sampler2d, name: soil_normal, hint: default_normal }
   ]
 }
 fragment {
@@ -21,21 +18,25 @@ fragment {
     vec2 gravelUV = worldXZ / 3.0;
     vec2 rockUV = worldXZ / 2.0;
     vec2 soilUV = worldXZ / 1.3;
-    vec3 gravel = SRGBToLinear(texture(gravel_color, gravelUV).rgb);
-    vec3 rock = SRGBToLinear(texture(stone_color, rockUV).rgb);
+    vec4 gravelSample = texture(gravel_color, gravelUV);
+    vec4 rockSample = texture(stone_color, rockUV);
+    vec4 soilSample = texture(soil_color, soilUV);
+    vec3 gravel = SRGBToLinear(gravelSample.rgb);
+    vec3 rock = SRGBToLinear(rockSample.rgb);
     // A second rotated scale breaks repetition without a second ground mesh.
     vec2 macroUV = mat2(0.76, -0.65, 0.65, 0.76) * worldXZ / 9.0;
     gravel = mix(gravel, SRGBToLinear(texture(gravel_color, macroUV).rgb), 0.28);
-    vec3 soil = SRGBToLinear(texture(soil_color, soilUV).rgb);
+    vec3 soil = SRGBToLinear(soilSample.rgb);
     material.base_color = vec4(gravel * weights.r + rock * weights.g * 0.62
                                + soil * weights.b, 1.0);
-    vec3 gravelARM = texture(gravel_arm, gravelUV).rgb;
-    vec3 rockARM = texture(stone_arm, rockUV).rgb;
-    vec3 soilARM = texture(soil_arm, soilUV).rgb;
-    vec3 arm = gravelARM * weights.r + rockARM * weights.g + soilARM * weights.b;
+    // Alpha stays linear: color carries AO, normal carries roughness.
+    vec3 ao = vec3(gravelSample.a, rockSample.a, soilSample.a);
+    vec3 roughness = vec3(texture(gravel_normal, gravelUV).a,
+                          texture(stone_normal, rockUV).a,
+                          texture(soil_normal, soilUV).a);
     material.metallic = 0.0;
-    material.roughness = clamp(arm.g * (1.0 - weights.b * 0.25), 0.48, 1.0);
-    material.occlusion = 1.0 - (1.0 - arm.r) * 0.65;
+    material.roughness = clamp(dot(roughness, weights) * (1.0 - weights.b * 0.25), 0.48, 1.0);
+    material.occlusion = 1.0 - (1.0 - dot(ao, weights)) * 0.65;
     vec3 gravelN = PerturbNormal(gravel_normal, GetWorldNormal(), v_viewvector,
                                gravelUV, 0.55);
     vec3 rockN = PerturbNormal(stone_normal, GetWorldNormal(), v_viewvector,

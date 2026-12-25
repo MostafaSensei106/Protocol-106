@@ -14,7 +14,8 @@ typedef LevelLight = ({
   double intensity,
 });
 
-/// Version 1 describes runtime Y-up metres, after Scene's GLB Z reflection.
+/// Manifests describe simulation Y-up metres with +Z forward.
+/// GameSceneSpace converts this legacy basis to Scene's right-handed world.
 class LevelManifest {
   LevelManifest._({
     required this.id,

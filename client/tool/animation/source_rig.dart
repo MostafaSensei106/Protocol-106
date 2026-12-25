@@ -7,6 +7,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:scene3d/src/importer/gltf.dart' as gltf_data;
 import 'package:vector_math/vector_math.dart';
 import 'package:protocol106_client/features/training/game/detailed_weapon_rig.dart';
+import 'package:protocol106_client/core/rendering/game_scene_space.dart';
 
 // Bone-only loader for the offline baker. Runtime geometry remains in GLB/Scene.
 DetailedWeaponRig sourceRig(String id) {
@@ -81,10 +82,7 @@ DetailedWeaponRig sourceRig(String id) {
       }
     }
   }
-  final root = Node(
-    name: 'root',
-    localTransform: Matrix4.diagonal3Values(1, 1, -1),
-  );
+  final root = GameSceneSpace.imported(Node(name: 'root'));
   for (final i in gltf['scenes'][0]['nodes'] as List) {
     root.add(nodes[i as int]);
   }

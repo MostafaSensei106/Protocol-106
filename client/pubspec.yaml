@@ -24,7 +24,7 @@ dependencies:
   vector_math: ^2.4.4
 
 dev_dependencies:
-  # The offline animation baker and resolver fixtures use version-matched internals.
+  image: ^4.14.0
   scene3d: 0.25.0
   flutter_test:
     sdk: flutter

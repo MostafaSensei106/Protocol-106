@@ -32,13 +32,11 @@ class ArenaMaterials {
       'stone': 'concrete_floor_02',
       'soil': 'brown_mud_03',
     }.entries) {
-      for (var i = 0; i < 3; i++) {
-        final source = _textures[entry.value]![i];
-        terrain.parameters.setTexture(
-          '${entry.key}_${['color', 'normal', 'arm'][i]}',
-          source.sampledTexture!,
-          sampler: source.sampledSampler,
-        );
+      for (final channel in ['color', 'normal']) {
+        final path = 'build/terrain_materials/${entry.value}/$channel.png';
+        final source = await loadTexture(path);
+        _paths.add(path);
+        terrain.parameters.setTextureSource('${entry.key}_$channel', source);
       }
     }
     for (final profile in SurfaceProfile.values) {
