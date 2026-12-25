@@ -37,8 +37,11 @@ class Protocol106App extends StatelessWidget {
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: DefaultTextStyle(
-        style: const TextStyle(color: GameColors.ink, fontFamily: GameTokens.interfaceFont,
-          fontFamilyFallback: GameTokens.fontFallback),
+        style: const TextStyle(
+          color: GameColors.ink,
+          fontFamily: GameTokens.interfaceFont,
+          fontFamilyFallback: GameTokens.fontFallback,
+        ),
         child: MediaQuery.fromView(
           view: View.of(context),
           child: Navigator(

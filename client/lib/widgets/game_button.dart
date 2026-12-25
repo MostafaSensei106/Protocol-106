@@ -80,31 +80,39 @@ class _GameButtonState extends State<GameButton> {
           child: ClipPath(
             clipper: const TacticalCorner(),
             child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : GameTokens.transition,
-            constraints: BoxConstraints(minHeight: widget.compact ? 44 : 56),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.compact ? 14 : 22,
-              vertical: widget.compact ? 11 : 17,
-            ),
-            decoration: BoxDecoration(
-              color: widget.primary
-                  ? (_hover || _focused ? GameColors.ink : GameColors.accent)
-                  : _hover || _focused
-                  ? GameColors.line
-                  : GameColors.panel,
-              border: Border.all(
-                color: _focused ? GameColors.teal : widget.primary ? GameColors.accent : GameColors.line,
-                width: _focused ? 2 : 1,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : GameTokens.transition,
+              constraints: BoxConstraints(minHeight: widget.compact ? 44 : 56),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? 14 : 22,
+                vertical: widget.compact ? 11 : 17,
               ),
-            ),
-            child: Text(
-              widget.label,
-              style: gameText(
-                size: widget.compact ? 12 : 16,
-                color: widget.primary ? GameColors.background : GameColors.ink,
-                weight: FontWeight.w700,
+              decoration: BoxDecoration(
+                color: widget.primary
+                    ? (_hover || _focused ? GameColors.ink : GameColors.accent)
+                    : _hover || _focused
+                    ? GameColors.line
+                    : GameColors.panel,
+                border: Border.all(
+                  color: _focused
+                      ? GameColors.teal
+                      : widget.primary
+                      ? GameColors.accent
+                      : GameColors.line,
+                  width: _focused ? 2 : 1,
+                ),
               ),
-            ),
+              child: Text(
+                widget.label,
+                style: gameText(
+                  size: widget.compact ? 12 : 16,
+                  color: widget.primary
+                      ? GameColors.background
+                      : GameColors.ink,
+                  weight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -118,12 +126,16 @@ class TacticalCorner extends CustomClipper<Path> {
   final double cut;
   @override
   Path getClip(Size size) => Path()
-    ..moveTo(cut, 0)..lineTo(size.width, 0)
+    ..moveTo(cut, 0)
+    ..lineTo(size.width, 0)
     ..lineTo(size.width, size.height - cut)
     ..lineTo(size.width - cut, size.height)
-    ..lineTo(0, size.height)..lineTo(0, cut)..close();
+    ..lineTo(0, size.height)
+    ..lineTo(0, cut)
+    ..close();
   @override
-  bool shouldReclip(covariant TacticalCorner oldClipper) => cut != oldClipper.cut;
+  bool shouldReclip(covariant TacticalCorner oldClipper) =>
+      cut != oldClipper.cut;
 }
 
 class SettingBar extends StatelessWidget {
