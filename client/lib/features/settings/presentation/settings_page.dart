@@ -13,6 +13,7 @@ import '../../../widgets/game_button.dart';
 import '../../../widgets/game_layout.dart';
 import '../../../widgets/operation_backdrop.dart';
 import 'gpu_settings_panel.dart';
+import 'keyboard_bindings_editor.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, this.initialTab = 0});
@@ -506,27 +507,24 @@ class _SettingsPageState extends State<SettingsPage> {
                                 s.smoothLook,
                                 (v) => cubit.update(s.copyWith(smoothLook: v)),
                               ),
+                              _slider(
+                                'AIM SENSITIVITY MULTIPLIER',
+                                '${s.adsSensitivityScale.toStringAsFixed(2)}×',
+                                s.adsSensitivityScale, .25, 1.5,
+                                (value) => cubit.update(s.copyWith(adsSensitivityScale: value)),
+                              ),
+                              _toggle('TOGGLE AIM', 'Press aim once to raise sights, again to lower them.',
+                                s.toggleAim, (value) => cubit.update(s.copyWith(toggleAim: value))),
+                              _toggle('TOGGLE CROUCH', 'Press crouch once to lower your stance, again to stand.',
+                                s.toggleCrouch, (value) => cubit.update(s.copyWith(toggleCrouch: value))),
                               _section(
                                 'KEYBOARD MAP',
-                                'Bindings used in the training arena.',
+                                'Choose the keys used in the training arena.',
                               ),
-                              for (final item in [
-                                ('W / A / S / D', 'MOVE'),
-                                ('SHIFT', 'SPRINT'),
-                                ('CTRL', 'CROUCH'),
-                                ('SPACE', 'JUMP'),
-                                ('C', 'SLIDE WHILE RUNNING'),
-                                ('LEFT MOUSE', 'FIRE'),
-                                ('RIGHT MOUSE', 'AIM'),
-                                ('R', 'RELOAD'),
-                                ('Q', 'THROW FLASHBANG'),
-                                ('E', 'THROW SMOKE'),
-                                ('1 / 2', 'EQUIP SLOT'),
-                                ('F', 'PICK UP / SWAP WEAPON'),
-                                ('G', 'DROP WEAPON'),
-                                ('ESC', 'PAUSE / RELEASE POINTER'),
-                              ])
-                                _binding(item.$1, item.$2),
+                              const KeyboardBindingsEditor(),
+                              _binding('LEFT MOUSE', 'FIRE'),
+                              _binding('RIGHT MOUSE', 'AIM'),
+                              _binding('ESC', 'PAUSE / RELEASE POINTER'),
                             ],
                             3 => [
                               _section(

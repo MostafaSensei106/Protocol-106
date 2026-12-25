@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/settings/settings_cubit.dart';
+import '../../../core/input/game_actions.dart';
 import '../../../widgets/game_button.dart';
 import '../../../widgets/game_layout.dart';
 import '../game/training_state.dart';
@@ -26,6 +27,7 @@ class TrainingHud extends StatelessWidget {
   Widget build(BuildContext context) {
     final mobile = usesTouchControls;
     final settings = context.watch<SettingsCubit>().state;
+    final bindings = GameBindings(settings.keyBindings);
     final hit = state.hitMarker > 0 && settings.hitMarkers;
     return SafeArea(
       child: Stack(
@@ -151,7 +153,7 @@ class TrainingHud extends StatelessWidget {
                   child: Text(
                     mobile
                         ? 'EQUIPMENT  ·  \$${state.money}'
-                        : '${state.roundLabel}\nB  EQUIPMENT / BUY AT SPAWN',
+                        : '${state.roundLabel}\n${bindings.label(GameAction.buy)}  EQUIPMENT / BUY AT SPAWN',
                     style: gameText(size: 11),
                   ),
                 ),
@@ -171,7 +173,7 @@ class TrainingHud extends StatelessWidget {
               bottom: 53,
               child: IgnorePointer(
                 child: Text(
-                  'Q  FLASH ${state.flashCount}     E  SMOKE ${state.smokeCount}',
+                  '${bindings.label(GameAction.flash)}  FLASH ${state.flashCount}     ${bindings.label(GameAction.smoke)}  SMOKE ${state.smokeCount}',
                   style: gameText(size: 10),
                 ),
               ),
@@ -293,7 +295,7 @@ class TrainingHud extends StatelessWidget {
                   child: Text(
                     mobile
                         ? state.pickupPrompt.replaceFirst('F  ', 'PICK UP  ')
-                        : state.pickupPrompt,
+                        : state.pickupPrompt.replaceFirst('F  ', '${bindings.label(GameAction.interact)}  '),
                     textAlign: TextAlign.center,
                     style: gameText(size: 11),
                   ),

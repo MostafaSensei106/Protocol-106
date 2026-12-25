@@ -6,66 +6,72 @@ part of 'game_settings.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_GameSettings _$GameSettingsFromJson(Map<String, dynamic> json) =>
-    _GameSettings(
-      sensitivity: (json['sensitivity'] as num?)?.toDouble() ?? 0.0016,
-      volume: (json['volume'] as num?)?.toDouble() ?? 0.45,
-      fieldOfView: (json['fieldOfView'] as num?)?.toDouble() ?? 75,
-      invertY: json['invertY'] as bool? ?? false,
-      smoothLook: json['smoothLook'] as bool? ?? false,
-      graphicsPreset:
-          $enumDecodeNullable(
-            _$GraphicsPresetEnumMap,
-            json['graphicsPreset'],
-          ) ??
-          GraphicsPreset.balanced,
-      renderScale: (json['renderScale'] as num?)?.toDouble() ?? 0.9,
-      smoothing:
-          $enumDecodeNullable(_$EdgeSmoothingEnumMap, json['smoothing']) ??
-          EdgeSmoothing.fxaa,
-      shadows: json['shadows'] as bool? ?? true,
-      ambientOcclusion: json['ambientOcclusion'] as bool? ?? true,
-      aoIntensity: (json['aoIntensity'] as num?)?.toDouble() ?? 0.65,
-      aoRadius: (json['aoRadius'] as num?)?.toDouble() ?? 0.33,
-      contactShadows: json['contactShadows'] as bool? ?? false,
-      screenReflections: json['screenReflections'] as bool? ?? false,
-      globalIllumination: json['globalIllumination'] as bool? ?? false,
-      reflectionIntensity:
-          (json['reflectionIntensity'] as num?)?.toDouble() ?? 0.65,
-      bloom: json['bloom'] as bool? ?? true,
-      adaptiveQuality: json['adaptiveQuality'] as bool? ?? true,
-      frameRateLimit: (json['frameRateLimit'] as num?)?.toInt() ?? 60,
-      exposure: (json['exposure'] as num?)?.toDouble() ?? 1.0,
-      skyPreset:
-          $enumDecodeNullable(_$SkyPresetEnumMap, json['skyPreset']) ??
-          SkyPreset.clear,
-      timeOfDay: (json['timeOfDay'] as num?)?.toDouble() ?? 12.0,
-      dayCycle: json['dayCycle'] as bool? ?? false,
-      dayMinutes: (json['dayMinutes'] as num?)?.toDouble() ?? 20.0,
-      cloudSpeed: (json['cloudSpeed'] as num?)?.toDouble() ?? 1.0,
-      fogEnabled: json['fogEnabled'] as bool? ?? true,
-      fogDensity: (json['fogDensity'] as num?)?.toDouble() ?? 0.012,
-      fogStart: (json['fogStart'] as num?)?.toDouble() ?? 12.0,
-      fogHeightFalloff: (json['fogHeightFalloff'] as num?)?.toDouble() ?? 0.12,
-      fogSunScatter: (json['fogSunScatter'] as num?)?.toDouble() ?? 0.3,
-      fogTint:
-          $enumDecodeNullable(_$FogTintEnumMap, json['fogTint']) ?? FogTint.sky,
-      environmentLight: (json['environmentLight'] as num?)?.toDouble() ?? 0.7,
-      sunLight: (json['sunLight'] as num?)?.toDouble() ?? 2.0,
-      bloomIntensity: (json['bloomIntensity'] as num?)?.toDouble() ?? 0.08,
-      contrast: (json['contrast'] as num?)?.toDouble() ?? 1.04,
-      saturation: (json['saturation'] as num?)?.toDouble() ?? 0.93,
-      temperature: (json['temperature'] as num?)?.toDouble() ?? -0.03,
-      effectsVolume: (json['effectsVolume'] as num?)?.toDouble() ?? 0.7,
-      footstepsVolume: (json['footstepsVolume'] as num?)?.toDouble() ?? 0.45,
-      announcerVolume: (json['announcerVolume'] as num?)?.toDouble() ?? 1.0,
-      announcerEnabled: json['announcerEnabled'] as bool? ?? true,
-      ambientVolume: (json['ambientVolume'] as num?)?.toDouble() ?? 0.55,
-      uiVolume: (json['uiVolume'] as num?)?.toDouble() ?? 0.7,
-      weaponSway: (json['weaponSway'] as num?)?.toDouble() ?? 0.65,
-      crosshairScale: (json['crosshairScale'] as num?)?.toDouble() ?? 1.0,
-      hitMarkers: json['hitMarkers'] as bool? ?? true,
-    );
+_GameSettings _$GameSettingsFromJson(
+  Map<String, dynamic> json,
+) => _GameSettings(
+  sensitivity: (json['sensitivity'] as num?)?.toDouble() ?? 0.0016,
+  volume: (json['volume'] as num?)?.toDouble() ?? 0.45,
+  fieldOfView: (json['fieldOfView'] as num?)?.toDouble() ?? 75,
+  invertY: json['invertY'] as bool? ?? false,
+  smoothLook: json['smoothLook'] as bool? ?? false,
+  adsSensitivityScale: (json['adsSensitivityScale'] as num?)?.toDouble() ?? 1.0,
+  toggleAim: json['toggleAim'] as bool? ?? false,
+  toggleCrouch: json['toggleCrouch'] as bool? ?? false,
+  keyBindings:
+      (json['keyBindings'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, (e as num).toInt()),
+      ) ??
+      const <String, int>{},
+  graphicsPreset:
+      $enumDecodeNullable(_$GraphicsPresetEnumMap, json['graphicsPreset']) ??
+      GraphicsPreset.balanced,
+  renderScale: (json['renderScale'] as num?)?.toDouble() ?? 0.9,
+  smoothing:
+      $enumDecodeNullable(_$EdgeSmoothingEnumMap, json['smoothing']) ??
+      EdgeSmoothing.fxaa,
+  shadows: json['shadows'] as bool? ?? true,
+  ambientOcclusion: json['ambientOcclusion'] as bool? ?? true,
+  aoIntensity: (json['aoIntensity'] as num?)?.toDouble() ?? 0.65,
+  aoRadius: (json['aoRadius'] as num?)?.toDouble() ?? 0.33,
+  contactShadows: json['contactShadows'] as bool? ?? false,
+  screenReflections: json['screenReflections'] as bool? ?? false,
+  globalIllumination: json['globalIllumination'] as bool? ?? false,
+  reflectionIntensity:
+      (json['reflectionIntensity'] as num?)?.toDouble() ?? 0.65,
+  bloom: json['bloom'] as bool? ?? true,
+  adaptiveQuality: json['adaptiveQuality'] as bool? ?? true,
+  frameRateLimit: (json['frameRateLimit'] as num?)?.toInt() ?? 60,
+  exposure: (json['exposure'] as num?)?.toDouble() ?? 1.0,
+  skyPreset:
+      $enumDecodeNullable(_$SkyPresetEnumMap, json['skyPreset']) ??
+      SkyPreset.clear,
+  timeOfDay: (json['timeOfDay'] as num?)?.toDouble() ?? 12.0,
+  dayCycle: json['dayCycle'] as bool? ?? false,
+  dayMinutes: (json['dayMinutes'] as num?)?.toDouble() ?? 20.0,
+  cloudSpeed: (json['cloudSpeed'] as num?)?.toDouble() ?? 1.0,
+  fogEnabled: json['fogEnabled'] as bool? ?? true,
+  fogDensity: (json['fogDensity'] as num?)?.toDouble() ?? 0.012,
+  fogStart: (json['fogStart'] as num?)?.toDouble() ?? 12.0,
+  fogHeightFalloff: (json['fogHeightFalloff'] as num?)?.toDouble() ?? 0.12,
+  fogSunScatter: (json['fogSunScatter'] as num?)?.toDouble() ?? 0.3,
+  fogTint:
+      $enumDecodeNullable(_$FogTintEnumMap, json['fogTint']) ?? FogTint.sky,
+  environmentLight: (json['environmentLight'] as num?)?.toDouble() ?? 0.7,
+  sunLight: (json['sunLight'] as num?)?.toDouble() ?? 2.0,
+  bloomIntensity: (json['bloomIntensity'] as num?)?.toDouble() ?? 0.08,
+  contrast: (json['contrast'] as num?)?.toDouble() ?? 1.04,
+  saturation: (json['saturation'] as num?)?.toDouble() ?? 0.93,
+  temperature: (json['temperature'] as num?)?.toDouble() ?? -0.03,
+  effectsVolume: (json['effectsVolume'] as num?)?.toDouble() ?? 0.7,
+  footstepsVolume: (json['footstepsVolume'] as num?)?.toDouble() ?? 0.45,
+  announcerVolume: (json['announcerVolume'] as num?)?.toDouble() ?? 1.0,
+  announcerEnabled: json['announcerEnabled'] as bool? ?? true,
+  ambientVolume: (json['ambientVolume'] as num?)?.toDouble() ?? 0.55,
+  uiVolume: (json['uiVolume'] as num?)?.toDouble() ?? 0.7,
+  weaponSway: (json['weaponSway'] as num?)?.toDouble() ?? 0.65,
+  crosshairScale: (json['crosshairScale'] as num?)?.toDouble() ?? 1.0,
+  hitMarkers: json['hitMarkers'] as bool? ?? true,
+);
 
 Map<String, dynamic> _$GameSettingsToJson(_GameSettings instance) =>
     <String, dynamic>{
@@ -74,6 +80,10 @@ Map<String, dynamic> _$GameSettingsToJson(_GameSettings instance) =>
       'fieldOfView': instance.fieldOfView,
       'invertY': instance.invertY,
       'smoothLook': instance.smoothLook,
+      'adsSensitivityScale': instance.adsSensitivityScale,
+      'toggleAim': instance.toggleAim,
+      'toggleCrouch': instance.toggleCrouch,
+      'keyBindings': instance.keyBindings,
       'graphicsPreset': _$GraphicsPresetEnumMap[instance.graphicsPreset]!,
       'renderScale': instance.renderScale,
       'smoothing': _$EdgeSmoothingEnumMap[instance.smoothing]!,

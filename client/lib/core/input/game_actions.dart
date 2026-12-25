@@ -74,7 +74,6 @@ class GameBindings {
   }
 
   static Map<String, int> sanitize(Map<String, int> input) {
-    var bindings = GameBindings();
     final pending = <String, int>{};
     final ids = <int>{};
     // Validate the final map together, so a saved pair of swapped keys survives.
@@ -84,7 +83,6 @@ class GameBindings {
       if (key == null || isReserved(key) || key.keyLabel.isEmpty || !ids.add(id)) return const {};
       if (input.containsKey(action.name)) pending[action.name] = id;
     }
-    bindings = GameBindings(pending);
-    return bindings.overrides;
+    return Map.unmodifiable(pending);
   }
 }
