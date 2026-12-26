@@ -19,6 +19,9 @@ void main(List<String> args) async {
         'painted_plaster_wall',
         'blue_metal_plate',
         'plywood',
+        'concrete_wall_009',
+        'metal_plate',
+        'rock_face',
       ])
         for (final channel in ['albedo', 'normal', 'arm'])
           'assets/resources/materials/$material/$channel.jpg',

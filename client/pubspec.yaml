@@ -80,6 +80,9 @@ flutter:
   - assets/resources/materials/painted_plaster_wall/
   - assets/resources/materials/blue_metal_plate/
   - assets/resources/materials/plywood/
+  - assets/resources/materials/concrete_wall_009/
+  - assets/resources/materials/metal_plate/
+  - assets/resources/materials/rock_face/
   - flutter_scene_generated/
 
   - path: flutter_scene_generated/metal_ios/

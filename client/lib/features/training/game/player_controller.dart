@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 import 'arena_layout.dart';
+import 'facility_layout.dart';
 import 'movement_config.dart';
 import 'locomotion_state.dart';
 import 'obstacle_traversal.dart';
@@ -56,7 +57,7 @@ class PlayerController {
   final body = KinematicBody(
     radius: radius,
     standingHeight: height,
-    spawn: Vector3(0, 0, -8),
+    spawn: FacilityLayout.spawn,
   );
   Vector3 get position => body.position;
   Vector3 get velocity => body.velocity;
@@ -266,7 +267,7 @@ class PlayerController {
   bool _canStand(ArenaLayout arena) => body.canOccupy(arena.boxes, height);
 
   void reset({Vector3? spawn, double spawnYaw = 0}) {
-    position.setFrom(spawn ?? Vector3(0, 0, -8));
+    position.setFrom(spawn ?? FacilityLayout.spawn);
     velocity.setZero();
     mouse.reset();
     yaw = spawnYaw;

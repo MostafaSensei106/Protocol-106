@@ -1,0 +1,80 @@
+[
+  {
+    "id": "concrete_wall_009",
+    "resolution": "2k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/concrete_wall_009",
+    "maps": [
+      {
+        "path": "assets/resources/materials/concrete_wall_009/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_009/concrete_wall_009_diff_2k.jpg",
+        "sha256": "abcdc1ad41eb5cd58ba158f954cb00bae57c2eba13f90a1145f04edfc85cc617",
+        "bytes": 2573465
+      },
+      {
+        "path": "assets/resources/materials/concrete_wall_009/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_009/concrete_wall_009_nor_gl_2k.jpg",
+        "sha256": "7523d077dc6d99defa5189dba3b735fce4d6ecad192009cd46eea8ed98bbbea4",
+        "bytes": 2229634
+      },
+      {
+        "path": "assets/resources/materials/concrete_wall_009/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_009/concrete_wall_009_arm_2k.jpg",
+        "sha256": "4d73fd77208ec5681e9493299672f65d23a0d18e0993432e0c8a6ad2f8941d7d",
+        "bytes": 3598343
+      }
+    ]
+  },
+  {
+    "id": "metal_plate",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/metal_plate",
+    "maps": [
+      {
+        "path": "assets/resources/materials/metal_plate/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg",
+        "sha256": "c6b6739eac2c75ccc898e753d7833df24eafbdb9aa92fb6eabfb92abd1a680a5",
+        "bytes": 692234
+      },
+      {
+        "path": "assets/resources/materials/metal_plate/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_nor_gl_1k.jpg",
+        "sha256": "994f851a84d52b51e97906021a1b7070ee6eac9a789fef041132268de47d8e6b",
+        "bytes": 770307
+      },
+      {
+        "path": "assets/resources/materials/metal_plate/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_arm_1k.jpg",
+        "sha256": "fc4708b6700a2cc387654b693091dd0ac0cd1797ae803d75c894e62554fbef07",
+        "bytes": 1004043
+      }
+    ]
+  },
+  {
+    "id": "rock_face",
+    "resolution": "1k",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/rock_face",
+    "maps": [
+      {
+        "path": "assets/resources/materials/rock_face/albedo.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_diff_1k.jpg",
+        "sha256": "cce4b50517161264bdef196f5e247e328ca3739083cd6044ad3cc54d88cb82e2",
+        "bytes": 732721
+      },
+      {
+        "path": "assets/resources/materials/rock_face/normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_gl_1k.jpg",
+        "sha256": "e2682e1286c8b6aca7e01ba7b8fe1726cb6606042b9ee70d097aa67470d410ef",
+        "bytes": 1139857
+      },
+      {
+        "path": "assets/resources/materials/rock_face/arm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_arm_1k.jpg",
+        "sha256": "3a0fce8658ba2bac6690f68e79630c16e004f1676c1588ef4d54906fc3907616",
+        "bytes": 458661
+      }
+    ]
+  }
+]

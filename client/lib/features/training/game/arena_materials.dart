@@ -10,6 +10,7 @@ class ArenaMaterials {
   final _textures = <String, List<TextureSource>>{};
   final surfaces = <SurfaceProfile, PhysicallyBasedMaterial>{};
   late PhysicallyBasedMaterial floor, wall, metal, wood, concrete;
+  late PhysicallyBasedMaterial facade, deck, rock, glazing;
   late FmatMaterial terrain, water;
   Future<void> load() async {
     final values = await Future.wait([
@@ -19,12 +20,31 @@ class ArenaMaterials {
       _load('plywood', vm.Vector2(1, 1), 0.28),
       _load('concrete_floor_02', vm.Vector2.all(1), .75),
       _load('brown_mud_03', vm.Vector2.all(1), .65),
+      _load('concrete_wall_009', vm.Vector2.all(1), .35),
+      _load('metal_plate', vm.Vector2.all(1), .45),
+      _load('rock_face', vm.Vector2.all(1), .65),
     ]);
     floor = values[0];
     wall = values[1];
     metal = values[2];
     wood = values[3];
     concrete = values[4];
+    facade = values[6]
+      ..baseColorFactor = vm.Vector4(.82, .79, .73, 1)
+      ..metallicFactor = 0
+      ..roughnessFactor = .85;
+    deck = values[7]
+      ..baseColorFactor = vm.Vector4(.22, .27, .30, 1)
+      ..roughnessFactor = .72;
+    rock = values[8]
+      ..baseColorFactor = vm.Vector4(.36, .40, .43, 1)
+      ..metallicFactor = 0;
+    glazing = PhysicallyBasedMaterial()
+      ..baseColorFactor = vm.Vector4(.12, .27, .34, .28)
+      ..alphaMode = AlphaMode.blend
+      ..metallicFactor = .65
+      ..roughnessFactor = .18
+      ..doubleSided = true;
     terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
     water = await loadFmatMaterial('assets/shaders/fft_water.fmat');
     for (final entry in {
