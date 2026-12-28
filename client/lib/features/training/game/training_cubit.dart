@@ -9,6 +9,8 @@ import '../../../core/levels/level_collision.dart';
 import '../../../core/levels/level_manifest.dart';
 import '../../../core/levels/level_regions.dart';
 import '../../../core/physics/fixed_step_loop.dart';
+import '../../../core/physics/dropped_weapon_body.dart';
+import 'facility_layout.dart';
 import '../../../game/combat/combat_announcer.dart';
 import '../../../game/economy/purchase_service.dart';
 import '../../../game/player/player_account.dart';
@@ -16,6 +18,7 @@ import '../../../game/session/game_session.dart';
 import '../../../game/weapons/weapon_definition.dart';
 import 'arena_layout.dart';
 import 'player_controller.dart';
+import 'shot_impact.dart';
 import 'training_drill.dart';
 import 'training_grenade.dart';
 import 'training_state.dart';
@@ -292,16 +295,14 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   WeaponPickup? get nearbyPickup {
     for (final pickup in pickups) {
-      if (pickup.id == preferredPickupId &&
-          (pickup.position - player.position).length < 1.8) {
+      if (pickup.id == preferredPickupId && _pickupDistance(pickup) < 1.8) {
         return pickup;
       }
     }
     WeaponPickup? nearest;
     var distance = 1.8;
     for (final pickup in pickups) {
-      final delta = pickup.position - player.position;
-      final d = delta.length;
+      final d = _pickupDistance(pickup);
       if (d < distance) {
         nearest = pickup;
         distance = d;
@@ -309,6 +310,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
     return nearest;
   }
+
+  double _pickupDistance(WeaponPickup pickup) =>
+      (pickup.position - (pickup.onRack ? player.eye : player.position)).length;
 
   void _resetPickups() {
     pickups.clear();
@@ -329,14 +333,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       }
       return;
     }
-    final positions = [
-      Vector3(-9, 0.95, -6),
-      Vector3(-9, 0.95, -2),
-      Vector3(-9, 0.95, 2),
-      Vector3(9, 0.95, -6),
-      Vector3(9, 0.95, -2),
-      Vector3(9, 0.95, 2),
-    ];
+    final positions = FacilityLayout.weaponMounts;
     for (var i = 0; i < 6; i++) {
       final type = WeaponType.values[i];
       pickups.add(
@@ -344,6 +341,7 @@ class TrainingCubit extends Cubit<TrainingState> {
           id: _nextPickupId++,
           type: type,
           position: positions[i],
+          rotation: Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2),
           ammo: type.magazine,
           onRack: true,
         ),
@@ -419,39 +417,30 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void _spawnDrop(WeaponType type, int rounds, {WeaponInstance? instance}) {
-    final direction = Vector3(math.sin(player.yaw), 0, math.cos(player.yaw));
-    final point = player.position + direction * 1.0;
-    point.x = point.x.clamp(arena.min.x + 1, arena.max.x - 1);
-    point.z = point.z.clamp(arena.min.z + 1, arena.max.z - 1);
-    point.y = arena.terrain.height(point.x, point.z) + 0.18;
-    // Drop above any cover under the muzzle, rather than inside its collider.
-    // Ignore geometry that starts above the player: ceilings and upper floors
-    // would otherwise lift a dropped weapon out of reach.
-    for (final box in arena.boxes) {
-      final a = box.min, b = box.max;
-      if (a.y > player.position.y + 0.2) continue;
-      if (point.x >= a.x &&
-          point.x <= b.x &&
-          point.z >= a.z &&
-          point.z <= b.z) {
-        point.y = math.max(point.y, b.y + 0.18);
-      }
+    final forward = player.forward.normalized();
+    final point = player.eye - Vector3(0, .22, 0);
+    final body = DroppedWeaponBody(
+      point,
+      player.velocity * .7 + forward * 4.8 + Vector3(0, 1.25, 0),
+      Quaternion.axisAngle(Vector3(0, 1, 0), player.yaw),
+      player.right * 4.5 + forward * 2.8,
+      halfExtents: type == WeaponType.pistol
+          ? Vector3(.045, .09, .14)
+          : Vector3(.055, .12, .39),
+    );
+    // Keep the entire prop clear of cover; never teleport it onto a roof.
+    final origin = point.clone();
+    for (final distance in [.55, .35, .15, 0.0]) {
+      point.setFrom(origin + forward * distance);
+      if (body.canOccupy(arena.boxes, arena.terrain.height)) break;
     }
-    for (var attempt = 0; attempt < 8; attempt++) {
-      final crowded = pickups.any(
-        (pickup) =>
-            (pickup.position.x - point.x).abs() < 0.45 &&
-            (pickup.position.z - point.z).abs() < 0.45,
+    if (!body.canOccupy(arena.boxes, arena.terrain.height)) {
+      point.setFrom(player.position + Vector3(0, player.bodyHeight * .5, 0));
+      body.rotation.setFrom(
+        Quaternion.axisAngle(Vector3(0, 1, 0), player.yaw) *
+            Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2),
       );
-      if (!crowded) break;
-      point.x = (point.x + player.right.x * 0.55).clamp(
-        arena.min.x + 1,
-        arena.max.x - 1,
-      );
-      point.z = (point.z + player.right.z * 0.55).clamp(
-        arena.min.z + 1,
-        arena.max.z - 1,
-      );
+      body.velocity.setFrom(player.velocity * .3 + Vector3(0, .8, 0));
     }
     pickups.add(
       WeaponPickup(
@@ -460,8 +449,12 @@ class TrainingCubit extends Cubit<TrainingState> {
         position: point,
         ammo: rounds,
         instance: instance,
+        body: body,
       ),
     );
+    // Discard the oldest loose prop rather than growing an unbounded scene.
+    final loose = pickups.where((pickup) => !pickup.onRack).toList();
+    if (loose.length > 24) pickups.remove(loose.first);
   }
 
   final targets = <TrainingTarget>[
@@ -476,6 +469,10 @@ class TrainingCubit extends Cubit<TrainingState> {
   double elapsed = 0, hitMarker = 0, _hudTime = 0, _stepTime = 0;
   int score = 0, hits = 0, shots = 0, destroyed = 0;
   Vector3? impact;
+  final _shotImpacts = <ShotImpact>[];
+  Iterable<ShotImpact> get shotImpacts => _shotImpacts;
+  int _impactSequence = 0;
+  int effectsRevision = 0;
   double impactTime = 0;
 
   void loading() => emit(state.copyWith(phase: GamePhase.loading, error: null));
@@ -561,6 +558,8 @@ class TrainingCubit extends Cubit<TrainingState> {
     destroyed = 0;
     hitMarker = 0;
     impact = null;
+    _shotImpacts.clear();
+    effectsRevision++;
     impactTime = 0;
     simulationLoop.reset();
     for (final target in targets) {
@@ -627,6 +626,19 @@ class TrainingCubit extends Cubit<TrainingState> {
       player.velocity.x = player.velocity.z = 0;
       player.slideRemaining = 0;
       player.traversal.cancel();
+    }
+    for (final pickup in pickups) {
+      final body = pickup.body;
+      if (body == null) continue;
+      final before = body.contacts;
+      body.step(
+        dt,
+        arena.boxes,
+        floorAt: arena.terrain.height,
+        min: arena.min,
+        max: arena.max,
+      );
+      if (body.contacts > before) onSound?.call(SoundCue.shellDrop1);
     }
     hurtTime = math.max(0, hurtTime - dt);
     feedback.step(dt);
@@ -830,14 +842,30 @@ class TrainingCubit extends Cubit<TrainingState> {
     var nearest = 100.0;
     TrainingTarget? victim;
     var hitHead = false;
+    ArenaBox? hitBox;
+    var hitTerrain = false;
     for (final box in arena.boxes) {
       final distance = box.rayDistance(origin, direction);
-      if (distance != null) nearest = math.min(nearest, distance);
+      if (distance != null && distance < nearest) {
+        nearest = distance;
+        hitBox = box;
+      }
     }
     for (var t = .2; t < nearest; t += .3) {
       final point = origin + direction * t;
       if (point.y < arena.terrain.height(point.x, point.z)) {
-        nearest = t;
+        var low = math.max(0.0, t - .3), high = t;
+        for (var i = 0; i < 10; i++) {
+          final middle = (low + high) * .5;
+          final sample = origin + direction * middle;
+          if (sample.y < arena.terrain.height(sample.x, sample.z)) {
+            high = middle;
+          } else {
+            low = middle;
+          }
+        }
+        nearest = (low + high) * .5;
+        hitTerrain = true;
         break;
       }
     }
@@ -877,8 +905,36 @@ class TrainingCubit extends Cubit<TrainingState> {
         }
       }
     }
-    impact = origin + direction * nearest;
-    impactTime = 0.12;
+    impact = victim != null || hitBox != null || hitTerrain
+        ? origin + direction * nearest
+        : null;
+    impactTime = impact == null ? 0 : .12;
+    if (impact case final point?) {
+      final normal = victim != null
+          ? -direction
+          : hitTerrain
+          ? arena.terrain.normal(point.x, point.z)
+          : hitBox!.surfaceNormalAt(point);
+      final surface = victim != null
+          ? ImpactSurface.metal
+          : hitTerrain
+          ? (level == null ? ImpactSurface.stone : ImpactSurface.soil)
+          : hitBox!.impactSurface;
+      if (_shotImpacts.length == 32) _shotImpacts.removeAt(0);
+      _shotImpacts.add(
+        ShotImpact(
+          ++_impactSequence,
+          point,
+          normal,
+          surface,
+          leavesMark:
+              victim == null &&
+              surface != ImpactSurface.glass &&
+              surface != ImpactSurface.soil &&
+              surface != ImpactSurface.rubber,
+        ),
+      );
+    }
     if (victim == null) return false;
     final damage = weapon.type.damage * (hitHead ? 2 : 1);
     if (combatTextTime > .6) {

@@ -3,7 +3,13 @@
 Native Flutter first-person training sandbox built with Flutter Scene and flutter_bloc. It runs locally without starting the Go backend.
 
 Phase 0 decisions and remaining gates: [foundation and visual identity](docs/phase-0/README.md).
-The next increment is [Phase 1 controls and weapon definitions](docs/phase-1/README.md).
+Controls and weapons: [Phase 1](docs/phase-1/README.md). The latest increments are
+the [coastal warehouse and materials](docs/phase-4/README.md) and
+[surface combat impacts](docs/phase-2/README.md).
+The [environment follow-up](docs/phase-4/ENVIRONMENT.md) adds a photographic sky
+backdrop, Gerstner ocean/foam, coastal terrain, wind/surf ambience and wall-mounted
+equipment. Press G to throw a weapon with momentum, tumbling and world collision;
+its actual settled position remains available for pickup.
 Open Settings → Controls to rebind keys or choose hold/toggle aim and crouch.
 Press **V** to cycle supported weapon fire modes. Weapon tuning is centralized in
 `assets/data/weapons.json`; restart the game after editing it.
@@ -16,7 +22,7 @@ Development plan and implementation tracking: [docs/README.md](docs/README.md).
 
 Imported level pipeline: [authoring and validation](docs/LEVEL_PIPELINE.md).
 Use `--dart-define=LEVEL_MANIFEST=assets/maps/pipeline_lab/level.json` to play the
-original pipeline test room. Without it, training uses the existing forest.
+original pipeline test room. Without it, training uses the coastal RANGE 106 warehouse.
 
 ```sh
 flutter pub get
@@ -30,7 +36,7 @@ Use the device ID for Android, iOS, macOS or Windows. Native Flutter GPU is also
 
 Enter the range from the launcher. WASD moves, Shift sprints forward, Ctrl holds crouch, C slides during a grounded sprint, Space jumps, the mouse looks, left mouse fires, right mouse aims, and R reloads. Escape pauses and releases the mouse. Keys 1 and 2 select the two carried slots. Approach a weapon rack or dropped weapon and press F to pick it up; with two slots full this swaps the active gun. G drops the active weapon with its remaining ammunition. Q throws a flashbang; E throws smoke. Each has two charges, restocked 12 seconds after the last throw in this training mode. Dropped guns can be picked up again.
 
-Six detailed viewmodels: M4A1, M1911, SCAR-L, MP5A5, M870 and M24. Magazines, fire cadence, damage, automatic/semi-automatic triggers, shotgun pellets and reload durations vary by weapon. Reserve ammunition is unlimited in this local training mode. Articulated training mannequins have separate head and torso hit zones, headshot damage and respawns. Terrain height uses the same triangle interpolation for rendering, player grounding, hitscan and projectile bounces. A shallow winding river, bridge, level cabin foundations and open containers surround the marked firing lanes. Cover blocks bullets and movement; jumps can land on platforms. Touch devices have move/look, fire, hold aim/crouch/sprint, slide, jump, reload, pickup, drop and switch controls.
+Six detailed viewmodels: M4A1, M1911, SCAR-L, MP5A5, M870 and M24. Magazines, fire cadence, damage, automatic/semi-automatic triggers, shotgun pellets and reload durations vary by weapon. Reserve ammunition is unlimited in this local training mode. Articulated training mannequins have separate head and torso hit zones, headshot damage and respawns. The concrete warehouse has sloped glazed skylights, metal galleries, external and internal stairs, equipment benches, cover and a coastal courtyard. Its structural boxes supply both visible geometry and gameplay collision. Touch devices have move/look, fire, hold aim/crouch/sprint, slide, jump, reload, pickup, drop and switch controls.
 
 The first-person view uses matching textured tactical arms for each gun. Imported
 handedness is preserved and all textures are embedded in each GLB. Reloads move
@@ -40,7 +46,7 @@ ADS; left mouse continues firing while ADS is held.
 
 Weapon effects use Flutter Scene's particle system with Kenney sprites: muzzle flame, drifting vapor and impact sparks. Raw mouse input changes aim immediately. Fixed-step eye positions are interpolated for smooth travel; recoil, sway and sprint carry affect the weapon separately. A damped recoil spring drives the camera and hitscan together, while raw mouse aim stays immediate. Yellow damage and score feedback appears next to the crosshair. A bounded pool of 32 physical casings bounces on cover and terrain.
 
-The open-air forest uses a photographed HDR sky, sky-driven ambient light and reflections,
+The coastal facility uses a procedural sky, sky-driven ambient light and reflections,
 and a matching sun with soft cascaded shadows. Low/balanced/high presets use
 512/1024/2048 shadow maps and 1/2/2 cascades; high adds contact shadows. ACES tone
 mapping, subtle bloom and color grading shape the daylight. The weapon lowers
@@ -65,7 +71,17 @@ Open **SETTINGS** from the pause menu. The launcher contains only the game title
 
 Graphics includes low/balanced/high presets, render scale, FXAA/SMAA/MSAA, dynamic shadows, ambient occlusion, adaptive quality and frame-rate limit. Atmosphere controls adjust HDR exposure, exponential height fog, fog start/density/color, height falloff, sun scatter, sky/sun intensity, bloom, contrast, saturation and temperature; all save locally. Unsupported MSAA falls back through the renderer. Frame rate limits do not guarantee device performance. Audio has separate master, effects and footstep volumes.
 
-PBR material sources are 2K for the concrete floor and 1K for plaster, painted metal and plywood, with albedo, OpenGL normal and ARM maps. The original maps total about 10.5 MB. The scene pipeline generates the GPU texture files during a build. See [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md) for license, URLs and source hashes.
+Photographed PBR sets include concrete, rock, metal decking, asphalt, corrugated
+iron, a painted shutter, rusted metal, wooden planks, brick and rubber. Original
+albedo, OpenGL normal and ARM JPEGs are bundled; the build hook generates GPU
+textures during a normal build. `python3 tool/import_facility_materials.py`
+reproduces the ten warehouse sets, including seven new sets in the latest batch.
+See [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md) for license, URLs and hashes.
+
+Impacts now distinguish stone dust, metal sparks, wood debris, glass, rubber and
+soil. Actual hits feed bounded effect pools and up to 48 reused bullet marks;
+empty-sky shots produce no impact. Reset clears these effects and marks.
+No test/build/benchmark/capture was run for this increment, at the user's request.
 
 ## Layout
 

@@ -5,7 +5,13 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-MATERIALS = [('concrete_wall_009', '2k'), ('metal_plate', '1k'), ('rock_face', '1k')]
+MATERIALS = [
+    ('concrete_wall_009', '2k'), ('metal_plate', '1k'), ('rock_face', '1k'),
+    ('asphalt_02', '1k'), ('corrugated_iron', '1k'),
+    ('painted_metal_shutter', '1k'), ('rusty_metal_02', '1k'),
+    ('wooden_planks', '1k'), ('factory_brick', '1k'), ('rubber_tiles', '1k'),
+    ('snow_02', '1k'),
+]
 
 
 def fetch(url, destination):

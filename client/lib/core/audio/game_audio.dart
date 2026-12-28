@@ -6,6 +6,9 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import '../levels/level_manifest.dart';
 import '../settings/game_settings.dart';
 import 'ambient_playback.dart';
+import 'coastal_ambience.dart';
+
+import 'package:vector_math/vector_math.dart' as vm;
 
 enum SoundCue {
   grenadeThrow,
@@ -82,6 +85,50 @@ class GameAudio {
   final _engine = SoLoud.instance;
   final _sources = <SoundCue, AudioSource>{};
   final _ambientSources = <String, AudioSource>{};
+  final _coastalVoices = <String, SoundHandle>{};
+
+  Future<void> prepareCoastalAudio() async {
+    await initialize();
+    for (final asset in [
+      CoastalAmbience.windAsset,
+      CoastalAmbience.surfAsset,
+    ]) {
+      if (_disposed) return;
+      if (_ambientSources.containsKey(asset)) continue;
+      final source = await _engine.loadAsset(asset);
+      if (_disposed) {
+        if (_engine.isInitialized) await _engine.disposeSource(source);
+        return;
+      }
+      _ambientSources[asset] = source;
+    }
+  }
+
+  void syncCoastalAudio(vm.Vector3 position, double yaw, double time) {
+    if (!_ready || _disposed) return;
+    final mix = CoastalAmbience.mix(position, yaw, time);
+    final gain = volume * ambientVolume * (_announcerPlaying ? .45 : 1);
+    for (final (asset, scale) in [
+      (CoastalAmbience.windAsset, mix.wind),
+      (CoastalAmbience.surfAsset, mix.surf),
+    ]) {
+      final source = _ambientSources[asset];
+      if (source == null) continue;
+      final level = (gain * scale).clamp(0.0, 1.0);
+      if (level <= 0) {
+        final handle = _coastalVoices.remove(asset);
+        if (handle != null) unawaited(_engine.stop(handle));
+        continue;
+      }
+      final handle = _coastalVoices.putIfAbsent(
+        asset,
+        () => _engine.play(source, volume: level, looping: true),
+      );
+      _engine.setVolume(handle, level);
+      _engine.setPan(handle, asset == CoastalAmbience.surfAsset ? mix.pan : 0);
+    }
+  }
+
   late final _ambient = AmbientPlayback<SoundHandle>(
     play: (asset, gain) =>
         _engine.play(_ambientSources[asset]!, volume: gain, looping: true),
@@ -295,11 +342,13 @@ class GameAudio {
   void stop() {
     _announcerHandle = null;
     _ambient.stop();
+    _coastalVoices.clear();
     if (_ready && !_disposed) _engine.stopAll();
   }
 
   void dispose() {
     _ambient.stop();
+    _coastalVoices.clear();
     _disposed = true;
     if (identical(_active, this)) _active = null;
     _ready = false;

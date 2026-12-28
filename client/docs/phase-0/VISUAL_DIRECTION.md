@@ -54,5 +54,8 @@ button treatments. Pause keeps its gameplay telemetry and action hierarchy.
 `operation_dusk.png` and `training_facility.png` were generated with the built-in
 image generation tool. The complete prompts, dimensions/checksums and intended
 usage are recorded in `assets/ui/sources.json`. These are original concept
-illustrations for the UI; they do not claim the current playable map has the
-same geometry. No music or new audio is added.
+illustrations for the UI. The playable warehouse now follows the facility
+illustration's concrete fins, glazed roof, balconies, cyan lights, coral paint
+and coast using separate 3D geometry; see [Phase 4](../phase-4/README.md).
+The illustration remains distinct from a runtime screenshot. No music or new
+audio is added.

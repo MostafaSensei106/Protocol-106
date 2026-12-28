@@ -161,6 +161,7 @@ class _TrainingPageState extends State<TrainingPage> {
           await _audio.prepareLevelAudio(
             _game.level?.metadata.audioZones ?? [],
           );
+          if (_game.level == null) await _audio.prepareCoastalAudio();
         } catch (error) {
           if (!_disposed) {
             _game.notice('Audio unavailable: ${error.runtimeType}.');
@@ -385,6 +386,13 @@ class _TrainingPageState extends State<TrainingPage> {
       _clearControlModes();
     }
     _audio.syncAmbient(_game.regions?.activeAudioZone);
+    if (_game.level == null) {
+      _audio.syncCoastalAudio(
+        _game.player.position,
+        _game.player.yaw,
+        _game.elapsed,
+      );
+    }
     final viewport = MediaQuery.sizeOf(context);
     _world?.update(dt, settings, aspectRatio: viewport.width / viewport.height);
   }

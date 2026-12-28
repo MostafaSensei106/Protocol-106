@@ -51,3 +51,10 @@ docs/**
 !docs/phase-0/**
 !docs/phase-1/
 !docs/phase-1/**
+!docs/phase-2/
+!docs/phase-2/**
+!docs/phase-4/
+!docs/phase-4/**
+!docs/README.md
+!docs/ROADMAP.md
+!docs/IMPLEMENTATION_LOG.md

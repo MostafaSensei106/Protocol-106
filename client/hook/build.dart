@@ -10,6 +10,7 @@ void main(List<String> args) async {
 
     final terrainTextures = buildTerrainTextures(input, output);
     final textures = <String>[
+      'assets/resources/environment/coastal_sky.jpg',
       ...terrainTextures.keys,
       for (final material in [
         'concrete_floor_02',
@@ -22,6 +23,14 @@ void main(List<String> args) async {
         'concrete_wall_009',
         'metal_plate',
         'rock_face',
+        'asphalt_02',
+        'corrugated_iron',
+        'painted_metal_shutter',
+        'rusty_metal_02',
+        'wooden_planks',
+        'factory_brick',
+        'rubber_tiles',
+        'snow_02',
       ])
         for (final channel in ['albedo', 'normal', 'arm'])
           'assets/resources/materials/$material/$channel.jpg',

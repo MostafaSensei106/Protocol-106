@@ -20,8 +20,10 @@ The greybox brief has five connected spaces:
    pickups, ammunition transactions or effect emitters across restart.
 
 Art: matte concrete, charcoal coated metal, pale equipment labels and restrained
-coral/cyan accents. Use Blender/glTF and the existing level validator. Final
-geometry, nav additions and production lighting belong to subsequent phases.
+coral/cyan accents. The current facility is authored with native geometry and
+shared collision boxes; see [implementation](../phase-4/README.md). The existing
+Blender/glTF level pipeline remains available. Nav, final lighting and measured
+acceptance remain open.
 
 ## Initial weapon pair
 

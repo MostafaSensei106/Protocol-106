@@ -56,8 +56,9 @@ final class GameMap {
     GameMap(
       'outpost',
       'RANGE 106',
-      'SHOOTING HOUSE / OPEN AIR',
-      'A metal shooting house with open roof strips, windows, balconies and moving black steel targets.',
+      'COASTAL TRAINING FACILITY',
+      'A concrete warehouse with sloped glass skylights, steel galleries and coastal practice lanes.',
+      preview: 'assets/ui/training_facility.png',
     ),
   ];
   static GameMap get defaultMap => AppConfig.levelManifest.isEmpty

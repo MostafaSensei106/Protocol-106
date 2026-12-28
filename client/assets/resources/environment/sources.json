@@ -1,0 +1,35 @@
+[
+  {
+    "path": "assets/resources/environment/coastal_sky.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloofendal_48d_partly_cloudy_puresky.jpg",
+    "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "author": "Greg Zaal / Jarod Guest",
+    "license": "CC0-1.0",
+    "preparation": "Resized original tonemapped panorama to 2048x1024 JPEG.",
+    "source_sha256": "2bdd7abe32f1d2f7a626e0a6e45bb808313f29bd41d758eacbdba91560e93f04",
+    "sha256": "7ce4c0d26cd068e66bd6d576a4c4bced365712fdf91c58bcf5f0c570d15e4e7f",
+    "bytes": 136135
+  },
+  {
+    "path": "assets/resources/environment/coastal_wind.ogg",
+    "source": "https://opengameart.org/sites/default/files/wind1.wav",
+    "page": "https://opengameart.org/content/wind1",
+    "author": "Luke.RUSTLTD",
+    "license": "CC0-1.0",
+    "preparation": "Original synthesized wind effect, converted to mono 44.1 kHz Vorbis.",
+    "source_sha256": "a2856f794fbf77e05f8241dc4adeade7f62fa21c3c9dc49f7725b6c6218060c3",
+    "sha256": "23cd4427be7fa86b27193994fdd1ec25c231b2ce54d9e8c87bb2a34de49810b4",
+    "bytes": 444943
+  },
+  {
+    "path": "assets/resources/environment/coastal_surf.ogg",
+    "source": "https://opengameart.org/sites/default/files/wave_01_cc0-18363__jasinski__alkaibeach.flac",
+    "page": "https://opengameart.org/content/beach-ocean-waves",
+    "author": "jasinski (submitted by qubodup)",
+    "license": "CC0-1.0",
+    "preparation": "Recorded surf, crossfaded tail to head for looping; mono 44.1 kHz Vorbis.",
+    "source_sha256": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c",
+    "sha256": "7c43db6dfbe93a9250635f150fe79b553a0472fecf12f42abe7068d0b532faba",
+    "bytes": 27882
+  }
+]

@@ -1,5 +1,47 @@
 # Third-party game assets
 
+## Coastal environment follow-up
+
+- [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky),
+  Greg Zaal / Jarod Guest, CC0. Official tonemapped panorama resized to 2048×1024;
+  blended into the live weather sky rather than replacing the sky clock.
+- [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves), jasinski,
+  submitted by qubodup, CC0. The first FLAC recording is converted to mono Vorbis
+  with a crossfaded loop seam.
+- [wind1](https://opengameart.org/content/wind1), Luke.RUSTLTD, CC0. Original
+  synthesized wind sound effect converted to mono Vorbis. It is not a field
+  recording or music.
+
+Exact source URLs, source/output hashes and edits are recorded in
+`assets/resources/environment/sources.json`. Reproduce with
+`tool/import_coastal_environment.py` (curl + ffmpeg). Ocean geometry/ripple
+shading, coastal landscape and wall fixtures are original procedural content.
+
+## RANGE 106 warehouse PBR library — 2026-12-28
+
+Photographed maps downloaded directly from [Poly Haven](https://polyhaven.com/license),
+licensed CC0-1.0. Original JPEGs are retained; the build hook cooks GPU textures.
+
+| Set | Resolution | Use |
+| --- | --- | --- |
+| [Concrete Wall 009](https://polyhaven.com/a/concrete_wall_009) | 2K | Facade, fins, foundations |
+| [Metal Plate](https://polyhaven.com/a/metal_plate) | 1K | Balconies and stairs |
+| [Rock Face](https://polyhaven.com/a/rock_face) | 1K | Coastal cliffs |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | 1K | Arrival apron |
+| [Corrugated Iron](https://polyhaven.com/a/corrugated_iron) | 1K | Roof and extraction housings |
+| [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | 1K | Rear service shutter |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | 1K | Service enclosures |
+| [Wooden Planks](https://polyhaven.com/a/wooden_planks) | 1K | Supply crates |
+| [Factory Brick](https://polyhaven.com/a/factory_brick) | 1K | Rear wall lining |
+| [Rubber Tiles](https://polyhaven.com/a/rubber_tiles) | 1K | Equipment standing mats |
+
+Each set includes albedo, OpenGL normal and packed AO/roughness/metallic maps.
+Exact source URLs, SHA-256 checksums and sizes are recorded in
+`assets/resources/materials/facility_sources.json`; per-set `source-files.json`
+retains the source API response. Reproduce with `tool/import_facility_materials.py`.
+The seven sets from Asphalt through Rubber extend the earlier three-set batch.
+Warehouse architecture and modular props are original procedural geometry.
+
 ## Current menu artwork and fonts
 
 The new menu images in `assets/ui/` are original illustrations generated with

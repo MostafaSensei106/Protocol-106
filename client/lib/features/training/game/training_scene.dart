@@ -15,7 +15,6 @@ import '../../../core/rendering/game_scene_space.dart';
 import '../../../core/rendering/scene_sky.dart';
 import '../../../core/rendering/night_lamps.dart';
 import '../../../core/rendering/level_surfaces.dart';
-import '../../../core/rendering/surface_box.dart';
 import '../../../core/rendering/view_visibility.dart';
 import '../../../core/rendering/visible_instance.dart';
 import 'detailed_weapon_rig.dart';
@@ -28,7 +27,8 @@ import 'weapon_state.dart';
 import 'weapon_effects.dart';
 import 'combat_effects.dart';
 import 'range_environment.dart';
-import 'fft_ocean_surface.dart';
+import 'coastal_water.dart';
+import 'facility_environment.dart';
 import 'reload_motion.dart';
 
 class TrainingScene {
@@ -42,12 +42,14 @@ class TrainingScene {
   bool skyUpdatesEnabled = true;
   int surfaceBindingCount = 0;
   final _materials = ArenaMaterials();
+  final _facilityGeometry = FacilityGeometryCache();
   final physics = PhysicsWorld(BasicSimulation());
   final _vegetation = <VisibleInstance>[];
   ({int hidden, int visible}) visibilityStats = (hidden: 0, visible: 0);
   GameSettings? _settings;
   SceneSky? _sky;
-  FftOceanSurface? _water;
+  TextureSource? _skyPhoto;
+  CoastalWater? _water;
   int get waterUpdateMicros => _water?.lastUpdateMicros ?? 0;
   int get waterPeakUpdateMicros => _water?.peakUpdateMicros ?? 0;
   final _nightLamps = NightLamps();
@@ -87,8 +89,9 @@ class TrainingScene {
       _lookSwayY = 0,
       _lookRoll = 0;
   int _lastShot = 0, _shellCursor = 0;
+  int _lastImpactSequence = 0, _effectsRevision = -1;
   double _pickTimer = 0;
-  late Node _flash, _impact;
+  late Node _flash;
   late PointLight _muzzleLight;
   vm.Vector3 _lastMuzzleLocal = vm.Vector3(0, .04, .5);
   bool _disposed = false;
@@ -113,6 +116,20 @@ class TrainingScene {
     }
     final source = await loadFmatSky('assets/shaders/weather_sky.fmat');
     if (_disposed) return;
+    if (game.level == null) {
+      _skyPhoto = await loadTexture(
+        'assets/resources/environment/coastal_sky.jpg',
+      );
+      if (_disposed) {
+        unawaited(
+          releaseTexture('assets/resources/environment/coastal_sky.jpg'),
+        );
+        return;
+      }
+      source.parameters
+        ..setTextureSource('coast_sky', _skyPhoto!)
+        ..setFloat('coast_sky_mix', 1);
+    }
     final sky = _sky = SceneSky(source)..update(0, const GameSettings());
     scene.skybox = Skybox(source);
     scene.skyEnvironment = SkyEnvironment(
@@ -153,14 +170,9 @@ class TrainingScene {
       roughness: 0.65,
     );
     final orange = _material(
-      vm.Vector3(0.92, 0.23, 0.065),
+      vm.Vector3(0.68, 0.12, 0.12),
       metallic: 0.1,
       roughness: 0.48,
-    );
-    final teal = _material(
-      vm.Vector3(0.10, 0.57, 0.51),
-      metallic: 0.35,
-      roughness: 0.42,
     );
 
     if (game.level case final level?) {
@@ -193,20 +205,38 @@ class TrainingScene {
         );
       }
     } else {
-      _water = buildRangeEnvironment(scene, game.arena, _materials);
+      _water = buildFacilityEnvironment(scene, _materials, _facilityGeometry);
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
         scene.add(
-          _box('arena block $i', box.center, box.size, switch (box.kind) {
-            ArenaBoxKind.platform => _materials.wood,
-            ArenaBoxKind.rangeWall ||
-            ArenaBoxKind.rangeRoof => _materials.metal,
-            ArenaBoxKind.rangeFrame => dark,
-            ArenaBoxKind.rangeBalcony => _materials.wood,
-            ArenaBoxKind.container => _materials.metal,
-            ArenaBoxKind.cover => _materials.metal,
-            _ => _materials.wood,
-          }),
+          _box(
+              box.name.isEmpty ? 'arena block $i' : box.name,
+              box.center,
+              box.size,
+              switch (box.kind) {
+                ArenaBoxKind.platform => _materials.wood,
+                ArenaBoxKind.rangeWall => _materials.facade,
+                ArenaBoxKind.rangeRoof => _materials.cladding,
+                ArenaBoxKind.rangeFloor => _materials.concrete,
+                ArenaBoxKind.rangeGlass => _materials.glazing,
+                ArenaBoxKind.asphalt => _materials.asphalt,
+                ArenaBoxKind.cladding => _materials.cladding,
+                ArenaBoxKind.shutter => _materials.shutter,
+                ArenaBoxKind.rust => _materials.rust,
+                ArenaBoxKind.timber => _materials.timber,
+                ArenaBoxKind.brick => _materials.brick,
+                ArenaBoxKind.rubber => _materials.rubber,
+                ArenaBoxKind.rangeFrame => dark,
+                ArenaBoxKind.rangeBalcony => _materials.deck,
+                ArenaBoxKind.rack => _materials.deck,
+                ArenaBoxKind.container => _materials.metal,
+                ArenaBoxKind.cover => _materials.facade,
+                _ => _materials.wood,
+              },
+            )
+            ..shadowCastingMode = box.kind == ArenaBoxKind.rangeGlass
+                ? ShadowCastingMode.off
+                : ShadowCastingMode.on,
         );
         if (box.kind == ArenaBoxKind.rack) {
           scene.add(
@@ -214,17 +244,16 @@ class TrainingScene {
               'cover top $i',
               box.center + vm.Vector3(0, box.size.y / 2 + 0.025, 0),
               vm.Vector3(box.size.x + 0.03, 0.05, box.size.z + 0.03),
-              box.kind == ArenaBoxKind.platform ? teal : orange,
+              orange,
             ),
           );
         }
       }
-      await _loadGroundCover();
+      if (game.arena.groundCover.plants.isNotEmpty) await _loadGroundCover();
     }
     if (_disposed) return;
-    final lampX = game.level == null ? 6.0 : 8.0;
-    for (final x in [-lampX, lampX]) {
-      for (final z in game.level == null ? [-5.0, 9.0] : [-7.5, 7.5]) {
+    for (final x in game.level == null ? <double>[] : [-8.0, 8.0]) {
+      for (final z in [-7.5, 7.5]) {
         final ground = game.arena.terrain.height(x, z);
         final foot = vm.Vector3(x, ground, z);
         _nightLamps.add(scene, foot);
@@ -334,14 +363,6 @@ class TrainingScene {
       )
       ..visible = false;
     _weaponRig.add(_flash);
-    _impact = Node(
-      name: 'hit spark',
-      mesh: Mesh(
-        SphereGeometry(radius: 0.035),
-        _material(vm.Vector3(0.9, 0.8, 0.3), emission: vm.Vector3(3, 1.8, 0.2)),
-      ),
-    )..visible = false;
-    scene.add(_impact);
     await _effects.load(scene, _weaponRig);
     await _combat.load(scene);
     if (_disposed) {
@@ -400,6 +421,11 @@ class TrainingScene {
   void update(double dt, GameSettings settings, {double aspectRatio = 16 / 9}) {
     applySettings(settings);
     final safeDt = dt.clamp(0.0, 0.05);
+    if (_effectsRevision != game.effectsRevision) {
+      _effectsRevision = game.effectsRevision;
+      _effects.reset();
+      _lastShot = 0;
+    }
     _water?.update(safeDt);
     if (skyUpdatesEnabled) _sky?.update(safeDt, settings);
     _nightLamps.update(
@@ -626,7 +652,7 @@ class TrainingScene {
         GameSceneSpace.reflect(worldMuzzle),
         game.aimForward,
         w.type,
-        game.impact,
+        null,
       );
       _combat.eject(
         GameSceneSpace.reflect(
@@ -640,6 +666,12 @@ class TrainingScene {
       );
     }
     _lastShot = game.shots;
+    for (final hit in game.shotImpacts) {
+      if (hit.sequence > _lastImpactSequence) {
+        _effects.impact(hit);
+        _lastImpactSequence = hit.sequence;
+      }
+    }
     _combat.update(
       safeDt,
       game.grenades,
@@ -660,10 +692,6 @@ class TrainingScene {
         game.onSound?.call(cue);
       },
     );
-    _impact.visible = game.impactTime > 0 && game.impact != null;
-    if (game.impact != null) {
-      _impact.position = game.impact! - game.player.forward * 0.04;
-    }
     for (var i = 0; i < _targetNodes.length; i++) {
       final target = game.targets[i];
       _targetNodes[i].position = target.position;
@@ -705,7 +733,11 @@ class TrainingScene {
       scene.root.remove(_pickupNodes.remove(id)!);
     }
     for (final pickup in game.pickups) {
-      if (_pickupNodes.containsKey(pickup.id)) continue;
+      if (_pickupNodes[pickup.id] case final existing?) {
+        existing.position = pickup.position;
+        existing.rotation = pickup.rotation;
+        continue;
+      }
       final template = _guns[pickup.type]?.children.first;
       if (template == null) continue;
       final gunOnly = template.clone();
@@ -725,7 +757,7 @@ class TrainingScene {
       }
       final node = Node(name: 'pickup ${pickup.type.label}')
         ..position = pickup.position
-        ..rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), math.pi / 2)
+        ..rotation = pickup.rotation
         ..add(gunOnly);
       scene.add(node);
       _pickupNodes[pickup.id] = node;
@@ -800,21 +832,18 @@ class TrainingScene {
     vm.Vector3 size,
     Material material,
   ) {
-    final data = buildSurfaceBox(size);
     return Node(
         name: name,
         mesh: Mesh(
-          MeshGeometry.fromArrays(
-            positions: data.positions,
-            normals: data.normals,
-            texCoords: data.texCoords,
-            tangents: data.tangents,
-            indices: data.indices,
+          _facilityGeometry.box(
+            size,
+            tileMeters: identical(material, _materials.deck) ? .6 : 2,
           ),
           material,
         ),
       )
       ..position = center
+      ..shadowStatic = true
       ..addComponent(
         Collider(shape: BoxShape(halfExtents: size * .5), collisionLayer: 1),
       );
@@ -823,6 +852,11 @@ class TrainingScene {
   void dispose() {
     _disposed = true;
     scene.dispose();
+    _facilityGeometry.clear();
+    if (_skyPhoto != null) {
+      unawaited(releaseTexture('assets/resources/environment/coastal_sky.jpg'));
+      _skyPhoto = null;
+    }
     _materials.dispose();
     _effects.dispose();
     _combat.dispose();

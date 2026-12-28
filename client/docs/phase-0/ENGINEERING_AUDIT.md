@@ -37,8 +37,10 @@ nonmetallic terrain behavior are retained.
   Flutter UI time as independent costs. Profile evidence is still pending.
 - Dynamic asset paths may use generic shader variants. Full startup/warm-up and
   native combat validation remain separate from successful static analysis.
-- The new UI backgrounds are illustrations. The production Training Facility
-  described in the map brief has not been built by adding those images.
+- The UI backgrounds remain illustrations. The playable facility is now built
+  from separate procedural geometry and photographed PBR materials; see
+  [warehouse implementation](../phase-4/README.md). Native visual acceptance and
+  measured budgets remain open.
 
 ## Source inventory
 

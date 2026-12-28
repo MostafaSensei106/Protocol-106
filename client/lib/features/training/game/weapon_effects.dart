@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'weapon_state.dart';
+import 'shot_impact.dart';
 
 /// Muzzle, impact, and vapor effects.
 ///
@@ -21,6 +22,9 @@ class WeaponEffects {
       _impacts = <_Burst>[],
       _jets = <_Burst>[];
   int _cursor = 0;
+  int _impactCursor = 0, _markCursor = 0;
+  final _surfaceBursts = <ImpactSurface, List<_Burst>>{};
+  final _marks = <Node>[];
   bool enabled = true;
 
   Future<void> load(Scene scene, Node weaponRig) async {
@@ -125,6 +129,7 @@ class WeaponEffects {
           lifetime: 0.26,
           size: 0.04,
           speed: 3.1,
+          shape: const ConeEmitterShape(angle: .9, radius: .01),
           color: vm.Vector4(4.2, 1.7, 0.3, 1),
           endSizeScale: 0.12,
           gravity: vm.Vector3(0, -5, 0),
@@ -137,6 +142,59 @@ class WeaponEffects {
       scene.add(_muzzleSparks[i].node);
       scene.add(_vapor[i].node);
       scene.add(_impacts[i].node);
+    }
+
+    _surfaceBursts[ImpactSurface.metal] = _impacts;
+    for (final surface in ImpactSurface.values.where(
+      (value) => value != ImpactSurface.metal,
+    )) {
+      final color = switch (surface) {
+        ImpactSurface.wood => vm.Vector4(.37, .24, .12, .8),
+        ImpactSurface.glass => vm.Vector4(.5, .75, .8, .65),
+        ImpactSurface.rubber => vm.Vector4(.08, .09, .1, .55),
+        ImpactSurface.soil => vm.Vector4(.26, .21, .15, .55),
+        _ => vm.Vector4(.5, .48, .43, .6),
+      };
+      _surfaceBursts[surface] = List.generate(4, (i) {
+        final burst = _create(
+          '$surface debris $i',
+          puff,
+          count: surface == ImpactSurface.rubber ? 3 : 7,
+          lifetime: surface == ImpactSurface.glass ? .22 : .5,
+          size: surface == ImpactSurface.glass ? .018 : .055,
+          speed: surface == ImpactSurface.glass ? 1.8 : .8,
+          color: color,
+          additive: false,
+          endSizeScale: 3.2,
+          gravity: vm.Vector3(0, -.45, 0),
+          shape: const ConeEmitterShape(angle: .75, radius: .012),
+          softDepthFade: .08,
+          randomFlip: true,
+          spin: 1.3,
+          drag: 1.8,
+          seed: 137 + surface.index * 7 + i,
+        );
+        scene.add(burst.node);
+        return burst;
+      });
+    }
+    final markGeometry = DiscGeometry(radius: .035, segments: 12);
+    final markMaterial = PhysicallyBasedMaterial()
+      ..baseColorFactor = vm.Vector4(.022, .025, .027, 1)
+      ..roughnessFactor = 1
+      ..depthLayer = 2
+      ..doubleSided = true;
+    for (var i = 0; i < 48; i++) {
+      final node =
+          Node(
+              name: 'pooled bullet mark $i',
+              mesh: Mesh(markGeometry, markMaterial),
+            )
+            ..visible = false
+            ..raycastable = false
+            ..shadowCastingMode = ShadowCastingMode.off;
+      _marks.add(node);
+      scene.add(node);
     }
 
     // Two pooled forward jets: a fast flame tongue that leaves the barrel.
@@ -300,6 +358,40 @@ class WeaponEffects {
     for (final burst in _bursts) {
       burst.emitter.paused = paused || !burst.started;
     }
+  }
+
+  void impact(ShotImpact hit) {
+    if (!enabled) return;
+    final normal = hit.normal.length2 > 1e-6
+        ? hit.normal.normalized()
+        : vm.Vector3(0, 1, 0);
+    final at = hit.position + normal * .018;
+    final pool = _surfaceBursts[hit.surface]!;
+    final burst = pool[_impactCursor++ % pool.length];
+    burst.node.rotation = vm.Quaternion.fromTwoVectors(
+      vm.Vector3(0, 1, 0),
+      normal,
+    );
+    burst.trigger(at);
+    if (hit.leavesMark) {
+      final mark = _marks[_markCursor++ % _marks.length];
+      mark
+        ..position = hit.position + normal * .004
+        ..rotation = vm.Quaternion.fromTwoVectors(vm.Vector3(0, 1, 0), normal)
+        ..visible = true;
+    }
+  }
+
+  void reset() {
+    for (final burst in _bursts) {
+      burst.started = false;
+      burst.emitter.system.reset();
+      burst.emitter.paused = true;
+    }
+    for (final mark in _marks) {
+      mark.visible = false;
+    }
+    _cursor = _impactCursor = _markCursor = 0;
   }
 
   void dispose() {

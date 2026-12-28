@@ -73,6 +73,7 @@ flutter:
   - assets/resources/licenses/
   - assets/resources/particles/
   - assets/resources/materials/
+  - assets/resources/environment/
   - assets/resources/materials/forest_floor/
   - assets/resources/materials/gravelly_sand/
   - assets/resources/materials/brown_mud_03/
@@ -83,6 +84,14 @@ flutter:
   - assets/resources/materials/concrete_wall_009/
   - assets/resources/materials/metal_plate/
   - assets/resources/materials/rock_face/
+  - assets/resources/materials/asphalt_02/
+  - assets/resources/materials/corrugated_iron/
+  - assets/resources/materials/painted_metal_shutter/
+  - assets/resources/materials/rusty_metal_02/
+  - assets/resources/materials/wooden_planks/
+  - assets/resources/materials/factory_brick/
+  - assets/resources/materials/rubber_tiles/
+  - assets/resources/materials/snow_02/
   - flutter_scene_generated/
 
   - path: flutter_scene_generated/metal_ios/

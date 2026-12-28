@@ -288,7 +288,7 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                 if (!short) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Industrial shooting house. Moving targets. Open-air practice lanes.',
+                    'Concrete bays. Glass skylights. Coastal training lanes.',
                     style: gameText(
                       size: 13,
                       color: GameColors.muted,
