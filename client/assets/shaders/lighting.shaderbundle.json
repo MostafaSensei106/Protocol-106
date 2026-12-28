@@ -1,0 +1,4 @@
+{
+  "LocalFogIntegrate": {"type": "fragment", "file": "assets/shaders/local_fog_integrate.frag"},
+  "LocalFogComposite": {"type": "fragment", "file": "assets/shaders/local_fog_composite.frag"}
+}

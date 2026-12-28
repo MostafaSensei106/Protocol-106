@@ -18,6 +18,11 @@ void main(List<String> args) async {
       ],
     );
 
+    await buildTargetShaderBundleJson(
+      buildInput: input, buildOutput: output,
+      manifestFileName: 'assets/shaders/lighting.shaderbundle.json',
+    );
+
     final terrainTextures = buildTerrainTextures(input, output);
     final textures = <String>[
       'assets/resources/environment/coastal_sky.jpg',

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "range_106",
+  "visibility": {"clear": 900, "dawn": 650, "sunset": 600, "overcast": 600, "storm": 250, "night": 450},
+  "lights": [
+    {"id":"interior_west_front","type":"spot","position":[-8,6.1,10],"target":[-8,0,10],"temperature":4500,"intensity":55,"range":12,"radius":0.35,"innerCone":0.65,"outerCone":1.05,"nightBoost":1.35,"shadow":true,"scattering":0.7},
+    {"id":"interior_east_front","type":"spot","position":[8,6.1,10],"target":[8,0,10],"temperature":4500,"intensity":55,"range":12,"radius":0.35,"innerCone":0.65,"outerCone":1.05,"nightBoost":1.35,"shadow":true,"scattering":0.7},
+    {"id":"interior_west_rear","type":"spot","position":[-8,6.1,29],"target":[-8,0,29],"temperature":4500,"intensity":55,"range":12,"radius":0.35,"innerCone":0.65,"outerCone":1.05,"nightBoost":1.35,"shadow":true,"scattering":0.7},
+    {"id":"interior_east_rear","type":"spot","position":[8,6.1,29],"target":[8,0,29],"temperature":4500,"intensity":55,"range":12,"radius":0.35,"innerCone":0.65,"outerCone":1.05,"nightBoost":1.35,"shadow":true,"scattering":0.7},
+    {"id":"courtyard_west","type":"spot","position":[-12,6.6,-0.6],"target":[-8,0,-12],"temperature":5000,"intensity":110,"range":24,"radius":0.3,"innerCone":0.55,"outerCone":0.95,"schedule":"night","shadow":true,"scattering":0.4},
+    {"id":"courtyard_east","type":"spot","position":[12,6.6,-0.6],"target":[8,0,-12],"temperature":5000,"intensity":110,"range":24,"radius":0.3,"innerCone":0.55,"outerCone":0.95,"schedule":"night","shadow":true,"scattering":0.4},
+    {"id":"entrance_west_accent","type":"point","position":[-14.2,1.4,-1],"color":[1,0.2,0.16],"intensity":2,"range":4,"radius":0.25,"nightBoost":1.5},
+    {"id":"entrance_east_accent","type":"point","position":[14.2,1.4,-1],"color":[1,0.2,0.16],"intensity":2,"range":4,"radius":0.25,"nightBoost":1.5}
+  ],
+  "probes": [
+    {"id":"warehouse_front","center":[0,4,11],"extents":[14.5,4,10],"blendDistance":3},
+    {"id":"warehouse_rear","center":[0,4,31],"extents":[14.5,4,10],"blendDistance":3}
+  ],
+  "postVolumes": [
+    {"id":"warehouse_eye","center":[0,5,22],"extents":[14.5,6,20],"blendDistance":3,"exposureEv":0.15,"fogScale":0.2}
+  ],
+  "fogVolumes": [
+    {"id":"warehouse_air","center":[0,4,21],"extents":[14.4,4,20],"density":0.008,"albedo":[0.85,0.9,0.95],"anisotropy":0.45},
+    {"id":"entrance_air","center":[0,3,1],"extents":[7,3,5],"density":0.012,"albedo":[0.9,0.92,0.95],"anisotropy":0.45}
+  ]
+}

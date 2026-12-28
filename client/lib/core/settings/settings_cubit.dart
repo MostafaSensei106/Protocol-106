@@ -14,6 +14,12 @@ class SettingsCubit extends Cubit<GameSettings> {
     if (value == null || isClosed) return;
     try {
       final json = jsonDecode(value) as Map<String, dynamic>;
+      if ((json['lightingVersion'] as num? ?? 0) < 1) {
+        json['lightingVersion'] = 1;
+        json['dayCycle'] = true;
+        json['autoExposure'] = true;
+        json['volumetricFog'] = true;
+      }
       final decoded = GameSettings.fromJson(json);
       emit(
         decoded.copyWith(
