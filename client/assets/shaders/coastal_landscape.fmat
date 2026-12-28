@@ -38,8 +38,8 @@ fragment {
     vec4 earthN = texture(earth_normal, rotated / 2.4);
     vec4 snowN = texture(snow_normal, p.xz / 3.8);
     float broad = terrainNoise(p.xz / 31.0);
-    float patch = terrainNoise(p.xz / 7.0) * 0.6 + terrainNoise(p.xz / 2.1) * 0.4;
-    float line = 37.0 + (broad - 0.5) * 18.0 + (patch - 0.5) * 5.0;
+    float patchNoise = terrainNoise(p.xz / 7.0) * 0.6 + terrainNoise(p.xz / 2.1) * 0.4;
+    float line = 37.0 + (broad - 0.5) * 18.0 + (patchNoise - 0.5) * 5.0;
     float retention = smoothstep(0.43, 0.82, n.y);
     float snowWeight = smoothstep(line, line + 14.0, p.y) * retention;
     // Sheltered ledges keep drifts while wind-scoured cliffs expose their rock.

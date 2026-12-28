@@ -1,5 +1,21 @@
 # سجل التنفيذ
 
+## 2026-12-28 — skills البيئات وخامات الجبل والبحر
+
+- تثبيت `3d-ultra-realistic-water` و`texture-3d-game-landscapes` من MengTo،
+  وWorld Building مع تبعيته من Scenario Labs عبر skill-installer. قراءة المصادر
+  وتطبيق المفاهيم في Flutter Scene؛ لم نستبدل المحرك أو نشغل أدوات Unity/Three.js.
+- تضاريس Domain-warped/Ridged وقنوات، وتجمعات Talus مزروعة على ارتفاع السطح.
+  خامة Landscape فعلية بستة Samplers لثلج Snow 02 وصخر Rock Face وتربة Brown Mud؛
+  Triplanar للصخور وSnow Retention حسب الميل/الارتفاع والتعرض، وWet Shore/Macro Detail.
+- ٨ موجات Gerstner بمتغيرات CPU/GPU مشتركة ولف Phase، وVertex/Pixel Footprint Fade،
+  مشتقات تحليلية لكل بكسل وMicro Detail، رغوة Jacobian/Shore Depth وامتصاص لوني.
+  Height Query يعكس الإزاحة الأفقية للعوامات. انعكاس Planar على High فقط بحد دقة 0.35.
+- المصدر التقني مراجع Epic/NVIDIA المنشورة، لا نسخ كود محرك مغلق. إشعارات MIT
+  والمصادر والـHashes وخريطة التطبيق في [TERRAIN_OCEAN](phase-4/TERRAIN_OCEAN.md).
+- تنسيق Dart وتنزيل الأصول فقط؛ **لا Analyze/Tests/Build/Benchmark/Capture**
+  حسب طلب المستخدم. القبول البصري والأداء ما زالا مفتوحين لمراجعة اللاعب.
+
 ## 2026-12-28 — مراجعة البيئة والبحر والأسلحة
 
 - بطلب اللاعب: إزالة المنصات/البرج المنفصلين خارج الساحة، وإضافة تضاريس صخرية

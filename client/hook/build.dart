@@ -6,7 +6,17 @@ import 'terrain_textures.dart';
 void main(List<String> args) async {
   await build(args, (input, output) async {
     buildScenes(buildInput: input, buildOutput: output);
-    await buildMaterials(buildInput: input, buildOutput: output);
+    await buildMaterials(
+      buildInput: input,
+      buildOutput: output,
+      materials: const [
+        'assets/shaders/coastal_landscape.fmat',
+        'assets/shaders/coastal_water.fmat',
+        'assets/shaders/fft_water.fmat',
+        'assets/shaders/terrain_blend.fmat',
+        'assets/shaders/weather_sky.fmat',
+      ],
+    );
 
     final terrainTextures = buildTerrainTextures(input, output);
     final textures = <String>[

@@ -206,6 +206,7 @@ class TrainingScene {
       }
     } else {
       _water = buildFacilityEnvironment(scene, _materials, _facilityGeometry);
+      _water!.reflector.excludeNodes!.add(_viewRig);
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
         scene.add(
@@ -426,8 +427,13 @@ class TrainingScene {
       _effects.reset();
       _lastShot = 0;
     }
-    _water?.update(safeDt);
     if (skyUpdatesEnabled) _sky?.update(safeDt, settings);
+    _water?.update(
+      safeDt,
+      sunDirection: _sky?.sunDirection,
+      daylight: _sky?.clock.daylight ?? 1,
+      highQuality: settings.graphicsPreset == GraphicsPreset.high,
+    );
     _nightLamps.update(
       _sky?.clock.nightLightGain ?? 0,
       shadows:

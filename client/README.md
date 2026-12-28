@@ -75,7 +75,7 @@ Photographed PBR sets include concrete, rock, metal decking, asphalt, corrugated
 iron, a painted shutter, rusted metal, wooden planks, brick and rubber. Original
 albedo, OpenGL normal and ARM JPEGs are bundled; the build hook generates GPU
 textures during a normal build. `python3 tool/import_facility_materials.py`
-reproduces the ten warehouse sets, including seven new sets in the latest batch.
+reproduces the eleven warehouse sets, including seven new sets in the latest batch.
 See [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md) for license, URLs and hashes.
 
 Impacts now distinguish stone dust, metal sparks, wood debris, glass, rubber and

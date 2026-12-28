@@ -79,3 +79,5 @@ not performance or gameplay validation.
 The next presentation increment is documented in [Phase 2](../phase-2/README.md).
 The newer [environment and weapon physics pass](ENVIRONMENT.md) records the sky,
 sea, ambient audio, wall mounts and physical weapon drops.
+The latest [terrain and ocean art pass](TERRAIN_OCEAN.md) adds downloaded skills,
+layered snow/earth/rock, mountain ridges, per-pixel ocean shading and High reflections.

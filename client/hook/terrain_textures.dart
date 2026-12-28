@@ -31,8 +31,13 @@ Map<String, TextureContent> buildTerrainTextures(
   BuildOutputBuilder output,
 ) {
   final paths = <String, TextureContent>{};
-  for (final name in ['gravelly_sand', 'concrete_floor_02', 'brown_mud_03',
-    'rock_face', 'snow_02']) {
+  for (final name in [
+    'gravelly_sand',
+    'concrete_floor_02',
+    'brown_mud_03',
+    'rock_face',
+    'snow_02',
+  ]) {
     final sources = [
       for (final channel in ['albedo', 'normal', 'arm'])
         File.fromUri(

@@ -3,6 +3,10 @@
 This follow-up addresses the player's review: empty sky, weak sea, detached
 out-of-bounds scenery, absent ambience, floor racks and instant G-key drops.
 
+The newer [terrain/ocean art pass](TERRAIN_OCEAN.md) supersedes the first
+mountain and four-wave surface below: layered snow/rock/earth, ridged terrain,
+eight shared waves, per-pixel normals, depth/crest foam and High reflections.
+
 ## Environment
 
 - Removed detached observation-post/terrace props. A continuous rock landscape
@@ -12,7 +16,7 @@ out-of-bounds scenery, absent ambience, floor racks and instant G-key drops.
   weather shader. Clock-controlled sun, night tint, procedural moving clouds and
   environment lighting remain. The latest request for photographic background
   detail supersedes the older procedural-only sky direction for this map.
-- Sea geometry now sums four Gerstner components with deep-water dispersion
+- The first sea increment summed four Gerstner components with deep-water dispersion
   `omega = sqrt(g*k)`, horizontal displacement and analytic surface normals.
   A 65 × 65 adaptive-density grid updates up to 30 Hz. Small wind ripples use a
   separate procedural normal field in `coastal_water.fmat`; derivative filtering

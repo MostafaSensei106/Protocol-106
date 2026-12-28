@@ -71,7 +71,9 @@ class ArenaMaterials {
     coastalWater = await loadFmatMaterial('assets/shaders/coastal_water.fmat');
     landscape = await loadFmatMaterial('assets/shaders/coastal_landscape.fmat');
     for (final entry in {
-      'rock': 'rock_face', 'earth': 'brown_mud_03', 'snow': 'snow_02',
+      'rock': 'rock_face',
+      'earth': 'brown_mud_03',
+      'snow': 'snow_02',
     }.entries) {
       for (final channel in ['color', 'normal']) {
         final path = 'build/terrain_materials/${entry.value}/$channel.png';

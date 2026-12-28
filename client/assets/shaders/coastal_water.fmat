@@ -1,35 +1,93 @@
 material {
-  name: "CoastalOcean",
+  name: "DirectionalCoastalOcean",
   shading_model: lit,
   culling: none,
-  parameters: [{ name: sea_time, type: float, default: 0 }]
+  engine_inputs: [planar_reflection],
+  parameters: [
+    { name: sea_time, type: float, default: 0 },
+    { name: wave_0, type: vec4 }, { name: wave_1, type: vec4 },
+    { name: wave_2, type: vec4 }, { name: wave_3, type: vec4 },
+    { name: wave_4, type: vec4 }, { name: wave_5, type: vec4 },
+    { name: wave_6, type: vec4 }, { name: wave_7, type: vec4 },
+    { name: phases_a, type: vec4 }, { name: phases_b, type: vec4 },
+    { name: sun_axis, type: vec4, default: [0, 1, 0, 1] }
+  ]
 }
 fragment {
+  void waveDerivative(vec4 wave, float phase, vec2 p, float footprint,
+                      inout vec3 tx, inout vec3 tz, inout float crest) {
+    float wavelength = 6.2831853 / wave.z;
+    float fade = 1.0 - smoothstep(wavelength * 0.18, wavelength * 0.5, footprint);
+    float theta = wave.z * dot(wave.xy, p) + phase;
+    float s = sin(theta), c = cos(theta);
+    float q = 0.065 * fade;
+    float ak = wave.w * wave.z * fade;
+    tx += vec3(-q * wave.x * wave.x * s, ak * wave.x * c, -q * wave.x * wave.y * s);
+    tz += vec3(-q * wave.x * wave.y * s, ak * wave.y * c, -q * wave.y * wave.y * s);
+    crest += wave.w * fade * s;
+  }
+  float foamCells(vec2 p) {
+    vec2 cell = floor(p), f = fract(p);
+    float edge = 2.0;
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2 offset = vec2(float(x), float(y));
+        vec2 h = fract(sin(vec2(dot(cell + offset, vec2(127.1, 311.7)),
+                              dot(cell + offset, vec2(269.5, 183.3)))) * 43758.5453);
+        edge = min(edge, length(offset + 0.2 + 0.6 * h - f));
+      }
+    }
+    return smoothstep(0.12, 0.5, edge);
+  }
   void Surface(inout MaterialInputs material) {
-    vec3 p = GetWorldPosition();
-    float t = material_params.sea_time;
-    vec2 a = vec2(2.8, 1.7), b = vec2(-4.3, 3.1), c = vec2(8.7, -5.4);
-    float ha = dot(p.xz, a) - t * 1.9;
-    float hb = dot(p.xz, b) + t * 2.7;
-    float hc = dot(p.xz, c) - t * 3.4;
-    vec2 slope = a * cos(ha) * 0.025 + b * cos(hb) * 0.013 + c * cos(hc) * 0.004;
-    float rippleFade = 1.0 / (1.0 + max(fwidth(ha), fwidth(hc)));
-    slope *= rippleFade;
-    vec3 normal = normalize(GetWorldNormal() + vec3(-slope.x, 0.0, -slope.y));
-    float foam = clamp(GetVertexColor().r, 0.0, 1.0);
-    float grain = 0.55 + 0.25 * sin(ha * 2.7 + sin(hb)) + 0.2 * sin(hc * 1.7);
-    grain = mix(0.55, grain, rippleFade);
-    foam *= smoothstep(0.18, 0.65, grain);
+    vec2 p = GetUV0(); // Undisplaced legacy XZ, shared with CPU buoyancy.
+    float pixel = 2.0 * max(length(dFdx(p)), length(dFdy(p)));
+    vec3 tx = vec3(1, 0, 0), tz = vec3(0, 0, 1);
+    float crest = 0.0;
+    waveDerivative(material_params.wave_0, material_params.phases_a.x, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_1, material_params.phases_a.y, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_2, material_params.phases_a.z, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_3, material_params.phases_a.w, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_4, material_params.phases_b.x, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_5, material_params.phases_b.y, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_6, material_params.phases_b.z, p, pixel, tx, tz, crest);
+    waveDerivative(material_params.wave_7, material_params.phases_b.w, p, pixel, tx, tz, crest);
+    float jacobian = tx.x * tz.z - tx.z * tz.x;
+    vec3 n = normalize(cross(tz, tx));
+    vec2 micro = vec2(0.0);
+    for (int i = 0; i < 8; i++) {
+      float j = float(i);
+      vec2 direction = normalize(vec2(cos(j * 2.39996), sin(j * 2.39996)) + vec2(1.5, 0.2));
+      float k = 3.0 + j * 1.8;
+      float fade = 1.0 - smoothstep(0.22, 0.65, pixel * k);
+      micro += direction * cos(dot(p, direction) * k - material_params.sea_time * sqrt(9.81 * k))
+             * (0.035 / (1.0 + j * 0.35)) * fade;
+    }
+    n = normalize(n + vec3(-micro.x, 0, -micro.y));
+    n.z = -n.z;
+    float depth = max(GetVertexColor().g * 16.0, 0.0);
+    float shore = (1.0 - smoothstep(0.15, 2.8, depth))
+                * (0.45 + 0.55 * sin(material_params.sea_time * 1.3 + p.y * 0.28));
+    float compress = 1.0 - smoothstep(0.55, 0.9, jacobian);
+    float mask = clamp(max(compress * 0.7, shore), 0.0, 1.0);
+    float lace = foamCells(p * 1.25 - vec2(material_params.sea_time * 0.13, 0));
+    float foam = smoothstep(1.0 - mask, 1.12 - mask, lace * 0.88 + mask * 0.22);
+    vec3 transmission = exp(-vec3(0.27, 0.095, 0.055) * depth);
+    vec3 deep = vec3(0.004, 0.028, 0.045), bottom = vec3(0.075, 0.10, 0.095);
+    vec3 body = bottom * transmission + deep * (1.0 - transmission);
     vec3 view = normalize(v_viewvector);
-    float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 5.0);
-    vec3 deep = vec3(0.006, 0.035, 0.052);
-    vec3 coast = vec3(0.018, 0.12, 0.135);
-    float shallow = exp(-abs(p.x + 30.0) * 0.055);
-    vec3 color = mix(deep, coast, shallow * 0.7);
-    color = mix(color, vec3(0.07, 0.13, 0.18), fresnel * 0.45);
-    material.base_color = vec4(mix(color, vec3(0.65, 0.76, 0.74), foam), 1.0);
+    vec3 sun = normalize(material_params.sun_axis.xyz);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
+    float scatter = max(crest, 0.0) * pow(max(dot(-view, sun), 0.0), 2.0)
+                  * material_params.sun_axis.w * 0.22;
+    body += vec3(0.015, 0.19, 0.13) * scatter;
+    float rough = mix(0.15 + min(length(micro), 0.06), 0.88, foam);
+    vec4 reflection = GetPlanarReflection(rough);
+    material.base_color = vec4(mix(body, vec3(0.72, 0.79, 0.77), foam), 1.0);
+    material.normal = n;
     material.metallic = 0.0;
-    material.roughness = mix(0.17 + 0.05 * grain, 0.85, foam);
-    material.normal = normal;
+    material.specular = 0.5 * (1.0 - reflection.a * 0.65);
+    material.roughness = rough;
+    material.emissive = reflection.rgb * reflection.a * fresnel * (1.0 - foam);
   }
 }

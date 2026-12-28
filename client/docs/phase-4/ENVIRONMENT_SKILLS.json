@@ -1,0 +1,30 @@
+{
+  "installed_on": "2026-12-28",
+  "skills": [
+    {
+      "name": "3d-ultra-realistic-water",
+      "source": "https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-ultra-realistic-water",
+      "license": "MIT",
+      "skill_sha256": "b718347729370b1dd6cd8c69c7dd0e3c0088adfa3d3e075d812510f16e081ca9"
+    },
+    {
+      "name": "texture-3d-game-landscapes",
+      "source": "https://github.com/MengTo/Skills/tree/main/agent-skills/game-development/texture-3d-game-landscapes",
+      "license": "MIT",
+      "skill_sha256": "3720a28cc77666614aa85d677730a5400f0450f6e2318029c496a37277acbbd5"
+    },
+    {
+      "name": "scenario-unity-world-building",
+      "source": "https://github.com/scenario-labs/skills/tree/main/skills/game-engines/unity/scenario-unity-world-building",
+      "license": "MIT",
+      "skill_sha256": "c4b7844c3be8f990faaa6de4e9efd2dc9214b9aab156f161242af0baea7c1528"
+    },
+    {
+      "name": "scenario-unity-expert",
+      "source": "https://github.com/scenario-labs/skills/tree/main/skills/game-engines/unity/scenario-unity-expert",
+      "license": "MIT",
+      "skill_sha256": "bc282934f06e2e70f7c114c137176eb542f8fe753a5d8a03c44867e8c3bfeeb5"
+    }
+  ],
+  "application": "Visual algorithms adapted to existing Flutter Scene APIs; no Unity or Three.js runtime imported."
+}

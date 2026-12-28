@@ -1,5 +1,18 @@
 # Third-party game assets
 
+## Terrain/ocean reference pass
+
+[Snow 02](https://polyhaven.com/a/snow_02), Poly Haven, CC0-1.0: 1K original albedo,
+OpenGL normal and ARM. Used in the actual layered mountain material, with runtime
+snow retention based on height, slope and exposure. Exact source maps and hashes
+are in `assets/resources/materials/facility_sources.json`.
+
+MIT environment skill references from [MengTo/Skills](https://github.com/MengTo/Skills)
+and [Scenario Labs](https://github.com/scenario-labs/skills) were installed and read.
+Source records and adaptation details are in `docs/phase-4/TERRAIN_OCEAN.md` and
+`ENVIRONMENT_SKILLS.json`; MIT notices are in `third_party/notices/`.
+The game retains Flutter Scene and independent Dart/.fmat implementations.
+
 ## Coastal environment follow-up
 
 - [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky),

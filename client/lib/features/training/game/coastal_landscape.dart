@@ -9,27 +9,66 @@ double _smooth(double value) {
   return t * t * (3 - 2 * t);
 }
 
-/// Continuous land joins the facility's foundation, hills and submerged coast.
-/// Its authored top stays below the playable rectangle's collision floor.
+double _noise(double x, double z) {
+  double hash(double a, double b) {
+    final value = math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return value - value.floorToDouble();
+  }
+
+  final ix = x.floorToDouble(), iz = z.floorToDouble();
+  final u = _smooth(x - ix), v = _smooth(z - iz);
+  final a = hash(ix, iz) * (1 - u) + hash(ix + 1, iz) * u;
+  final b = hash(ix, iz + 1) * (1 - u) + hash(ix + 1, iz + 1) * u;
+  return a * (1 - v) + b * v;
+}
+
+double _ridged(double x, double z) {
+  var sum = 0.0, amplitude = .55, frequency = 1.0;
+  for (var octave = 0; octave < 4; octave++) {
+    final ridge = 1 - (2 * _noise(x * frequency, z * frequency) - 1).abs();
+    sum += ridge * ridge * amplitude;
+    frequency *= 2.07;
+    amplitude *= .48;
+  }
+  return sum;
+}
+
+/// One recipe for the visible coast, elevation masks, rock seating and bathymetry.
+/// The playable rectangle remains below its authoritative courtyard floor.
 double coastalLandHeight(double x, double z) {
   final edge = -29 + math.sin(z * .028) * 5 + math.sin(z * .083) * 1.7;
   final inland = _smooth((x - edge + 8) / 12);
-  double hill(double cx, double cz, double height, double width) =>
+  if (inland == 0) return -12;
+  final wx = x + (_noise(x * .016, z * .016) - .5) * 15;
+  final wz = z + (_noise(x * .016 + 41, z * .016 - 17) - .5) * 15;
+  double peak(double cx, double cz, double height, double width) =>
       height *
-      math.exp(-((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (width * width));
-  final hills =
-      hill(95, 55, 35, 58) + hill(22, 120, 29, 45) + hill(150, -88, 24, 65);
-  final noise =
-      (math.sin(x * .077 + z * .021) * 1.8 + math.sin(x * .14 - z * .09) * .6);
+      math.exp(
+        -((wx - cx) * (wx - cx) + (wz - cz) * (wz - cz)) / (width * width),
+      );
+  final mass =
+      peak(98, 65, 65, 51) + peak(45, 151, 88, 43) + peak(158, -92, 57, 59);
+  final ribs = _ridged(wx * .047, wz * .047);
+  final drainage = math
+      .pow(1 - (_noise(wx * .065, wz * .065) * 2 - 1).abs(), 6)
+      .toDouble();
+  final detail = (_noise(wx * .23, wz * .23) - .5) * 1.4;
+  final mountain = mass * (.7 + .45 * ribs) - drainage * mass * .12 + detail;
   final dx = math.max(0.0, x.abs() - 23.5);
   final dz = math.max(0.0, (z - 8.5).abs() - 36.5);
   final away = _smooth(math.sqrt(dx * dx + dz * dz) / 18);
-  final land = -1.1 + away * (hills + noise);
+  final land = -1.1 + away * mountain;
   return -12 * (1 - inland) + land * inland;
 }
 
+vm.Vector3 coastalLandNormal(double x, double z) => vm.Vector3(
+  coastalLandHeight(x - .25, z) - coastalLandHeight(x + .25, z),
+  .5,
+  coastalLandHeight(x, z - .25) - coastalLandHeight(x, z + .25),
+).normalized();
+
 Node buildCoastalLandscape(Material rock) {
-  const columns = 81, rows = 101;
+  const columns = 129, rows = 161;
   final positions = Float32List(columns * rows * 3);
   final normals = Float32List(columns * rows * 3);
   final uv = Float32List(columns * rows * 2);
@@ -37,13 +76,9 @@ Node buildCoastalLandscape(Material rock) {
   final indices = <int>[];
   for (var row = 0; row < rows; row++) {
     for (var col = 0; col < columns; col++) {
-      final x = -90 + col * 4.0, z = -160 + row * 4.0;
+      final x = -90 + col * 2.5, z = -160 + row * 2.5;
       final index = row * columns + col;
-      final normal = vm.Vector3(
-        coastalLandHeight(x - .25, z) - coastalLandHeight(x + .25, z),
-        .5,
-        coastalLandHeight(x, z - .25) - coastalLandHeight(x, z + .25),
-      ).normalized();
+      final normal = coastalLandNormal(x, z);
       final tangent = vm.Vector3(normal.y, -normal.x, 0).normalized();
       positions.setAll(index * 3, [x, coastalLandHeight(x, z), z]);
       normals.setAll(index * 3, [normal.x, normal.y, normal.z]);
@@ -55,19 +90,51 @@ Node buildCoastalLandscape(Material rock) {
       }
     }
   }
-  return Node(
-      name: 'continuous coastal headland',
-      mesh: Mesh(
-        MeshGeometry.fromArrays(
-          positions: positions,
-          normals: normals,
-          texCoords: uv,
-          tangents: tangents,
-          indices: indices,
+  final root =
+      Node(
+          name: 'continuous coastal headland',
+          mesh: Mesh(
+            MeshGeometry.fromArrays(
+              positions: positions,
+              normals: normals,
+              texCoords: uv,
+              tangents: tangents,
+              indices: indices,
+            ),
+            rock,
+          ),
+        )
+        ..shadowStatic = true
+        ..raycastable = false;
+  final boulders = InstancedMesh(
+    geometry: IcosphereGeometry(radius: 1, subdivisions: 2),
+    material: rock,
+    cullInstances: true,
+  );
+  final random = math.Random(4106);
+  for (var i = 0; i < 220; i++) {
+    final x = 30 + random.nextDouble() * 157;
+    final z = -130 + random.nextDouble() * 310;
+    final y = coastalLandHeight(x, z), normal = coastalLandNormal(x, z);
+    if (y < 3 || normal.y < .62 || _noise(x / 19, z / 19) < .42) continue;
+    final size = .55 + random.nextDouble() * 1.65;
+    boulders.addInstance(
+      vm.Matrix4.compose(
+        vm.Vector3(x, y - size * .33, z),
+        vm.Quaternion.euler(
+          random.nextDouble() * .3,
+          random.nextDouble() * 6.28,
+          random.nextDouble() * .3,
         ),
-        rock,
+        vm.Vector3(size * 1.3, size * .8, size),
       ),
-    )
-    ..shadowStatic = true
-    ..raycastable = false;
+    );
+  }
+  root.add(
+    Node(name: 'grounded alpine talus clusters')
+      ..shadowStatic = true
+      ..raycastable = false
+      ..addComponent(InstancedMeshComponent(boulders)),
+  );
+  return root;
 }
