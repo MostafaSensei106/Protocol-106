@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/rendering/sky_clock.dart';
@@ -290,14 +291,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                     s.copyWith(adaptiveQuality: v),
                                   ),
                                 ),
-                                _slider(
-                                  'EXPOSURE',
-                                  s.exposure.toStringAsFixed(2),
-                                  s.exposure,
-                                  0.4,
-                                  2.5,
-                                  (v) => cubit.update(s.copyWith(exposure: v)),
-                                ),
                                 Text(
                                   'MSAA uses the renderer fallback on unsupported GPUs. Frame rate is a limit, not a performance guarantee.',
                                   style: gameText(
@@ -359,13 +352,42 @@ class _SettingsPageState extends State<SettingsPage> {
                                 5,
                                 (v) => cubit.update(s.copyWith(cloudSpeed: v)),
                               ),
-                              _details('ATMOSPHERE DETAILS', [
+                              _details('EYE ADAPTATION & EXPOSURE', [
+                                _toggle(
+                                  'EYE ADAPTATION',
+                                  'Your view gradually adjusts between sunlight and sheltered rooms.',
+                                  s.autoExposure,
+                                  (v) =>
+                                      cubit.update(s.copyWith(autoExposure: v)),
+                                ),
+                                _slider(
+                                  'EXPOSURE COMPENSATION',
+                                  '${(math.log(s.exposure) / math.ln2).toStringAsFixed(2)} EV',
+                                  math.log(s.exposure) / math.ln2,
+                                  math.log(.4) / math.ln2,
+                                  math.log(2.5) / math.ln2,
+                                  (v) => cubit.update(
+                                    s.copyWith(
+                                      exposure: math.pow(2, v).toDouble(),
+                                    ),
+                                  ),
+                                ),
+                              ]),
+                              _details('HEIGHT & VOLUMETRIC FOG', [
                                 _toggle(
                                   'HEIGHT FOG',
                                   'Ground mist and aerial perspective.',
                                   s.fogEnabled,
                                   (v) =>
                                       cubit.update(s.copyWith(fogEnabled: v)),
+                                ),
+                                _toggle(
+                                  'LOCAL VOLUMETRIC FOG',
+                                  'Light shafts through warehouse air. Available on Balanced and High.',
+                                  s.volumetricFog,
+                                  (v) => cubit.update(
+                                    s.copyWith(volumetricFog: v),
+                                  ),
                                 ),
                                 _choices(
                                   'FOG COLOR',
@@ -418,6 +440,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                     s.copyWith(fogSunScatter: v),
                                   ),
                                 ),
+                              ]),
+                              _details('LIGHT MIXER', [
                                 _slider(
                                   'SKY LIGHT',
                                   s.environmentLight.toStringAsFixed(2),
@@ -436,6 +460,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                   5,
                                   (v) => cubit.update(s.copyWith(sunLight: v)),
                                 ),
+                              ]),
+                              _details('COLOR & BLOOM', [
                                 _slider(
                                   'BLOOM STRENGTH',
                                   s.bloomIntensity.toStringAsFixed(2),

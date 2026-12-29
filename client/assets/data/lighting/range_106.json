@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "range_106",
+  "atmosphere": {"rayleigh":2,"mie":0.005,"turbidity":6,"anisotropy":0.8,"shadowSoftness":0.16,"shadowAmbientStrength":0.25},
   "visibility": {"clear": 900, "dawn": 650, "sunset": 600, "overcast": 600, "storm": 250, "night": 450},
   "lights": [
     {"id":"interior_west_front","type":"spot","position":[-8,6.1,10],"target":[-8,0,10],"temperature":4500,"intensity":55,"range":12,"radius":0.35,"innerCone":0.65,"outerCone":1.05,"nightBoost":1.35,"shadow":true,"scattering":0.7},

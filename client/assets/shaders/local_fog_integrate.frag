@@ -1,6 +1,5 @@
 uniform sampler2D input_depth;
 uniform sampler2D input_shadow;
-uniform PostFrameInfo { vec4 resolution; vec4 frame; } post_frame;
 uniform PostCameraInfo {
   vec4 projection; vec4 camera_right; vec4 camera_up; vec4 camera_forward; vec4 camera_position;
 } cam;

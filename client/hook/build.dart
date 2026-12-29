@@ -19,7 +19,8 @@ void main(List<String> args) async {
     );
 
     await buildTargetShaderBundleJson(
-      buildInput: input, buildOutput: output,
+      buildInput: input,
+      buildOutput: output,
       manifestFileName: 'assets/shaders/lighting.shaderbundle.json',
     );
 

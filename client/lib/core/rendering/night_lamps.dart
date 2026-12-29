@@ -5,7 +5,8 @@ import 'surface_box.dart';
 
 /// A small set of bounded local lights; no per-frame node allocation.
 final class NightLamps {
-  final _lights = <SpotLight>[];
+  final emitters = <SpotLightComponent>[];
+  PhysicallyBasedMaterial? get bulb => _bulb;
   PhysicallyBasedMaterial? _bulb;
 
   void add(Scene scene, Vector3 foot) => scene.add(create(foot));
@@ -17,7 +18,8 @@ final class NightLamps {
       ..roughnessFactor = .4;
     final bulb = _bulb ??= PhysicallyBasedMaterial()
       ..baseColorFactor = Vector4(.7, .66, .56, 1)
-      ..roughnessFactor = .3;
+      ..roughnessFactor = .3
+      ..emissiveFactor = Vector4(5, 3.9, 2.4, 1);
     Node box(String name, Vector3 size, Vector3 offset, Material material) {
       final data = buildSurfaceBox(size);
       return Node(
@@ -44,7 +46,8 @@ final class NightLamps {
       range: 11,
       radius: .18,
     );
-    _lights.add(light);
+    final emitter = SpotLightComponent(light);
+    emitters.add(emitter);
     final root = Node(name: 'night lamp')..position = foot;
     root
       ..add(box('lamp pole', Vector3(.16, 3.8, .16), Vector3(0, 1.9, 0), metal))
@@ -60,16 +63,8 @@ final class NightLamps {
         Node(name: 'night emitter')
           // Keep the source below the diffuser and outside the opaque pole.
           ..position = Vector3(.6, 3.55, 0)
-          ..addComponent(SpotLightComponent(light)),
+          ..addComponent(emitter),
       );
     return root;
-  }
-
-  void update(double gain, {bool shadows = false}) {
-    for (final light in _lights) {
-      light.intensity = 60 * gain;
-      light.castsShadow = gain > .001 && shadows;
-    }
-    _bulb?.emissiveFactor = Vector4(5 * gain, 3.9 * gain, 2.4 * gain, 1);
   }
 }

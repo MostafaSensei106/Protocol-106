@@ -9,8 +9,8 @@ import '../../../core/audio/game_audio.dart';
 import '../../../core/settings/game_settings.dart';
 import '../../../core/physics/scene_body_component.dart';
 import '../../../core/levels/level_lod.dart';
-import '../../../core/rendering/scene_atmosphere.dart';
-import '../../../core/rendering/scene_quality.dart';
+import '../../../core/rendering/lighting_definition.dart';
+import '../../../core/rendering/scene_lighting_controller.dart';
 import '../../../core/rendering/game_scene_space.dart';
 import '../../../core/rendering/scene_sky.dart';
 import '../../../core/rendering/night_lamps.dart';
@@ -47,7 +47,7 @@ class TrainingScene {
   final _vegetation = <VisibleInstance>[];
   ({int hidden, int visible}) visibilityStats = (hidden: 0, visible: 0);
   GameSettings? _settings;
-  SceneSky? _sky;
+  SceneLightingController? _lighting;
   TextureSource? _skyPhoto;
   CoastalWater? _water;
   int get waterUpdateMicros => _water?.lastUpdateMicros ?? 0;
@@ -104,7 +104,7 @@ class TrainingScene {
       _strafeTilt = 0,
       _traversalPose = 0;
 
-  Future<void> load() async {
+  Future<void> load({GameSettings settings = const GameSettings()}) async {
     await Scene.initializeStaticResources();
     if (_disposed) return;
     await _materials.load();
@@ -130,20 +130,19 @@ class TrainingScene {
         ..setTextureSource('coast_sky', _skyPhoto!)
         ..setFloat('coast_sky_mix', 1);
     }
-    final sky = _sky = SceneSky(source)..update(0, const GameSettings());
-    scene.skybox = Skybox(source);
-    scene.skyEnvironment = SkyEnvironment(
-      source,
-      refresh: SkyEnvironmentRefresh.interval,
-      interval: const Duration(seconds: 5),
-      faceResolution: 64,
-      equirectWidth: 256,
+    final definition = await SceneLightingController.loadDefinition(
+      facility: game.level == null,
     );
-    scene.sunLight = SunLight(
-      sky,
-      shadowSoftness: .16,
-      shadowAmbientStrength: .25,
+    if (_disposed) return;
+    final lighting = _lighting = SceneLightingController(
+      scene,
+      SceneSky(source),
+      definition,
     );
+    await lighting.initialize(settings);
+    if (_disposed) return;
+    _viewRig.shadowCastingMode = ShadowCastingMode.off;
+    lighting.excludeFromCaptures(_viewRig);
     scene.root.addComponent(physics);
     scene.add(
       Node(name: 'player physics body')..addComponent(
@@ -153,17 +152,6 @@ class TrainingScene {
         ),
       ),
     );
-    scene.toneMapping = ToneMappingMode.aces;
-    scene.postProcess.bloom
-      ..threshold = 1.6
-      ..intensity = 0.10
-      ..scatter = 0.5;
-    scene.postProcess.colorGrading
-      ..enabled = true
-      ..contrast = 1.04
-      ..saturation = 0.93;
-    scene.ambientOcclusion.intensity = 0.65;
-
     final dark = _material(
       vm.Vector3(0.045, 0.065, 0.075),
       metallic: 0.35,
@@ -194,18 +182,25 @@ class TrainingScene {
         );
       }
       for (final light in level.lights) {
-        scene.add(
-          Node(name: light.id)
-            ..position = light.position
-            ..addComponent(
-              PointLightComponent(
-                PointLight(color: light.color, intensity: light.intensity),
-              ),
-            ),
+        lighting.addLight(
+          RigLightDefinition(
+            id: light.id,
+            kind: RigLightKind.point,
+            position: light.position,
+            target: light.position + vm.Vector3(0, -1, 0),
+            color: light.color,
+            intensity: light.intensity,
+            range: 0,
+          ),
         );
       }
     } else {
-      _water = buildFacilityEnvironment(scene, _materials, _facilityGeometry);
+      _water = buildFacilityEnvironment(
+        scene,
+        _materials,
+        _facilityGeometry,
+        lighting: lighting,
+      );
       _water!.reflector.excludeNodes!.add(_viewRig);
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
@@ -274,6 +269,12 @@ class TrainingScene {
             ),
         );
       }
+    }
+    for (var i = 0; i < _nightLamps.emitters.length; i++) {
+      lighting.adoptNightSpot('level night lamp $i', _nightLamps.emitters[i]);
+    }
+    if (_nightLamps.bulb case final bulb?) {
+      lighting.bindEmission(bulb, nightOnly: true);
     }
     for (var i = 0; i < game.targets.length; i++) {
       final root = Node(name: 'target ${i + 1}');
@@ -371,9 +372,17 @@ class TrainingScene {
       _combat.dispose();
       return;
     }
+    void disableViewShadows(Node node) {
+      node.shadowCastingMode = ShadowCastingMode.off;
+      for (final child in node.children) {
+        disableViewShadows(child);
+      }
+    }
+
+    disableViewShadows(_viewRig);
     _syncPickups();
-    applySettings(const GameSettings());
-    update(0, const GameSettings());
+    applySettings(settings);
+    update(0, settings);
   }
 
   PerspectiveCamera camera(GameSettings settings) {
@@ -408,15 +417,9 @@ class TrainingScene {
 
   void applySettings(GameSettings settings) {
     if (settings == _settings) return;
-    if (_settings?.skyPreset != settings.skyPreset ||
-        _settings?.timeOfDay != settings.timeOfDay) {
-      _sky?.update(0, settings);
-      scene.skyEnvironment?.invalidate();
-      scene.invalidateGlobalIllumination();
-    }
     _settings = settings;
-    applySceneQuality(scene, settings);
-    applySceneAtmosphere(scene, settings);
+    _lighting?.applySettings(settings);
+    _lighting?.update(0, game.player.eye, settings, animateSky: false);
   }
 
   void update(double dt, GameSettings settings, {double aspectRatio = 16 / 9}) {
@@ -425,19 +428,20 @@ class TrainingScene {
     if (_effectsRevision != game.effectsRevision) {
       _effectsRevision = game.effectsRevision;
       _effects.reset();
+      _lighting?.resetExposure();
       _lastShot = 0;
     }
-    if (skyUpdatesEnabled) _sky?.update(safeDt, settings);
+    _lighting?.update(
+      safeDt,
+      game.player.eye,
+      settings,
+      animateSky: skyUpdatesEnabled,
+    );
     _water?.update(
       safeDt,
-      sunDirection: _sky?.sunDirection,
-      daylight: _sky?.clock.daylight ?? 1,
+      sunDirection: _lighting?.frame.sunDirection,
+      daylight: _lighting?.frame.daylight ?? 1,
       highQuality: settings.graphicsPreset == GraphicsPreset.high,
-    );
-    _nightLamps.update(
-      _sky?.clock.nightLightGain ?? 0,
-      shadows:
-          settings.shadows && settings.graphicsPreset == GraphicsPreset.high,
     );
     final alpha = game.renderAlpha;
     game.player.mouse.stepVisual(safeDt, smooth: settings.smoothLook);
@@ -816,6 +820,7 @@ class TrainingScene {
   }
 
   void setPaused(bool paused) {
+    _lighting?.setPaused(paused);
     _effects.pause(paused);
     _combat.pause(paused);
   }
@@ -857,6 +862,7 @@ class TrainingScene {
 
   void dispose() {
     _disposed = true;
+    _lighting?.dispose();
     scene.dispose();
     _facilityGeometry.clear();
     if (_skyPhoto != null) {

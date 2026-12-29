@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../../core/rendering/surface_box.dart';
+import '../../../core/rendering/scene_lighting_controller.dart';
 import 'arena_materials.dart';
 import 'coastal_water.dart';
 import 'coastal_landscape.dart';
@@ -30,8 +31,9 @@ class FacilityGeometryCache {
 CoastalWater buildFacilityEnvironment(
   Scene scene,
   ArenaMaterials materials,
-  FacilityGeometryCache geometry,
-) {
+  FacilityGeometryCache geometry, {
+  required SceneLightingController lighting,
+}) {
   final root = Node(name: 'Range 106 coastal warehouse');
   final batch = _FacilityBatch(root, geometry);
   final steel = _color(.035, .055, .07, metallic: .7, roughness: .42);
@@ -40,6 +42,10 @@ CoastalWater buildFacilityEnvironment(
   final white = _color(.72, .75, .71, roughness: .75)..depthLayer = 1;
   final cyanGlow = _color(.08, .55, .65, emission: vm.Vector3(.2, 3.5, 4.3));
   final coralGlow = _color(.7, .08, .09, emission: vm.Vector3(3.5, .19, .22));
+  final whiteGlow = _color(.8, .78, .71, emission: vm.Vector3(4, 3.7, 3.1));
+  lighting.bindEmission(whiteGlow);
+  lighting.bindEmission(cyanGlow);
+  lighting.bindEmission(coralGlow);
   final puddle = _color(.035, .065, .09, metallic: .65, roughness: .07)
     ..baseColorFactor = vm.Vector4(.035, .065, .09, .24)
     ..alphaMode = AlphaMode.blend
@@ -330,47 +336,39 @@ CoastalWater buildFacilityEnvironment(
     );
   }
 
-  // Bounded fill lights illuminate the covered lanes even when the sun is down.
   for (final x in [-8.0, 8.0]) {
     for (final z in [10.0, 29.0]) {
       batch.box(
-        'interior suspended light',
-        vm.Vector3(x, 6.5, z),
-        vm.Vector3(3.8, .075, .18),
-        cyanGlow,
-        shadow: false,
+        'interior luminaire housing',
+        vm.Vector3(x, 6.4, z),
+        vm.Vector3(3.9, .18, .32),
+        steel,
       );
-      root.add(
-        Node(name: 'warehouse cool fill')
-          ..position = vm.Vector3(x, 5.7, z)
-          ..addComponent(
-            PointLightComponent(
-              PointLight(
-                color: vm.Vector3(.32, .72, .82),
-                intensity: 35,
-                range: 18,
-                radius: .65,
-              ),
-            ),
-          ),
+      batch.box(
+        'interior neutral diffuser',
+        vm.Vector3(x, 6.25, z),
+        vm.Vector3(3.8, .075, .25),
+        whiteGlow,
+        shadow: false,
       );
     }
   }
-  for (final x in [-14.2, 14.2]) {
-    root.add(
-      Node(name: 'entrance warm wash')
-        ..position = vm.Vector3(x, 1.4, -1)
-        ..addComponent(
-          PointLightComponent(
-            PointLight(
-              color: vm.Vector3(1, .20, .16),
-              intensity: 5,
-              range: 5,
-              radius: .25,
-            ),
-          ),
-        ),
+  for (final x in [-12.0, 12.0]) {
+    batch.box(
+      'courtyard floodlight housing',
+      vm.Vector3(x, 6.85, -.45),
+      vm.Vector3(.9, .45, .45),
+      steel,
     );
+    batch.box(
+      'courtyard floodlight diffuser',
+      vm.Vector3(x, 6.6, -.6),
+      vm.Vector3(.75, .04, .3),
+      whiteGlow,
+      shadow: false,
+    );
+  }
+  for (final x in [-14.2, 14.2]) {
     batch.box(
       'entry coral light strip',
       vm.Vector3(x, .65, -.34),

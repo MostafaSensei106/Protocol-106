@@ -1,13 +1,12 @@
 uniform sampler2D input_color;
 uniform sampler2D input_depth;
 uniform sampler2D input_fog;
-uniform PostFrameInfo { vec4 resolution; vec4 frame; } post_frame;
 in vec2 v_uv;
 out vec4 frag_color;
 void main() {
   vec4 scene = texture(input_color,v_uv);
   float centerDepth = texture(input_depth,v_uv).r;
-  vec2 size = max(floor(post_frame.resolution.xy * 0.5), vec2(1.0));
+  vec2 size = vec2(textureSize(input_fog, 0));
   vec2 pixel = v_uv*size-.5, base = floor(pixel), f = fract(pixel);
   vec4 fogValue = vec4(0); float total = 0.0;
   for (int y = 0; y < 2; y++) {

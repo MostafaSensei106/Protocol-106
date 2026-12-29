@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:protocol106_client/core/settings/game_settings.dart';
@@ -38,6 +40,48 @@ void main() {
       expect(restored.state, cubit.state);
       await restored.reset();
       expect(restored.state, const GameSettings());
+    },
+  );
+  test(
+    'Lighting migration persists once and respects later opt-outs',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'game_settings': jsonEncode({
+          'dayCycle': false,
+          'exposure': .8,
+          'sunLight': 1.4,
+          'environmentLight': .9,
+          'fogDensity': .025,
+        }),
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storage = SharedPrefsService(prefs);
+      final cubit = SettingsCubit(storage: storage);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(cubit.state.dayCycle, isTrue);
+      expect(cubit.state.autoExposure, isTrue);
+      expect(cubit.state.volumetricFog, isTrue);
+      expect(cubit.state.exposure, .8);
+      expect(cubit.state.sunLight, 1.4);
+      expect(cubit.state.environmentLight, .9);
+      expect(cubit.state.fogDensity, .025);
+      final saved = jsonDecode(prefs.getString('game_settings')!) as Map;
+      expect(saved['lightingVersion'], 1);
+      await cubit.update(
+        cubit.state.copyWith(
+          dayCycle: false,
+          autoExposure: false,
+          volumetricFog: false,
+        ),
+      );
+      final reopened = SettingsCubit(storage: storage);
+      addTearDown(reopened.close);
+      await reopened.load();
+      expect(reopened.state.dayCycle, isFalse);
+      expect(reopened.state.autoExposure, isFalse);
+      expect(reopened.state.volumetricFog, isFalse);
+      expect(reopened.state.exposure, .8);
     },
   );
   test('Older saved preferences get safe graphics and audio defaults', () {

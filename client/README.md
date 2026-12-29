@@ -10,6 +10,10 @@ The [environment follow-up](docs/phase-4/ENVIRONMENT.md) adds a photographic sky
 backdrop, Gerstner ocean/foam, coastal terrain, wind/surf ambience and wall-mounted
 equipment. Press G to throw a weapon with momentum, tumbling and world collision;
 its actual settled position remains available for pickup.
+The [lighting increment](docs/phase-4/LIGHTING.md) adds clock-linked fixtures,
+physical atmospheric scattering, local volumetric fog and eye adaptation.
+Edit `assets/data/lighting/range_106.json` for lights and regions; Settings →
+Environment controls exposure, fog and lighting. Shader changes need a normal rebuild.
 Open Settings → Controls to rebind keys or choose hold/toggle aim and crouch.
 Press **V** to cycle supported weapon fire modes. Weapon tuning is centralized in
 `assets/data/weapons.json`; restart the game after editing it.

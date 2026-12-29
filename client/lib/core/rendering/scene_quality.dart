@@ -57,6 +57,7 @@ void applySurfaceEffects(
   reflections
     ..enabled = settings.screenReflections
     ..intensity = settings.reflectionIntensity
+    ..replaceEnvironmentSpecular = true
     ..resolutionScale = low
         ? .35
         : high

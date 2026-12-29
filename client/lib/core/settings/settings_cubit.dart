@@ -14,7 +14,8 @@ class SettingsCubit extends Cubit<GameSettings> {
     if (value == null || isClosed) return;
     try {
       final json = jsonDecode(value) as Map<String, dynamic>;
-      if ((json['lightingVersion'] as num? ?? 0) < 1) {
+      final migrateLighting = (json['lightingVersion'] as num? ?? 0) < 1;
+      if (migrateLighting) {
         json['lightingVersion'] = 1;
         json['dayCycle'] = true;
         json['autoExposure'] = true;
@@ -61,6 +62,12 @@ class SettingsCubit extends Cubit<GameSettings> {
               : 60,
         ),
       );
+      if (migrateLighting) {
+        await _storage?.setData(
+          key: 'game_settings',
+          value: jsonEncode(state.toJson()),
+        );
+      }
     } on FormatException {
       return;
     } on TypeError {

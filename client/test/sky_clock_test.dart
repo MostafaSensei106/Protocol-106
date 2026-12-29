@@ -63,7 +63,7 @@ void main() {
         expect(GameSettings.fromJson(settings.toJson()), settings);
       }
       expect(GameSettings.fromJson({}).skyPreset, SkyPreset.clear);
-      expect(GameSettings.fromJson({}).dayCycle, isFalse);
+      expect(GameSettings.fromJson({}).dayCycle, isTrue);
     },
   );
 }

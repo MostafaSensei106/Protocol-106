@@ -13,8 +13,13 @@ import 'scene_quality.dart';
 import 'scene_sky.dart';
 
 class LightingFrame {
-  const LightingFrame({required this.sunDirection, required this.daylight,
-      required this.nightGain, required this.exposureEv, required this.budget});
+  const LightingFrame({
+    required this.sunDirection,
+    required this.daylight,
+    required this.nightGain,
+    required this.exposureEv,
+    required this.budget,
+  });
   final vm.Vector3 sunDirection;
   final double daylight, nightGain, exposureEv;
   final LightingBudget budget;
@@ -70,31 +75,61 @@ class SceneLightingController {
   double _time = 0;
   bool paused = false, _disposed = false;
 
-  static Future<LightingRigDefinition> loadDefinition({required bool facility}) async {
+  static Future<LightingRigDefinition> loadDefinition({
+    required bool facility,
+  }) async {
     if (!facility) return LightingRigDefinition(id: 'imported_level');
-    final json = jsonDecode(await rootBundle.loadString('assets/data/lighting/range_106.json'));
-    return LightingRigDefinition.fromJson(Map<String, dynamic>.from(json as Map));
+    final json = jsonDecode(
+      await rootBundle.loadString('assets/data/lighting/range_106.json'),
+    );
+    return LightingRigDefinition.fromJson(
+      Map<String, dynamic>.from(json as Map),
+    );
   }
 
   Future<void> initialize(GameSettings settings) async {
-    sky.source.parameters.setVec4('air', vm.Vector4(2, .005, 6, .8));
+    final air = definition.atmosphere;
+    sky.source.parameters.setVec4(
+      'air',
+      vm.Vector4(air.rayleigh, air.mie, air.turbidity, air.anisotropy),
+    );
     sky.update(0, settings);
     scene.skybox = Skybox(sky.source);
     scene.skyEnvironment = _skyBinding(settings);
-    scene.sunLight = SunLight(sky, shadowSoftness: .16, shadowAmbientStrength: .25);
-    for (final light in definition.lights) { addLight(light); }
+    scene.sunLight = SunLight(
+      sky,
+      shadowSoftness: air.shadowSoftness,
+      shadowAmbientStrength: air.shadowAmbientStrength,
+    );
+    for (final light in definition.lights) {
+      addLight(light);
+    }
     for (final volume in definition.probes) {
-      final probe = ReflectionProbeComponent(extents: volume.extents.clone(),
-        blendDistance: volume.blendDistance, faceResolution: 128, priority: 10,
-        captureOnActivate: false, refreshMode: ReflectionProbeRefreshMode.onDemand,
-        timeSlice: true, near: .1, far: 55, excludeNodes: _excluded);
-      final node = Node(name: 'reflection ${volume.id}')..position = volume.center
+      final probe = ReflectionProbeComponent(
+        extents: volume.extents.clone(),
+        blendDistance: volume.blendDistance,
+        faceResolution: 128,
+        priority: 10,
+        captureOnActivate: false,
+        refreshMode: ReflectionProbeRefreshMode.onDemand,
+        timeSlice: true,
+        near: .1,
+        far: 55,
+        excludeNodes: _excluded,
+      );
+      final node = Node(name: 'reflection ${volume.id}')
+        ..position = volume.center
         ..addComponent(probe);
-      scene.add(node); _ownedNodes.add(node); _probes.add(_Probe(probe));
+      scene.add(node);
+      _ownedNodes.add(node);
+      _probes.add(_Probe(probe));
     }
     if (definition.fogVolumes.isNotEmpty) {
       final fog = await LocalVolumetricFogPass.load(definition.fogVolumes);
-      if (_disposed) { fog.dispose(); return; }
+      if (_disposed) {
+        fog.dispose();
+        return;
+      }
       _fog = fog;
       scene.addRenderPass(fog);
     }
@@ -104,16 +139,25 @@ class SceneLightingController {
 
   SkyEnvironment _skyBinding(GameSettings settings) {
     final budget = LightingBudget.forPreset(settings.graphicsPreset);
-    return SkyEnvironment(sky.source, refresh: SkyEnvironmentRefresh.manual,
-      faceResolution: budget.probeResolution, equirectWidth: budget.probeResolution * 4);
+    return SkyEnvironment(
+      sky.source,
+      refresh: SkyEnvironmentRefresh.manual,
+      faceResolution: budget.probeResolution,
+      equirectWidth: budget.probeResolution * 4,
+    );
   }
 
   double _skyAge = 100;
 
   void excludeFromCaptures(Node node) => _excluded.add(node);
 
-  void bindEmission(PhysicallyBasedMaterial material, {bool nightOnly = false}) {
-    _emissions.add(_Emission(material, material.emissiveFactor.clone(), nightOnly));
+  void bindEmission(
+    PhysicallyBasedMaterial material, {
+    bool nightOnly = false,
+  }) {
+    _emissions.add(
+      _Emission(material, material.emissiveFactor.clone(), nightOnly),
+    );
   }
 
   void addLight(RigLightDefinition light) {
@@ -121,46 +165,86 @@ class SceneLightingController {
     _RigLight runtime;
     switch (light.kind) {
       case RigLightKind.point:
-        final point = PointLight(color: light.color.clone(), intensity: 0,
-          range: light.range, radius: light.radius);
+        final point = PointLight(
+          color: light.color.clone(),
+          intensity: 0,
+          range: light.range,
+          radius: light.radius,
+        );
         node.addComponent(PointLightComponent(point));
         runtime = _RigLight(light, node, point: point);
       case RigLightKind.spot:
-        final spot = SpotLightComponent(SpotLight(color: light.color.clone(), intensity: 0,
-          range: light.range, radius: light.radius, direction: vm.Vector3(0, 0, -1),
-          innerConeAngle: light.innerCone, outerConeAngle: light.outerCone,
-          cacheStaticShadows: true, shadowNormalBias: .025, shadowDepthBias: .001));
-        node.lookAt(light.target);
+        final spot = SpotLightComponent(
+          SpotLight(
+            color: light.color.clone(),
+            intensity: 0,
+            range: light.range,
+            radius: light.radius,
+            direction: vm.Vector3(0, 0, -1),
+            innerConeAngle: light.innerCone,
+            outerConeAngle: light.outerCone,
+            cacheStaticShadows: true,
+            shadowNormalBias: .025,
+            shadowDepthBias: .001,
+          ),
+        );
+        final aim = (light.target - light.position).normalized();
+        node.lookAt(
+          light.target,
+          up: aim.y.abs() > .98 ? vm.Vector3(0, 0, 1) : vm.Vector3(0, 1, 0),
+        );
         node.addComponent(spot);
         runtime = _RigLight(light, node, spot: spot);
       case RigLightKind.rect:
-        final rect = RectAreaLight(color: light.color.clone(), intensity: 0,
-          range: light.range, width: light.width, height: light.height);
-        node.lookAt(light.target);
+        final rect = RectAreaLight(
+          color: light.color.clone(),
+          intensity: 0,
+          range: light.range,
+          width: light.width,
+          height: light.height,
+        );
+        final aim = (light.target - light.position).normalized();
+        node.lookAt(
+          light.target,
+          up: aim.y.abs() > .98 ? vm.Vector3(0, 0, 1) : vm.Vector3(0, 1, 0),
+        );
         node.addComponent(RectAreaLightComponent(rect));
         runtime = _RigLight(light, node, rect: rect);
     }
-    scene.add(node); _ownedNodes.add(node); _lights.add(runtime);
+    scene.add(node);
+    _ownedNodes.add(node);
+    _lights.add(runtime);
   }
 
   void adoptNightSpot(String id, SpotLightComponent spot) {
-    final definition = RigLightDefinition(id: id, kind: RigLightKind.spot,
-      position: vm.Vector3.zero(), target: vm.Vector3(0, -1, 0),
-      color: spot.light.color.clone(), intensity: 60, range: spot.light.range,
-      shadow: true, nightOnly: true);
+    final definition = RigLightDefinition(
+      id: id,
+      kind: RigLightKind.spot,
+      position: vm.Vector3.zero(),
+      target: vm.Vector3(0, -1, 0),
+      color: spot.light.color.clone(),
+      intensity: 60,
+      range: spot.light.range,
+      shadow: true,
+      nightOnly: true,
+    );
     _lights.add(_RigLight(definition, spot.node, spot: spot));
   }
 
   void applySettings(GameSettings settings) {
     if (_settings == settings) return;
     final previous = _settings;
-    final cut = previous != null && (previous.timeOfDay != settings.timeOfDay ||
-        previous.skyPreset != settings.skyPreset);
+    final cut =
+        previous != null &&
+        (previous.timeOfDay != settings.timeOfDay ||
+            previous.skyPreset != settings.skyPreset);
     if (previous?.graphicsPreset != settings.graphicsPreset || cut) {
       scene.skyEnvironment = _skyBinding(settings);
       _skyAge = 100;
       for (final probe in _probes) {
-        probe.component.faceResolution = LightingBudget.forPreset(settings.graphicsPreset).probeResolution;
+        probe.component.faceResolution = LightingBudget.forPreset(
+          settings.graphicsPreset,
+        ).probeResolution;
         probe.lastCapture = -100;
       }
       _finishCapture();
@@ -168,17 +252,22 @@ class SceneLightingController {
     _settings = settings;
     sky.update(0, settings);
     applySceneQuality(scene, settings);
-    _look = EnvironmentSettings.fromScene(scene);
+    _look = EnvironmentSettings.fromScene(scene)..environment = null;
     if (cut) {
       scene.invalidateGlobalIllumination();
       scene.autoExposure.reset();
     }
   }
 
-  void update(double dt, vm.Vector3 legacyEye, GameSettings settings, {bool animateSky = true}) {
+  void update(
+    double dt,
+    vm.Vector3 legacyEye,
+    GameSettings settings, {
+    bool animateSky = true,
+  }) {
     if (_disposed) return;
     applySettings(settings);
-    final delta = paused ? 0.0 : dt.clamp(0.0, .05);
+    final delta = paused || !dt.isFinite ? 0.0 : dt.clamp(0.0, .05);
     _time += delta;
     if (animateSky) sky.update(delta, settings);
     final daylight = sky.clock.daylight, night = sky.clock.nightLightGain;
@@ -191,10 +280,16 @@ class SceneLightingController {
       exposureEv += volume.exposureEv * weight;
       fogScale *= 1 + (volume.fogScale - 1) * weight;
     }
-    frame = LightingFrame(sunDirection: sun, daylight: daylight, nightGain: night,
-      exposureEv: exposureEv, budget: budget);
+    frame = LightingFrame(
+      sunDirection: sun,
+      daylight: daylight,
+      nightGain: night,
+      exposureEv: exposureEv,
+      budget: budget,
+    );
     final visibility = definition.visibility[settings.skyPreset.name] ?? 900;
-    final horizon = vm.Vector3(.018, .024, .045) * (1 - daylight) +
+    final horizon =
+        vm.Vector3(.018, .024, .045) * (1 - daylight) +
         vm.Vector3(.55, .68, .84) * daylight;
     final fogColor = switch (settings.fogTint) {
       FogTint.sky => horizon,
@@ -203,21 +298,35 @@ class SceneLightingController {
     };
     _look
       ..exposure = settings.exposure * math.pow(2, exposureEv)
-      ..environmentIntensity = settings.environmentLight * (.08 + .92 * daylight)
-      ..bloomEnabled = settings.bloom..bloomThreshold = 1.6
-      ..bloomIntensity = settings.bloomIntensity..bloomScatter = .5
-      ..colorGradingEnabled = true..contrast = settings.contrast
-      ..saturation = settings.saturation..temperature = settings.temperature
-      ..fogEnabled = settings.fogEnabled..fogMode = FogMode.exponential
-      ..fogDensity = Fog.visibilityDensity(visibility) * (settings.fogDensity / .012) * fogScale
-      ..fogStart = settings.fogStart / 12 * 25..fogHeight = 1.2
+      ..environmentIntensity = settings.environmentLight
+      ..bloomEnabled = settings.bloom
+      ..bloomThreshold = 1.6
+      ..bloomIntensity = settings.bloomIntensity
+      ..bloomScatter = .5
+      ..colorGradingEnabled = true
+      ..contrast = settings.contrast
+      ..saturation = settings.saturation
+      ..temperature = settings.temperature
+      ..fogEnabled = settings.fogEnabled
+      ..fogMode = FogMode.exponential
+      ..fogDensity =
+          Fog.visibilityDensity(visibility) *
+          (settings.fogDensity / .012) *
+          fogScale
+      ..fogStart = settings.fogStart / 12 * 25
+      ..fogHeight = 1.2
       ..fogHeightFalloff = settings.fogHeightFalloff / .12 * .025
-      ..fogMaxOpacity = .75..fogSunInScatter = settings.fogSunScatter
+      ..fogMaxOpacity = .75
+      ..fogSunInScatter = settings.fogSunScatter
       ..fogSkyColorInfluence = settings.fogTint == FogTint.sky ? 1 : .25
-      ..fogColor = fogColor..godRaysEnabled = false
-      ..autoExposureEnabled = settings.autoExposure..autoExposureStrength = .45
-      ..autoExposureMinEv = -1.25..autoExposureMaxEv = .75 + daylight * .5
-      ..autoExposureSpeedUp = 3..autoExposureSpeedDown = 1;
+      ..fogColor = fogColor
+      ..godRaysEnabled = false
+      ..autoExposureEnabled = settings.autoExposure
+      ..autoExposureStrength = .45
+      ..autoExposureMinEv = -1.25
+      ..autoExposureMaxEv = .75 + daylight * .5
+      ..autoExposureSpeedUp = 3
+      ..autoExposureSpeedDown = 1;
     scene.environmentSettings = _look;
     final primary = scene.sunLight;
     if (primary != null) {
@@ -237,66 +346,131 @@ class SceneLightingController {
     for (final emission in _emissions) {
       final gain = emission.nightOnly ? night : .35 + .65 * night;
       final base = emission.base;
-      emission.material.emissiveFactor = vm.Vector4(base.x * gain, base.y * gain, base.z * gain, 1);
+      emission.material.emissiveFactor = vm.Vector4(
+        base.x * gain,
+        base.y * gain,
+        base.z * gain,
+        1,
+      );
     }
     _updateProbes(eye, settings, budget);
     final fog = _fog;
     if (fog != null) {
-      fog.enabled = settings.fogEnabled && settings.volumetricFog && budget.fogSteps > 0;
-      fog.steps = budget.fogSteps; fog.maxDistance = budget.fogDistance;
+      fog.enabled =
+          settings.fogEnabled && settings.volumetricFog && budget.fogSteps > 0;
+      fog.steps = budget.fogSteps;
+      fog.maxDistance = budget.fogDistance;
       fog.time = _time;
       fog.sunDirection = frame.sunDirection;
       fog.sunRadiance = sky.sunLightColor * sky.sunLightIntensity;
-      fog.lights = [for (final light in _lights)
-        if (light.selectedShadow && light.spot != null && light.definition.scattering > 0)
-          FogSpotLight(light.spot!, light.definition.scattering)];
+      fog.lights = [
+        for (final light in _lights)
+          if (light.selectedShadow &&
+              light.spot != null &&
+              light.definition.scattering > 0)
+            FogSpotLight(light.spot!, light.definition.scattering),
+      ];
     }
   }
 
-  void _updateLights(vm.Vector3 eye, double night, GameSettings settings, LightingBudget budget) {
+  void _updateLights(
+    vm.Vector3 eye,
+    double night,
+    GameSettings settings,
+    LightingBudget budget,
+  ) {
     for (final light in _lights) {
       final d = light.definition;
       final gain = d.nightOnly ? night : 1 + (d.nightBoost - 1) * night;
       light.setIntensity(d.intensity * gain);
     }
-    final candidates = _lights.where((l) => l.spot != null && l.definition.shadow &&
-        l.spot!.light.intensity > .01 && (l.worldPosition - eye).length < l.definition.range + 15).toList();
-    double score(_RigLight light) => (light.worldPosition - eye).length2 * (light.selectedShadow ? .75 : 1);
+    final candidates = _lights
+        .where(
+          (l) =>
+              l.spot != null &&
+              l.definition.shadow &&
+              l.spot!.light.intensity > .01 &&
+              (l.worldPosition - eye).length < l.definition.range + 15,
+        )
+        .toList();
+    double score(_RigLight light) =>
+        (light.worldPosition - eye).length2 *
+        (light.selectedShadow ? .75 : 1) /
+        light.definition.priority;
     candidates.sort((a, b) => score(a).compareTo(score(b)));
-    final selected = settings.shadows ? candidates.take(budget.localShadows).toSet() : <_RigLight>{};
+    final selected = settings.shadows
+        ? candidates.take(budget.localShadows).toSet()
+        : <_RigLight>{};
     for (final light in _lights) {
       light.selectedShadow = selected.contains(light);
       final spot = light.spot?.light;
       if (spot != null) {
         spot.castsShadow = light.selectedShadow;
-        if (budget.localResolution > 0) spot.shadowMapResolution = budget.localResolution;
+        if (budget.localResolution > 0)
+          spot.shadowMapResolution = budget.localResolution;
       }
     }
   }
 
   void _finishCapture() {
     _capturing?.component.refreshMode = ReflectionProbeRefreshMode.onDemand;
-    _capturing = null; _captureBefore = null; _captureTicks = 0;
+    _capturing = null;
+    _captureBefore = null;
+    _captureTicks = 0;
   }
 
-  void _updateProbes(vm.Vector3 eye, GameSettings settings, LightingBudget budget) {
-    for (final probe in _probes) { probe.component.affectDiffuse = !settings.globalIllumination; }
-    if (paused) { _finishCapture(); return; }
+  void _updateProbes(
+    vm.Vector3 eye,
+    GameSettings settings,
+    LightingBudget budget,
+  ) {
+    for (final probe in _probes) {
+      probe.component.affectDiffuse = !settings.globalIllumination;
+    }
+    if (paused) {
+      _finishCapture();
+      return;
+    }
     final active = _capturing;
     if (active != null) {
       _captureTicks++;
       if (!identical(active.component.environment, _captureBefore)) {
-        active.lastCapture = _time; _finishCapture();
-      } else if (_captureTicks > 45) { _finishCapture(); }
+        active.lastCapture = _time;
+        _finishCapture();
+      } else if (_captureTicks > 45) {
+        _finishCapture();
+      }
       return;
     }
-    final due = _probes.where((p) => p.component.coverage(eye) > 0 &&
-        _time - p.lastCapture >= math.max(3.0, budget.skyInterval * 4)).toList();
+    final due = _probes
+        .where(
+          (p) =>
+              p.component.coverage(eye) > 0 &&
+              _time - p.lastCapture >= math.max(3.0, budget.skyInterval * 4),
+        )
+        .toList();
     due.sort((a, b) => a.lastCapture.compareTo(b.lastCapture));
     if (due.isEmpty) return;
+    _excluded.removeWhere((node) => node.parent == null);
+    void excludeParticles(Node node) {
+      if (node.getComponent<ParticleEmitterComponent>() != null) {
+        _excluded.add(node);
+      } else {
+        for (final child in node.children) {
+          excludeParticles(child);
+        }
+      }
+    }
+
+    excludeParticles(scene.root);
     _capturing = due.first;
     _captureBefore = due.first.component.environment;
     due.first.component.refreshMode = ReflectionProbeRefreshMode.everyFrame;
+  }
+
+  void setPaused(bool value) {
+    paused = value;
+    if (value) _finishCapture();
   }
 
   void resetExposure() => scene.autoExposure.reset();
@@ -304,8 +478,18 @@ class SceneLightingController {
   void dispose() {
     _disposed = true;
     _finishCapture();
-    if (_fog case final pass?) { scene.removeRenderPass(pass); pass.dispose(); }
-    for (final node in _ownedNodes) { scene.root.remove(node); }
-    _ownedNodes.clear(); _lights.clear(); _probes.clear(); _emissions.clear();
+    if (_fog case final pass?) {
+      scene.removeRenderPass(pass);
+      pass.dispose();
+    }
+    _fog = null;
+    _excluded.clear();
+    for (final node in _ownedNodes) {
+      scene.root.remove(node);
+    }
+    _ownedNodes.clear();
+    _lights.clear();
+    _probes.clear();
+    _emissions.clear();
   }
 }

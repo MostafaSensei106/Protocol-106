@@ -152,7 +152,7 @@ class _TrainingPageState extends State<TrainingPage> {
           if (_disposed) return;
           _game.configureLevel(definition);
         }
-        await world.load();
+        await world.load(settings: settings);
         if (_disposed) return;
         _loaded = true;
         try {

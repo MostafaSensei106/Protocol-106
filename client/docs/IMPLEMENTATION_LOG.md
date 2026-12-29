@@ -215,3 +215,25 @@ the next presentation phase. Historical entries below retain their original scop
   forest fixtures, native lighting/traversal review, final rig/ADS/inspect work,
   surface audio, overview/nav and measured resource budgets remain open.
 
+
+# 2026-12-29 — lighting rig, exposure and volumetric warehouse air
+
+- Added `LightingRigDefinition`, `SceneLightingController` and the RANGE 106 JSON
+  rig; connected ownership to TrainingScene and removed competing atmosphere and
+  night-lamp updates. Four neutral interior spots, two courtyard spots and two
+  coral accents replace the old fills. Imported level lights retain their values.
+- Unified sky/sun/water basis and simulation time, analytic Rayleigh/Mie daylight,
+  photographic cloud contrast only, paced sky IBL and sequential local box probes.
+  Optional SSR replaces overlapping environment specular; optional GI suppresses
+  probe diffuse. No compute/SDK upgrade or Lumen claim.
+- Added GPU luminance eye adaptation, 3 m room blend for +0.15 EV / reduced height
+  fog, weather visibility and two bounded air volumes. The new two-pass raw
+  shader bundle performs half-resolution Beer–Lambert/HG integration against
+  sun/spot shadows and depth-aware HDR compositing. God Rays stay off.
+- Added versioned one-time preferences migration, persistent later opt-outs,
+  Environment controls and three work budgets. Regenerated settings serialization
+  with build_runner and formatted Dart. Added focused migration/schema/bounds/
+  blend tests and updated the day-cycle default expectation; **tests not run**.
+- No analyzer, game build, benchmark or capture was run, per standing instruction.
+  Target shader compilation, runtime appearance and performance remain pending;
+  see [implementation and acceptance](phase-4/LIGHTING.md).

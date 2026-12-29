@@ -81,3 +81,6 @@ The newer [environment and weapon physics pass](ENVIRONMENT.md) records the sky,
 sea, ambient audio, wall mounts and physical weapon drops.
 The latest [terrain and ocean art pass](TERRAIN_OCEAN.md) adds downloaded skills,
 layered snow/earth/rock, mountain ridges, per-pixel ocean shading and High reflections.
+
+The [lighting and eye-adaptation increment](LIGHTING.md) adds the data-driven rig,
+neutral fixtures, physical sky base, scheduled probes and local volumetric air.
