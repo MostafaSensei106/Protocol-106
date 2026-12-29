@@ -21,6 +21,7 @@ import 'breakable_glass.dart';
 import 'player_controller.dart';
 import 'shot_impact.dart';
 import 'training_drill.dart';
+import 'campus_traversal_run.dart';
 import 'training_grenade.dart';
 import 'training_state.dart';
 import 'weapon_animation.dart';
@@ -34,9 +35,11 @@ class TrainingTarget {
     this.moving = false,
     this.circular = false,
     this.popup = false,
+    this.yaw = 0,
   }) : position = origin.clone();
   final Vector3 origin;
   final bool moving, circular, popup;
+  final double yaw;
   final Vector3 position;
   int hp = 100;
   double respawn = 0, flash = 0;
@@ -58,6 +61,17 @@ class TrainingTarget {
 class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit() : super(const TrainingState()) {
     _resetPickups();
+    targets.addAll(
+      CampusPlan.targets.map(
+        (target) => TrainingTarget(
+          target.position,
+          moving: target.moving,
+          circular: target.circular,
+          popup: target.popup,
+          yaw: target.yaw,
+        ),
+      ),
+    );
     announcer.onAnnounce = (event) {
       const highCycle = [
         SoundCue.annihilation,
@@ -135,8 +149,8 @@ class TrainingCubit extends Cubit<TrainingState> {
     final team = session.player.team == CombatTeam.attackers ? 'a' : 'b';
     final zones = level?.buyZones;
     if (zones == null) {
-      return (player.position.x).abs() <= 4 &&
-          (player.position.z + 8).abs() <= 4;
+      return (player.position.x).abs() <= 5 &&
+          (player.position.z + 13).abs() <= 10;
     }
     return zones.any((zone) {
       final delta = player.position - zone.center;
@@ -235,6 +249,7 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   final input = GameInput();
   final drill = TrainingDrill();
+  final campusCourse = CampusTraversalRun();
   final weapon = WeaponState();
   final feedback = WeaponFeedback();
   Vector3 get aimForward => feedback.direction(player.yaw, player.pitch);
@@ -532,6 +547,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     _rangeAlert = false;
     _returnFire = 2.5;
     drill.reset();
+    campusCourse.reset();
     regions?.reset();
     if (state.notice.isNotEmpty) notice('');
     final spawn = level?.spawns.first;
@@ -608,6 +624,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     session.advance(dt);
     if (session.round != previousRound) {
       glass.reset(arena);
+      campusCourse.reset();
       final spawn = level?.spawns.first;
       player.reset(spawn: spawn?.position, spawnYaw: spawn?.yaw ?? 0);
       _previousEye.setFrom(player.eye);
@@ -702,6 +719,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     final verticalSpeed = player.velocity.y;
     _previousEye.setFrom(player.eye);
     player.step(input, arena, dt);
+    if (level == null) campusCourse.step(player.position, dt);
     for (final event
         in regions?.advance(
               player.position,
@@ -900,12 +918,14 @@ class TrainingCubit extends Cubit<TrainingState> {
                     false,
                   ),
                 ]) {
-        final o = origin - zone.$1, r = zone.$2;
+        final inverse = Matrix3.rotationY(target.yaw).transposed();
+        final o = inverse.transformed(origin - zone.$1), r = zone.$2;
+        final localDirection = inverse.transformed(direction);
         final local = Vector3(o.x / r.x, o.y / r.y, o.z / r.z);
         final ray = Vector3(
-          direction.x / r.x,
-          direction.y / r.y,
-          direction.z / r.z,
+          localDirection.x / r.x,
+          localDirection.y / r.y,
+          localDirection.z / r.z,
         );
         final a = ray.length2, b = local.dot(ray), c = local.length2 - 1;
         final d = b * b - a * c;

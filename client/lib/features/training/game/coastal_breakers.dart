@@ -63,7 +63,7 @@ class CoastalBreakers {
           ..shadowCastingMode = ShadowCastingMode.off
           ..raycastable = false;
   }
-  static const _rows = 201, _startZ = -65.0;
+  static const _rows = 251, _startZ = -80.0;
   static const _width = [-5.0, -3.4, -2.0, -.8, 0.0, .7, 1.45];
   final FmatMaterial material;
   final _positions = Float32List(_rows * _width.length * 3);
@@ -88,8 +88,8 @@ class CoastalBreakers {
       return;
     }
     _texture = texture;
-    for (var i = 0; i < 8; i++) {
-      final z = -40.0 + i * 16;
+    for (var i = 0; i < 10; i++) {
+      final z = -68.0 + i * 20;
       final system = ParticleSystem(
         maxParticles: 24,
         shape: const ConeEmitterShape(angle: .55, radius: .6),

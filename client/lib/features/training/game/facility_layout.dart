@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:vector_math/vector_math.dart';
 
+part 'facility_campus.dart';
+
 enum FacilitySurface {
   concrete,
   floor,
@@ -16,6 +18,7 @@ enum FacilitySurface {
   timber,
   brick,
   rubber,
+  gravel,
 }
 
 class FacilityBlock {
@@ -47,8 +50,8 @@ class FacilityLayout {
       Vector3(x, 1.65, -.61),
   ];
   static Vector3 get spawn => Vector3(0, 0, -18);
-  static Vector3 get min => Vector3(-22, -1, -25);
-  static Vector3 get max => Vector3(22, 18, 43.5);
+  static Vector3 get min => CampusPlan.min;
+  static Vector3 get max => CampusPlan.max;
 
   FacilityLayout() {
     void add(
@@ -141,12 +144,6 @@ class FacilityLayout {
       Vector3(0, 12.4, 27.5),
       Vector3(30, .2, 29),
       FacilitySurface.cladding,
-    );
-    add(
-      'arrival asphalt apron',
-      Vector3(0, .008, -24),
-      Vector3(44, .016, 4),
-      FacilitySurface.asphalt,
     );
     add(
       'closed rear service shutter',
@@ -398,11 +395,8 @@ class FacilityLayout {
       );
     }
 
-    // Playable ground ends before the cliff. Boundaries have visible solids.
-    add('coast parapet', Vector3(-23, .55, 8.5), Vector3(.6, 1.1, 73));
-    add('east perimeter wall', Vector3(23, 1.05, 8.5), Vector3(.6, 2.1, 73));
-    add('arrival perimeter wall', Vector3(0, .55, -27.7), Vector3(46, 1.1, .6));
-    add('service rear perimeter', Vector3(0, 1.05, 44.7), Vector3(46, 2.1, .6));
+    add('coast parapet', Vector3(-23, .55, 22.5), Vector3(.6, 1.1, 195));
+    _addCampus(blocks);
   }
 
   final blocks = <FacilityBlock>[];

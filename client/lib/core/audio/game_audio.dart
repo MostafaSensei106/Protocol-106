@@ -110,9 +110,14 @@ class GameAudio {
     }
   }
 
-  void syncCoastalAudio(vm.Vector3 position, double yaw, double time) {
+  void syncCoastalAudio(
+    vm.Vector3 position,
+    double yaw,
+    double time, {
+    double? enclosure,
+  }) {
     if (!_ready || _disposed) return;
-    final mix = CoastalAmbience.mix(position, yaw, time);
+    final mix = CoastalAmbience.mix(position, yaw, time, enclosure: enclosure);
     final gain = volume * ambientVolume * (_announcerPlaying ? .45 : 1);
     final phase = SurfTiming.phase(position.z, time);
     final surfSource = _ambientSources[CoastalAmbience.surfAsset];

@@ -396,7 +396,8 @@ class SceneLightingController {
           settings.shadows &&
           budget.localShadows > 0 &&
           light.definition.shadow &&
-          light.spot != null;
+          light.spot != null &&
+          light.spot!.light.intensity > .01;
       final spot = light.spot?.light;
       if (spot != null) {
         spot.castsShadow = light.selectedShadow;

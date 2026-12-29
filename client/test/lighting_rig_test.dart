@@ -15,10 +15,10 @@ void main() {
   test('Warehouse data describes bounded fixtures and compatible media', () {
     final rig = LightingRigDefinition.fromJson(readRig());
     expect(rig.id, 'range_106');
-    expect(rig.lights.where((l) => l.kind == RigLightKind.spot), hasLength(6));
+    expect(rig.lights.where((l) => l.kind == RigLightKind.spot), hasLength(8));
     expect(rig.lights.every((l) => l.range > 0), isTrue);
-    expect(rig.lights.where((l) => l.nightOnly), hasLength(2));
-    expect(rig.probes, hasLength(2));
+    expect(rig.lights.where((l) => l.nightOnly), hasLength(6));
+    expect(rig.probes, hasLength(3));
     expect(rig.visibility['storm'], lessThan(rig.visibility['clear']!));
     expect(rig.fogVolumes.length, lessThanOrEqualTo(4));
   });
@@ -27,7 +27,7 @@ void main() {
     'Volumes smoothly blend outside the warehouse without affecting spawn',
     () {
       final rig = LightingRigDefinition.fromJson(readRig());
-      final volume = rig.postVolumes.single;
+      final volume = rig.postVolumes.firstWhere((v) => v.id == 'warehouse_eye');
       expect(volume.coverage(Vector3(0, 1.6, -18)), 0);
       expect(volume.coverage(Vector3(0, 1.6, 10)), 1);
       expect(volume.coverage(Vector3(16, 1.6, 10)), closeTo(.5, 1e-6));

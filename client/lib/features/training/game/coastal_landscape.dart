@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import 'facility_layout.dart';
+
 double _smooth(double value) {
   final t = value.clamp(0.0, 1.0);
   return t * t * (3 - 2 * t);
@@ -47,15 +49,15 @@ double coastalLandHeight(double x, double z) {
         -((wx - cx) * (wx - cx) + (wz - cz) * (wz - cz)) / (width * width),
       );
   final mass =
-      peak(98, 65, 65, 51) + peak(45, 151, 88, 43) + peak(158, -92, 57, 59);
+      peak(154, 70, 65, 51) + peak(55, 185, 88, 43) + peak(170, -112, 57, 59);
   final ribs = _ridged(wx * .047, wz * .047);
   final drainage = math
       .pow(1 - (_noise(wx * .065, wz * .065) * 2 - 1).abs(), 6)
       .toDouble();
   final detail = (_noise(wx * .23, wz * .23) - .5) * 1.4;
   final mountain = mass * (.7 + .45 * ribs) - drainage * mass * .12 + detail;
-  final dx = math.max(0.0, x.abs() - 23.5);
-  final dz = math.max(0.0, (z - 8.5).abs() - 36.5);
+  final dx = math.max(0.0, math.max(-23.5 - x, x - (CampusPlan.max.x + 1.5)));
+  final dz = math.max(0.0, math.max(-75.0 - z, z - (CampusPlan.max.z + 2)));
   final away = _smooth(math.sqrt(dx * dx + dz * dz) / 18);
   final land = -1.1 + away * mountain;
   return -12 * (1 - inland) + land * inland;

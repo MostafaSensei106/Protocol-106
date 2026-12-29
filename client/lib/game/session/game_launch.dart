@@ -57,7 +57,7 @@ final class GameMap {
       'outpost',
       'RANGE 106',
       'COASTAL TRAINING FACILITY',
-      'A concrete warehouse with sloped glass skylights, steel galleries and coastal practice lanes.',
+      'A coastal training campus: warehouse, CQB house, container yard, precision lanes, traversal course and effects hangar.',
       preview: 'assets/ui/training_facility.png',
     ),
   ];

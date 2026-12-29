@@ -207,6 +207,7 @@ class TrainingScene {
         _materials,
         _facilityGeometry,
         lighting: lighting,
+        simulationTime: () => game.elapsed,
       );
       _water!.reflector.excludeNodes!.add(_viewRig);
       await _water!.loadSpray();
@@ -231,6 +232,7 @@ class TrainingScene {
                   ArenaBoxKind.timber => _materials.timber,
                   ArenaBoxKind.brick => _materials.brick,
                   ArenaBoxKind.rubber => _materials.rubber,
+                  ArenaBoxKind.gravel => _materials.floor,
                   ArenaBoxKind.rangeFrame => dark,
                   ArenaBoxKind.rangeBalcony => _materials.deck,
                   ArenaBoxKind.rack => _materials.deck,
@@ -732,6 +734,10 @@ class TrainingScene {
     for (var i = 0; i < _targetNodes.length; i++) {
       final target = game.targets[i];
       _targetNodes[i].position = target.position;
+      _targetNodes[i].rotation = vm.Quaternion.axisAngle(
+        vm.Vector3(0, 1, 0),
+        target.yaw,
+      );
       _targetNodes[i].visible = target.active;
       _targetMaterials[i].emissiveFactor = target.flash > 0
           ? vm.Vector4(2, 0.7, 0.1, 1)
@@ -851,8 +857,9 @@ class TrainingScene {
       _glassRevision = game.glass.revision;
       for (final entry in _glassNodes.entries) {
         final broken = game.glass.broken.contains(entry.key);
-        if (broken && entry.value.parent != null)
+        if (broken && entry.value.parent != null) {
           scene.root.remove(entry.value);
+        }
         if (!broken && entry.value.parent == null) scene.add(entry.value);
       }
     }

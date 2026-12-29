@@ -12,17 +12,19 @@ abstract final class CoastalAmbience {
   static ({double wind, double surf, double pan}) mix(
     Vector3 position,
     double yaw,
-    double time,
-  ) {
+    double time, {
+    double? enclosure,
+  }) {
     double smooth(double v) {
       final t = v.clamp(0.0, 1.0);
       return t * t * (3 - 2 * t);
     }
 
     final interior =
+        enclosure ??
         smooth((14.7 - position.x.abs()) / 2.5) *
-        smooth((position.z - 1) / 3) *
-        smooth((41 - position.z) / 3);
+            smooth((position.z - 1) / 3) *
+            smooth((41 - position.z) / 3);
     final shelter = 1 - interior * .78;
     final coastDistance = (position.x + 32).abs();
     final breaking = SurfTiming.impact(position.z, time);

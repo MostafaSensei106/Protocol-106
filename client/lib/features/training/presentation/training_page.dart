@@ -18,6 +18,7 @@ import '../../../game/session/game_launch.dart';
 import '../../../widgets/game_button.dart';
 import '../../../widgets/game_layout.dart';
 import '../game/training_cubit.dart';
+import '../game/facility_layout.dart';
 import '../game/training_grenade.dart';
 import '../game/training_scene.dart';
 import '../game/training_state.dart';
@@ -26,6 +27,7 @@ import 'buy_menu.dart';
 import 'render_performance_overlay.dart';
 import 'touch_controls.dart';
 import 'training_hud.dart';
+import 'campus_overview.dart';
 import 'training_menu.dart';
 
 class TrainingPage extends StatefulWidget {
@@ -393,6 +395,7 @@ class _TrainingPageState extends State<TrainingPage> {
         _game.player.position,
         _game.player.yaw,
         _game.elapsed,
+        enclosure: CampusPlan.enclosure(_game.player.position),
       );
     }
     final viewport = MediaQuery.sizeOf(context);
@@ -560,6 +563,21 @@ class _TrainingPageState extends State<TrainingPage> {
                         onBuy: _game.session.tactical ? _toggleBuy : null,
                         drill: _game.drill,
                       ),
+                      if (_game.level == null &&
+                          !_showPerformance &&
+                          !state.buyOpen)
+                        Positioned(
+                          top: 64,
+                          left: 16,
+                          child: SafeArea(
+                            child: CampusOverview(
+                              position: _game.player.position.clone(),
+                              yaw: _game.player.yaw,
+                              course: _game.campusCourse,
+                              compact: _touch,
+                            ),
+                          ),
+                        ),
                       if (_showPerformance && !_touch && _world != null)
                         Positioned(
                           top: 54,

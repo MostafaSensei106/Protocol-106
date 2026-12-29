@@ -2,14 +2,18 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_scene/scene.dart';
+import 'package:flutter/widgets.dart' as fw;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../../core/rendering/surface_box.dart';
+import '../../../core/rendering/game_scene_space.dart';
 import '../../../core/rendering/scene_lighting_controller.dart';
 import 'arena_materials.dart';
 import 'coastal_water.dart';
 import 'coastal_landscape.dart';
 import 'facility_layout.dart';
+
+part 'campus_environment.dart';
 
 class FacilityGeometryCache {
   final _boxes = <(double, double, double, double), MeshGeometry>{};
@@ -33,6 +37,7 @@ CoastalWater buildFacilityEnvironment(
   ArenaMaterials materials,
   FacilityGeometryCache geometry, {
   required SceneLightingController lighting,
+  required double Function() simulationTime,
 }) {
   final root = Node(name: 'Range 106 coastal warehouse');
   final batch = _FacilityBatch(root, geometry);
@@ -52,28 +57,37 @@ CoastalWater buildFacilityEnvironment(
     material: materials.concrete,
     cullInstances: true,
   );
-  for (var row = 0; row < 24; row++) {
-    for (var col = 0; col < 15; col++) {
-      final shade = .78 + slabRandom.nextDouble() * .2;
-      slabMesh.addInstance(
-        vm.Matrix4.compose(
-          vm.Vector3(-21 + col * 3, -.018, -25 + row * 3),
-          vm.Quaternion.axisAngle(
-            vm.Vector3(0, 1, 0),
-            slabRandom.nextInt(4) * math.pi / 2,
+  for (final pad in CampusPlan.paving) {
+    final rows = (pad.depth / 3).round(), columns = (pad.width / 3).round();
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < columns; col++) {
+        final shade = .78 + slabRandom.nextDouble() * .2;
+        slabMesh.addInstance(
+          vm.Matrix4.compose(
+            vm.Vector3(
+              pad.x - pad.width / 2 + 1.5 + col * 3,
+              -.018,
+              pad.z - pad.depth / 2 + 1.5 + row * 3,
+            ),
+            vm.Quaternion.axisAngle(
+              vm.Vector3(0, 1, 0),
+              slabRandom.nextInt(4) * math.pi / 2,
+            ),
+            vm.Vector3.all(1),
           ),
-          vm.Vector3.all(1),
-        ),
-        color: vm.Vector4(shade, shade * .99, shade * .97, 1),
-      );
+          color: vm.Vector4(shade, shade * .99, shade * .97, 1),
+        );
+      }
     }
   }
   root.add(
     Node(name: 'individual concrete paving slabs')
       ..shadowStatic = true
+      ..shadowCastingMode = ShadowCastingMode.off
       ..raycastable = false
       ..addComponent(InstancedMeshComponent(slabMesh)),
   );
+  _buildCampusDetails(root, batch, materials, simulationTime, lighting);
   // Four concrete fins divide the three broad sloping glass roof fields.
   final fin = _profileGeometry([
     (7.8, 0.0),
@@ -393,8 +407,8 @@ CoastalWater buildFacilityEnvironment(
   // Solid foundations, low terraces and rock outcrops replace the forest/river.
   batch.box(
     'cliff beneath training deck',
-    vm.Vector3(0, -3.8, 8.5),
-    vm.Vector3(47, 6.9, 73),
+    vm.Vector3(-20, -4, 22.5),
+    vm.Vector3(7, 7, 195),
     materials.rock,
     tileMeters: 3,
   );

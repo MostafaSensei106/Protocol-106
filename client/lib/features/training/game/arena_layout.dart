@@ -50,6 +50,7 @@ class ArenaBox extends CollisionBox {
     ArenaBoxKind.timber => ImpactSurface.wood,
     ArenaBoxKind.rangeGlass => ImpactSurface.glass,
     ArenaBoxKind.rubber => ImpactSurface.rubber,
+    ArenaBoxKind.gravel => ImpactSurface.soil,
     _ => ImpactSurface.stone,
   };
 
@@ -130,6 +131,7 @@ enum ArenaBoxKind {
   timber,
   brick,
   rubber,
+  gravel,
 }
 
 class ArenaLayout {
@@ -159,6 +161,7 @@ class ArenaLayout {
             FacilitySurface.timber => ArenaBoxKind.timber,
             FacilitySurface.brick => ArenaBoxKind.brick,
             FacilitySurface.rubber => ArenaBoxKind.rubber,
+            FacilitySurface.gravel => ArenaBoxKind.gravel,
           },
         ),
       );

@@ -191,6 +191,148 @@
       "range": 4,
       "radius": 0.25,
       "nightBoost": 1.5
+    },
+    {
+      "id": "campus_cqb_west",
+      "type": "spot",
+      "position": [
+        65,
+        6.6,
+        18
+      ],
+      "target": [
+        65,
+        0,
+        18
+      ],
+      "temperature": 4600,
+      "intensity": 35,
+      "range": 11,
+      "radius": 0.35,
+      "innerCone": 0.65,
+      "outerCone": 1.0,
+      "shadow": true,
+      "nightBoost": 1.25,
+      "scattering": 0.25
+    },
+    {
+      "id": "campus_cqb_east",
+      "type": "spot",
+      "position": [
+        81,
+        6.6,
+        18
+      ],
+      "target": [
+        81,
+        0,
+        18
+      ],
+      "temperature": 4600,
+      "intensity": 35,
+      "range": 11,
+      "radius": 0.35,
+      "innerCone": 0.65,
+      "outerCone": 1.0,
+      "shadow": true,
+      "nightBoost": 1.25,
+      "scattering": 0.25
+    },
+    {
+      "id": "campus_hangar_west",
+      "type": "rect",
+      "position": [
+        67,
+        5.6,
+        -52
+      ],
+      "target": [
+        67,
+        0,
+        -52
+      ],
+      "temperature": 4500,
+      "intensity": 3,
+      "range": 11,
+      "width": 3,
+      "height": 0.5,
+      "nightBoost": 1.35
+    },
+    {
+      "id": "campus_hangar_east",
+      "type": "rect",
+      "position": [
+        87,
+        5.6,
+        -52
+      ],
+      "target": [
+        87,
+        0,
+        -52
+      ],
+      "temperature": 4500,
+      "intensity": 3,
+      "range": 11,
+      "width": 3,
+      "height": 0.5,
+      "nightBoost": 1.35
+    },
+    {
+      "id": "campus_road_-56",
+      "type": "point",
+      "position": [
+        36.5,
+        4.45,
+        -56
+      ],
+      "temperature": 4200,
+      "intensity": 14,
+      "range": 10,
+      "radius": 0.35,
+      "schedule": "night"
+    },
+    {
+      "id": "campus_road_-9",
+      "type": "point",
+      "position": [
+        36.5,
+        4.45,
+        -9
+      ],
+      "temperature": 4200,
+      "intensity": 14,
+      "range": 10,
+      "radius": 0.35,
+      "schedule": "night"
+    },
+    {
+      "id": "campus_road_32",
+      "type": "point",
+      "position": [
+        36.5,
+        4.45,
+        32
+      ],
+      "temperature": 4200,
+      "intensity": 14,
+      "range": 10,
+      "radius": 0.35,
+      "schedule": "night"
+    },
+    {
+      "id": "campus_road_91",
+      "type": "point",
+      "position": [
+        36.5,
+        4.45,
+        91
+      ],
+      "temperature": 4200,
+      "intensity": 14,
+      "range": 10,
+      "radius": 0.35,
+      "schedule": "night"
     }
   ],
   "probes": [
@@ -221,6 +363,20 @@
         10
       ],
       "blendDistance": 3
+    },
+    {
+      "id": "campus_cqb_probe",
+      "center": [
+        73,
+        3.5,
+        10
+      ],
+      "extents": [
+        14.5,
+        3.5,
+        19.5
+      ],
+      "blendDistance": 3
     }
   ],
   "postVolumes": [
@@ -239,6 +395,38 @@
       "blendDistance": 3,
       "exposureEv": 0.15,
       "fogScale": 0.2
+    },
+    {
+      "id": "campus_cqb_eye",
+      "center": [
+        73,
+        3.5,
+        10
+      ],
+      "extents": [
+        14.5,
+        3.5,
+        19.5
+      ],
+      "blendDistance": 3,
+      "exposureEv": 0.1,
+      "fogScale": 0.2
+    },
+    {
+      "id": "campus_hangar_eye",
+      "center": [
+        77,
+        3.5,
+        -52
+      ],
+      "extents": [
+        18.5,
+        3.5,
+        13
+      ],
+      "blendDistance": 3,
+      "exposureEv": 0.08,
+      "fogScale": 0.3
     }
   ],
   "fogVolumes": [
@@ -281,6 +469,46 @@
         0.95
       ],
       "anisotropy": 0.45
+    },
+    {
+      "id": "campus_cqb_air",
+      "center": [
+        73,
+        3,
+        10
+      ],
+      "extents": [
+        14.5,
+        3,
+        19.5
+      ],
+      "density": 0.0015,
+      "albedo": [
+        0.85,
+        0.9,
+        0.95
+      ],
+      "anisotropy": 0.4
+    },
+    {
+      "id": "campus_hangar_air",
+      "center": [
+        77,
+        3,
+        -52
+      ],
+      "extents": [
+        18.5,
+        3,
+        13
+      ],
+      "density": 0.0015,
+      "albedo": [
+        0.85,
+        0.9,
+        0.95
+      ],
+      "anisotropy": 0.4
     }
   ]
 }
