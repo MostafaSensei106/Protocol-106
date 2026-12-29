@@ -22,6 +22,10 @@ Barlow and Cairo from Google Fonts. Artwork prompts and font source hashes live
 under `assets/ui/` and `assets/fonts/`. Performance benchmarking is currently
 deferred; the prepared tools are not measured performance evidence.
 
+The default [training campus](docs/phase-4/CAMPUS.md) now connects six sectors
+with roads: warehouse, container yard, CQB house, precision range, timed traversal
+course and effects hangar. Follow the sector signs and campus overview to explore.
+
 Development plan and implementation tracking: [docs/README.md](docs/README.md).
 
 Imported level pipeline: [authoring and validation](docs/LEVEL_PIPELINE.md).

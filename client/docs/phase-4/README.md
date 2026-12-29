@@ -87,3 +87,7 @@ neutral fixtures, physical sky base, scheduled probes and local volumetric air.
 
 The [environment details increment](ENVIRONMENT_DETAILS.md) adds breakable panes,
 physical glass fragments/sound, modular paving, grass and shore breakers/spray.
+
+The [multi-district campus expansion](CAMPUS.md) supersedes the old compact
+courtyard bounds: six training sectors, 24 targets, roads, CQB, precision lanes,
+a timed traversal route and effects hangar now surround the original warehouse.

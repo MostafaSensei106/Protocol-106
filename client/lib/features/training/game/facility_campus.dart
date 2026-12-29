@@ -277,7 +277,7 @@ void _addCampus(List<FacilityBlock> blocks) {
   box(
     'campus gravel foundation',
     44,
-    -.6,
+    -.62,
     22.5,
     135,
     1.2,

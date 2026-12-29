@@ -1,5 +1,56 @@
 part of 'facility_environment.dart';
 
+/// One watertight top surface across intersections, with no coplanar road boxes.
+Node _buildCampusRoadSurface(Material material) {
+  final xs = <double>{}, zs = <double>{};
+  for (final road in CampusPlan.roads) {
+    xs.addAll([road.x - road.width / 2, road.x + road.width / 2]);
+    zs.addAll([road.z - road.depth / 2, road.z + road.depth / 2]);
+  }
+  final x = xs.toList()..sort(), z = zs.toList()..sort();
+  final positions = <double>[],
+      normals = <double>[],
+      uv = <double>[],
+      indices = <int>[];
+  for (var iz = 0; iz < z.length - 1; iz++) {
+    for (var ix = 0; ix < x.length - 1; ix++) {
+      final cx = (x[ix] + x[ix + 1]) / 2, cz = (z[iz] + z[iz + 1]) / 2;
+      if (!CampusPlan.roads.any(
+        (r) =>
+            (cx - r.x).abs() < r.width / 2 + .001 &&
+            (cz - r.z).abs() < r.depth / 2 + .001,
+      ))
+        continue;
+      final at = positions.length ~/ 3;
+      for (final point in [
+        (x[ix], z[iz]),
+        (x[ix + 1], z[iz]),
+        (x[ix], z[iz + 1]),
+        (x[ix + 1], z[iz + 1]),
+      ]) {
+        positions.addAll([point.$1, .036, point.$2]);
+        normals.addAll([0, 1, 0]);
+        uv.addAll([point.$1 / 3, point.$2 / 3]);
+      }
+      indices.addAll([at, at + 2, at + 1, at + 1, at + 2, at + 3]);
+    }
+  }
+  return Node(
+      name: 'connected campus asphalt surface',
+      mesh: Mesh(
+        MeshGeometry.fromArrays(
+          positions: Float32List.fromList(positions),
+          normals: Float32List.fromList(normals),
+          texCoords: Float32List.fromList(uv),
+          indices: indices,
+        ),
+        material,
+      ),
+    )
+    ..raycastable = false
+    ..shadowCastingMode = ShadowCastingMode.off;
+}
+
 void _buildCampusDetails(
   Node root,
   _FacilityBatch batch,
@@ -352,11 +403,14 @@ void _buildCampusDetails(
 class _CampusRotor extends Component {
   _CampusRotor(this.clock);
   final double Function() clock;
+  double _previous = -1;
   @override
-  void update(double deltaSeconds) => node.rotation = vm.Quaternion.axisAngle(
-    vm.Vector3(0, 0, 1),
-    clock() * 4.5,
-  );
+  void update(double deltaSeconds) {
+    final time = clock();
+    if (time == _previous) return;
+    _previous = time;
+    node.rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 0, 1), time * 4.5);
+  }
 }
 
 class _CampusSignPanel extends fw.StatefulWidget {

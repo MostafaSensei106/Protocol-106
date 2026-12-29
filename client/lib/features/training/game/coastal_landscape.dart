@@ -55,7 +55,12 @@ double coastalLandHeight(double x, double z) {
       .pow(1 - (_noise(wx * .065, wz * .065) * 2 - 1).abs(), 6)
       .toDouble();
   final detail = (_noise(wx * .23, wz * .23) - .5) * 1.4;
-  final mountain = mass * (.7 + .45 * ribs) - drainage * mass * .12 + detail;
+  final border =
+      (1 - _smooth((x - 195) / 35)) *
+      (1 - _smooth((z - 210) / 30)) *
+      (1 - _smooth((-135 - z) / 25));
+  final mountain =
+      (mass * (.7 + .45 * ribs) - drainage * mass * .12 + detail) * border;
   final dx = math.max(0.0, math.max(-23.5 - x, x - (CampusPlan.max.x + 1.5)));
   final dz = math.max(0.0, math.max(-75.0 - z, z - (CampusPlan.max.z + 2)));
   final away = _smooth(math.sqrt(dx * dx + dz * dz) / 18);

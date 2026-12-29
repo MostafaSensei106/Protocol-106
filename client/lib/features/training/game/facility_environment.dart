@@ -61,6 +61,14 @@ CoastalWater buildFacilityEnvironment(
     final rows = (pad.depth / 3).round(), columns = (pad.width / 3).round();
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col < columns; col++) {
+        final cx = pad.x - pad.width / 2 + 1.5 + col * 3;
+        final cz = pad.z - pad.depth / 2 + 1.5 + row * 3;
+        if (CampusPlan.roads.any(
+          (road) =>
+              (cx - road.x).abs() < road.width / 2 + 1.48 &&
+              (cz - road.z).abs() < road.depth / 2 + 1.48,
+        ))
+          continue;
         final shade = .78 + slabRandom.nextDouble() * .2;
         slabMesh.addInstance(
           vm.Matrix4.compose(
@@ -87,6 +95,7 @@ CoastalWater buildFacilityEnvironment(
       ..raycastable = false
       ..addComponent(InstancedMeshComponent(slabMesh)),
   );
+  root.add(_buildCampusRoadSurface(materials.asphalt));
   _buildCampusDetails(root, batch, materials, simulationTime, lighting);
   // Four concrete fins divide the three broad sloping glass roof fields.
   final fin = _profileGeometry([
@@ -407,8 +416,8 @@ CoastalWater buildFacilityEnvironment(
   // Solid foundations, low terraces and rock outcrops replace the forest/river.
   batch.box(
     'cliff beneath training deck',
-    vm.Vector3(-20, -4, 22.5),
-    vm.Vector3(7, 7, 195),
+    vm.Vector3(-20.03, -4, 22.5),
+    vm.Vector3(7.04, 7, 195),
     materials.rock,
     tileMeters: 3,
   );

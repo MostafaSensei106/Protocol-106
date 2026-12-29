@@ -214,6 +214,20 @@ class TrainingScene {
       if (_disposed) return;
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
+        if (box.name.startsWith('campus asphalt road')) {
+          scene.add(
+            Node(name: box.name)
+              ..position = box.center
+              ..raycastable = false
+              ..addComponent(
+                Collider(
+                  shape: BoxShape(halfExtents: box.size * .5),
+                  collisionLayer: 1,
+                ),
+              ),
+          );
+          continue;
+        }
         final blockNode =
             _box(
                 box.name.isEmpty ? 'arena block $i' : box.name,

@@ -274,3 +274,17 @@ Balanced requests up to four 512 px interior spots. Probe first captures now
 happen during initial warm-up (the SDK's first capture renders all six faces),
 with all shading tiers prepared. Subsequent probe slices defer during camera
 motion until 350 ms settled. Added a quality-transition regression test; not run.
+
+# 2026-12-29 — multi-district training campus
+
+- Expanded the default playable site to 132 × 191 m with shared physical/render
+  structures, roads, accessible CQB/gallery, container perch, precision canopy,
+  movement platforms/tunnel and pitched effects hangar. Default targets total 24;
+  target yaw now rotates their ray-hit volume as well as their rendered mesh.
+- Added a fixed-clock traversal checkpoint run, north-up sector overview,
+  one-capture world signs, street/room fixtures and simulation-clock ventilation.
+  Extended the coastal support, surf and terrain grading; vegetation remains on
+  the mountain outside the site. Added enclosure-aware audio for the new rooms.
+- Added targeted campus/route/target/checkpoint tests, updated lighting data tests,
+  and formatted Dart. No analyzer, tests, game build, capture or benchmark run.
+  Runtime/visual/performance acceptance remains open. [Campus details](phase-4/CAMPUS.md).
