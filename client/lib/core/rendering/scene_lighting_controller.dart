@@ -33,7 +33,6 @@ class _RigLight {
   final SpotLightComponent? spot;
   final RectAreaLight? rect;
   bool selectedShadow = false;
-  vm.Vector3 get worldPosition => node.globalTransform.getTranslation();
   void setIntensity(double value) {
     point?.intensity = value;
     spot?.light.intensity = value;
@@ -72,7 +71,7 @@ class SceneLightingController {
   _Probe? _capturing;
   EnvironmentMap? _captureBefore;
   int _captureTicks = 0;
-  double _time = 0;
+  double _time = 0, _cameraSettled = 0;
   bool paused = false, _disposed = false;
 
   static Future<LightingRigDefinition> loadDefinition({
@@ -99,9 +98,15 @@ class SceneLightingController {
     scene.sunLight = SunLight(
       sky,
       shadowSoftness: air.shadowSoftness,
+      shadowFilter: DirectionalShadowFilter.bilinearPcf,
       shadowAmbientStrength: air.shadowAmbientStrength,
     );
-    for (final light in definition.lights) {
+    final authoredLights = [...definition.lights]
+      ..sort((a, b) {
+        final priority = b.priority.compareTo(a.priority);
+        return priority != 0 ? priority : a.id.compareTo(b.id);
+      });
+    for (final light in authoredLights) {
       addLight(light);
     }
     for (final volume in definition.probes) {
@@ -110,8 +115,10 @@ class SceneLightingController {
         blendDistance: volume.blendDistance,
         faceResolution: 128,
         priority: 10,
-        captureOnActivate: false,
-        refreshMode: ReflectionProbeRefreshMode.onDemand,
+        captureOnActivate: true,
+        affectDiffuse: false,
+        weight: .65,
+        refreshMode: ReflectionProbeRefreshMode.onActivate,
         timeSlice: true,
         near: .1,
         far: 55,
@@ -252,7 +259,10 @@ class SceneLightingController {
     _settings = settings;
     sky.update(0, settings);
     applySceneQuality(scene, settings);
-    _look = EnvironmentSettings.fromScene(scene)..environment = null;
+    final globalSky = scene.baseEnvironment?.environment;
+    _look = EnvironmentSettings.fromScene(scene)..environment = globalSky;
+    // Probe blending must always start from the sky, never last frame's probe.
+    scene.baseEnvironment = _look;
     if (cut) {
       scene.invalidateGlobalIllumination();
       scene.autoExposure.reset();
@@ -264,11 +274,13 @@ class SceneLightingController {
     vm.Vector3 legacyEye,
     GameSettings settings, {
     bool animateSky = true,
+    bool cameraMoving = false,
   }) {
     if (_disposed) return;
     applySettings(settings);
     final delta = paused || !dt.isFinite ? 0.0 : dt.clamp(0.0, .05);
     _time += delta;
+    _cameraSettled = cameraMoving ? 0 : _cameraSettled + delta;
     if (animateSky) sky.update(delta, settings);
     final daylight = sky.clock.daylight, night = sky.clock.nightLightGain;
     final budget = LightingBudget.forPreset(settings.graphicsPreset);
@@ -322,18 +334,12 @@ class SceneLightingController {
       ..fogColor = fogColor
       ..godRaysEnabled = false
       ..autoExposureEnabled = settings.autoExposure
-      ..autoExposureStrength = .45
+      ..autoExposureStrength = .35
       ..autoExposureMinEv = -1.25
       ..autoExposureMaxEv = .75 + daylight * .5
       ..autoExposureSpeedUp = 3
       ..autoExposureSpeedDown = 1;
     scene.environmentSettings = _look;
-    final primary = scene.sunLight;
-    if (primary != null) {
-      primary.shadowCascadeCount = budget.cascades;
-      primary.shadowMapResolution = budget.sunResolution;
-      primary.shadowMaxDistance = budget.sunDistance;
-    }
     if (animateSky && !paused) {
       _skyAge += delta;
       if (_skyAge >= budget.skyInterval) {
@@ -342,7 +348,7 @@ class SceneLightingController {
       }
     }
     final eye = GameSceneSpace.reflect(legacyEye);
-    _updateLights(eye, night, settings, budget);
+    _updateLights(night, settings, budget);
     for (final emission in _emissions) {
       final gain = emission.nightOnly ? night : .35 + .65 * night;
       final base = emission.base;
@@ -353,7 +359,7 @@ class SceneLightingController {
         1,
       );
     }
-    _updateProbes(eye, settings, budget);
+    _updateProbes(eye, budget);
     final fog = _fog;
     if (fog != null) {
       fog.enabled =
@@ -374,7 +380,6 @@ class SceneLightingController {
   }
 
   void _updateLights(
-    vm.Vector3 eye,
     double night,
     GameSettings settings,
     LightingBudget budget,
@@ -384,25 +389,14 @@ class SceneLightingController {
       final gain = d.nightOnly ? night : 1 + (d.nightBoost - 1) * night;
       light.setIntensity(d.intensity * gain);
     }
-    final candidates = _lights
-        .where(
-          (l) =>
-              l.spot != null &&
-              l.definition.shadow &&
-              l.spot!.light.intensity > .01 &&
-              (l.worldPosition - eye).length < l.definition.range + 15,
-        )
-        .toList();
-    double score(_RigLight light) =>
-        (light.worldPosition - eye).length2 *
-        (light.selectedShadow ? .75 : 1) /
-        light.definition.priority;
-    candidates.sort((a, b) => score(a).compareTo(score(b)));
-    final selected = settings.shadows
-        ? candidates.take(budget.localShadows).toSet()
-        : <_RigLight>{};
+    // The engine already ranks visible shadow casters with stable atlas slots.
+    // A second distance gate here used to pop shadows and evict cached tiles.
     for (final light in _lights) {
-      light.selectedShadow = selected.contains(light);
+      light.selectedShadow =
+          settings.shadows &&
+          budget.localShadows > 0 &&
+          light.definition.shadow &&
+          light.spot != null;
       final spot = light.spot?.light;
       if (spot != null) {
         spot.castsShadow = light.selectedShadow;
@@ -420,20 +414,27 @@ class SceneLightingController {
     _captureTicks = 0;
   }
 
-  void _updateProbes(
-    vm.Vector3 eye,
-    GameSettings settings,
-    LightingBudget budget,
-  ) {
+  void _updateProbes(vm.Vector3 eye, LightingBudget budget) {
     for (final probe in _probes) {
-      probe.component.affectDiffuse = !settings.globalIllumination;
+      probe.component.affectDiffuse = false;
+      if (probe.component.environment != null &&
+          probe.component.refreshMode ==
+              ReflectionProbeRefreshMode.onActivate) {
+        probe.lastCapture = _time;
+        probe.component.refreshMode = ReflectionProbeRefreshMode.onDemand;
+      }
     }
     if (paused) {
       _finishCapture();
       return;
     }
     final active = _capturing;
+    if (_cameraSettled < .35) {
+      active?.component.refreshMode = ReflectionProbeRefreshMode.onDemand;
+      return;
+    }
     if (active != null) {
+      active.component.refreshMode = ReflectionProbeRefreshMode.everyFrame;
       _captureTicks++;
       if (!identical(active.component.environment, _captureBefore)) {
         active.lastCapture = _time;
@@ -446,12 +447,20 @@ class SceneLightingController {
     final due = _probes
         .where(
           (p) =>
+              p.component.environment != null &&
               p.component.coverage(eye) > 0 &&
               _time - p.lastCapture >= math.max(3.0, budget.skyInterval * 4),
         )
         .toList();
     due.sort((a, b) => a.lastCapture.compareTo(b.lastCapture));
     if (due.isEmpty) return;
+    refreshCaptureExclusions();
+    _capturing = due.first;
+    _captureBefore = due.first.component.environment;
+    due.first.component.refreshMode = ReflectionProbeRefreshMode.everyFrame;
+  }
+
+  void refreshCaptureExclusions() {
     _excluded.removeWhere((node) => node.parent == null);
     void excludeParticles(Node node) {
       if (node.getComponent<ParticleEmitterComponent>() != null) {
@@ -464,9 +473,6 @@ class SceneLightingController {
     }
 
     excludeParticles(scene.root);
-    _capturing = due.first;
-    _captureBefore = due.first.component.environment;
-    due.first.component.refreshMode = ReflectionProbeRefreshMode.everyFrame;
   }
 
   void setPaused(bool value) {
@@ -484,6 +490,7 @@ class SceneLightingController {
       pass.dispose();
     }
     _fog = null;
+    scene.baseEnvironment = null;
     _excluded.clear();
     for (final node in _ownedNodes) {
       scene.root.remove(node);

@@ -291,7 +291,7 @@ class LightingBudget {
       2,
       1024,
       60,
-      2,
+      4,
       512,
       128,
       1,

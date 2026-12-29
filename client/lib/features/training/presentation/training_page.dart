@@ -481,6 +481,7 @@ class _TrainingPageState extends State<TrainingPage> {
                           return SceneView(
                             _world!.scene,
                             warmUp: true,
+                            warmUpAllShadingTiers: true,
                             maxFrameRate: settings.frameRateLimit.toDouble(),
                             onTick: _tick,
                             cameraBuilder: (_) => _world!.camera(

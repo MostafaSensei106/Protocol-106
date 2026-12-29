@@ -19,6 +19,27 @@ import '../tool/validate_level.dart' as validator;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Quality transitions retain the near shadow footprint and blend the far edge', () {
+    final sun = SunLight(PhysicalSkySource());
+    for (final preset in [
+      GraphicsPreset.balanced,
+      GraphicsPreset.high,
+      GraphicsPreset.balanced,
+    ]) {
+      applySunShadowBudget(sun, preset);
+      expect(sun.light.firstCascadeFarBound, 14);
+      expect(sun.light.cascadeOverlap, greaterThan(0));
+      expect(sun.shadowFadeRange, greaterThanOrEqualTo(6));
+      expect(sun.shadowFilter, DirectionalShadowFilter.bilinearPcf);
+      expect(
+        sun.shadowMaxDistance,
+        greaterThan(sun.light.firstCascadeFarBound!),
+      );
+    }
+    applySunShadowBudget(sun, GraphicsPreset.low);
+    expect(sun.shadowCascadeCount, 1);
+    expect(sun.light.firstCascadeFarBound, isNull);
+  });
   test('Live GI is explicit, bounded and resets to disabled', () {
     final gi = GlobalIlluminationSettings();
     applyGlobalIllumination(

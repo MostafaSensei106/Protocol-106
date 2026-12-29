@@ -161,7 +161,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               const GpuSettingsPanel(),
                               _section(
                                 'RENDERING',
-                                'Tune image quality and frame rate. Quality changes apply immediately.',
+                                'Presets reset lighting, exposure and effects to a neutral look. Audio and controls stay as set.',
                               ),
                               _choices(
                                 'QUALITY PRESET',

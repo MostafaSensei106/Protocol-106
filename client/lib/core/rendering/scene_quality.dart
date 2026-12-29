@@ -2,6 +2,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../settings/game_settings.dart';
+import 'lighting_definition.dart';
 
 /// Feature switches remain independent; presets choose their work budgets.
 void applySceneQuality(Scene scene, GameSettings settings) {
@@ -77,15 +78,23 @@ void applySurfaceEffects(
     ..thickness = .18;
   if (sun != null) {
     sun.castsShadow = settings.shadows;
-    sun.shadowMaxDistance = high ? 38 : 26;
-    sun.shadowCascadeCount = low ? 1 : 2;
-    sun.shadowMapResolution = high
-        ? 2048
-        : low
-        ? 512
-        : 1024;
+    applySunShadowBudget(sun, settings.graphicsPreset);
     sun.contactShadows = settings.shadows && settings.contactShadows;
   }
+}
+
+/// Keep the near footprint fixed and blend transitions into the far cascades.
+void applySunShadowBudget(SunLight sun, GraphicsPreset preset) {
+  final budget = LightingBudget.forPreset(preset);
+  sun
+    ..shadowMapResolution = budget.sunResolution
+    ..shadowCascadeCount = budget.cascades
+    ..shadowMaxDistance = budget.sunDistance
+    ..shadowFadeRange = (budget.sunDistance * .18).clamp(6.0, 18.0)
+    ..shadowFilter = DirectionalShadowFilter.bilinearPcf;
+  sun.light
+    ..firstCascadeFarBound = budget.cascades > 1 ? 14 : null
+    ..cascadeOverlap = .18;
 }
 
 /// Live, screen-injected probes. Baked fields are a separate content pipeline.

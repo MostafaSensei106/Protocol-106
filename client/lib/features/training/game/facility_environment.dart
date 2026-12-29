@@ -46,11 +46,6 @@ CoastalWater buildFacilityEnvironment(
   lighting.bindEmission(whiteGlow);
   lighting.bindEmission(cyanGlow);
   lighting.bindEmission(coralGlow);
-  final puddle = _color(.035, .065, .09, metallic: .65, roughness: .07)
-    ..baseColorFactor = vm.Vector4(.035, .065, .09, .24)
-    ..alphaMode = AlphaMode.blend
-    ..depthLayer = 1;
-
   final slabRandom = math.Random(10673);
   final slabMesh = InstancedMesh(
     geometry: geometry.box(vm.Vector3(2.96, .065, 2.96), tileMeters: 3.2),
@@ -326,19 +321,6 @@ CoastalWater buildFacilityEnvironment(
     )..shadowCastingMode = ShadowCastingMode.off,
   );
   _number106(batch, vm.Vector3(11.8, 7.25, -.32), white);
-  for (final spot in [
-    vm.Vector3(-13, .007, -15),
-    vm.Vector3(13, .007, -18),
-    vm.Vector3(2, .007, -6),
-  ]) {
-    batch.box(
-      'courtyard damp patch',
-      spot,
-      vm.Vector3(3.7, .006, 4.7),
-      puddle,
-      shadow: false,
-    );
-  }
   for (final z in [-23.0, -8.0, 7.0, 22.0, 38.0]) {
     batch.box(
       'courtyard drain',
@@ -526,9 +508,12 @@ class _FacilityBatch {
       );
       return instances;
     });
+    final center = size.y < .025 && at.y >= 0 && at.y < .03
+        ? at + vm.Vector3(0, .02, 0)
+        : at;
     group.addInstance(
       vm.Matrix4.compose(
-        at,
+        center,
         rotation ?? vm.Quaternion.identity(),
         vm.Vector3.all(1),
       ),

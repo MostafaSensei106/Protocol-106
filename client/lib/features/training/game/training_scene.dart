@@ -163,6 +163,7 @@ class TrainingScene {
       metallic: 0.35,
       roughness: 0.65,
     );
+    final grout = _material(vm.Vector3(.055, .06, .065), roughness: .96);
     final orange = _material(
       vm.Vector3(0.68, 0.12, 0.12),
       metallic: 0.1,
@@ -221,7 +222,7 @@ class TrainingScene {
                   ArenaBoxKind.platform => _materials.wood,
                   ArenaBoxKind.rangeWall => _materials.facade,
                   ArenaBoxKind.rangeRoof => _materials.cladding,
-                  ArenaBoxKind.rangeFloor => dark,
+                  ArenaBoxKind.rangeFloor => grout,
                   ArenaBoxKind.rangeGlass => _materials.glazing,
                   ArenaBoxKind.asphalt => _materials.asphalt,
                   ArenaBoxKind.cladding => _materials.cladding,
@@ -390,6 +391,7 @@ class TrainingScene {
     }
 
     disableViewShadows(_viewRig);
+    lighting.refreshCaptureExclusions();
     _syncPickups();
     applySettings(settings);
     update(0, settings);
@@ -446,6 +448,10 @@ class TrainingScene {
       game.player.eye,
       settings,
       animateSky: skyUpdatesEnabled,
+      cameraMoving:
+          game.player.velocity.length2 > .04 ||
+          (game.player.yaw - _lastYaw).abs() > .001 ||
+          (game.player.pitch - _lastPitch).abs() > .001,
     );
     _water?.update(
       safeDt,
@@ -864,8 +870,8 @@ class TrainingScene {
     _glassShardMaterial ??= PhysicallyBasedMaterial()
       ..baseColorFactor = vm.Vector4(.28, .51, .59, .62)
       ..alphaMode = AlphaMode.blend
-      ..roughnessFactor = .12
-      ..metallicFactor = .15
+      ..roughnessFactor = .2
+      ..metallicFactor = 0
       ..doubleSided = true;
     for (final shard in game.glass.shards) {
       final node = _glassShardNodes.putIfAbsent(shard.id, () {

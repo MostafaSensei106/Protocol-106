@@ -47,7 +47,7 @@ fragment {
     float earthWeight = (1.0 - snowWeight) * smoothstep(0.72, 0.96, n.y)
                       * (1.0 - smoothstep(13.0, 35.0, p.y + broad * 9.0));
     float rockWeight = max(0.0, 1.0 - snowWeight - earthWeight);
-    float wet = 1.0 - smoothstep(-5.4, -2.4, p.y);
+    float wet = 1.0 - smoothstep(-6.1, -4.8, p.y);
     float strata = 0.91 + 0.09 * sin(p.y * 1.4 + broad * 4.0);
     vec3 rockColor = SRGBToLinear(rock.rgb) * vec3(0.67, 0.72, 0.75) * strata;
     rockColor *= mix(0.88, 1.12, broad);
@@ -65,7 +65,7 @@ fragment {
     material.metallic = 0.0;
     float rockRough = nx.a * axes.x + ny.a * axes.y + nz.a * axes.z;
     material.roughness = mix(clamp(rockRough * rockWeight + earthN.a * earthWeight +
-                                  snowN.a * snowWeight, 0.6, 1.0), 0.32, wet);
+                                  snowN.a * snowWeight, 0.72, 1.0), 0.58, wet);
     material.occlusion = mix(1.0, rock.a * rockWeight + earth.a * earthWeight + snow.a * snowWeight, 0.6);
     vec3 rockDetail = vec3(0, nx.g * 2.0 - 1.0, nx.r * 2.0 - 1.0) * axes.x
                     + vec3(ny.r * 2.0 - 1.0, 0, ny.g * 2.0 - 1.0) * axes.y

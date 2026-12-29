@@ -252,3 +252,25 @@ the next presentation phase. Historical entries below retain their original scop
   lighting shader compile then exited 0. No full game build/analyzer/tests/capture
   or benchmark run. New tests are present but not run. Details and limits:
   [environment details](phase-4/ENVIRONMENT_DETAILS.md).
+
+# 2026-12-29 — dry surfaces and graphics stability follow-up
+
+- Inspected ARM channel statistics and material bindings. Fixed concrete roughness
+  multiplication, explicit dielectric material classes and nonmetallic glass.
+  Removed wet courtyard overlays; lifted slab overlays to avoid competing surfaces.
+- Added an explicit sky base for probe blending and made local captures specular
+  only, preventing a previous probe blend from becoming the next base/diffuse
+  feedback. Added bilinear PCF and reduced local fog/adaptation strength.
+- Tuned neutral graphics defaults, made presets restore look gains as well as
+  feature switches, and added lightingVersion 2 migration for old default values
+  while retaining custom gains and opt-outs. Regenerated settings serialization.
+  Added tests but did not run them; no full game build/analyzer/native capture.
+  [Findings and current defaults](phase-4/LIGHTING_STABILITY.md).
+
+Shadow-specific follow-up: pinned the first sun cascade to 14 m, enabled 18%
+overlap and a 6–18 m far fade through a single quality policy. Removed the app's
+camera-distance shadow toggle in favor of the engine's existing view selection;
+Balanced requests up to four 512 px interior spots. Probe first captures now
+happen during initial warm-up (the SDK's first capture renders all six faces),
+with all shading tiers prepared. Subsequent probe slices defer during camera
+motion until 350 ms settled. Added a quality-transition regression test; not run.

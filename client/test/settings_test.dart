@@ -67,7 +67,7 @@ void main() {
       expect(cubit.state.environmentLight, .9);
       expect(cubit.state.fogDensity, .025);
       final saved = jsonDecode(prefs.getString('game_settings')!) as Map;
-      expect(saved['lightingVersion'], 1);
+      expect(saved['lightingVersion'], 2);
       await cubit.update(
         cubit.state.copyWith(
           dayCycle: false,
@@ -84,9 +84,67 @@ void main() {
       expect(reopened.state.exposure, .8);
     },
   );
+  test(
+    'Balanced restores the rendering look without resetting audio or input',
+    () async {
+      final cubit = SettingsCubit();
+      addTearDown(cubit.close);
+      await cubit.update(
+        cubit.state.copyWith(
+          exposure: 2.5,
+          bloomIntensity: .5,
+          environmentLight: 2,
+          reflectionIntensity: 1,
+          aoIntensity: 1.5,
+          screenReflections: true,
+          globalIllumination: true,
+          volume: .2,
+          sensitivity: .003,
+        ),
+      );
+      await cubit.applyPreset(GraphicsPreset.balanced);
+      const defaults = GameSettings();
+      expect(cubit.state.exposure, defaults.exposure);
+      expect(cubit.state.bloomIntensity, defaults.bloomIntensity);
+      expect(cubit.state.reflectionIntensity, defaults.reflectionIntensity);
+      expect(cubit.state.environmentLight, defaults.environmentLight);
+      expect(cubit.state.screenReflections, isFalse);
+      expect(cubit.state.globalIllumination, isFalse);
+      expect(cubit.state.renderScale, 1);
+      expect(cubit.state.adaptiveQuality, isFalse);
+      expect(cubit.state.volume, .2);
+      expect(cubit.state.sensitivity, .003);
+    },
+  );
+  test('Look v2 updates old defaults while retaining authored overrides and opt-outs', () async {
+    SharedPreferences.setMockInitialValues({
+      'game_settings': jsonEncode({
+        'lightingVersion': 1,
+        'reflectionIntensity': .65,
+        'bloomIntensity': .08,
+        'environmentLight': .9,
+        'exposure': 1.3,
+        'dayCycle': false,
+        'autoExposure': false,
+        'volumetricFog': false,
+      }),
+    });
+    final storage = SharedPrefsService(await SharedPreferences.getInstance());
+    final cubit = SettingsCubit(storage: storage);
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(cubit.state.lightingVersion, 2);
+    expect(cubit.state.reflectionIntensity, .3);
+    expect(cubit.state.bloomIntensity, .035);
+    expect(cubit.state.environmentLight, .9);
+    expect(cubit.state.exposure, 1.3);
+    expect(cubit.state.dayCycle, isFalse);
+    expect(cubit.state.autoExposure, isFalse);
+    expect(cubit.state.volumetricFog, isFalse);
+  });
   test('Older saved preferences get safe graphics and audio defaults', () {
     final settings = GameSettings.fromJson({'volume': 0.6, 'fieldOfView': 80});
-    expect(settings.smoothing, EdgeSmoothing.fxaa);
+    expect(settings.smoothing, EdgeSmoothing.smaa);
     expect(settings.shadows, isTrue);
     expect(settings.volume, 0.6);
     expect(settings.announcerEnabled, isTrue);

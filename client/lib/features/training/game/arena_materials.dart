@@ -4,6 +4,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../../core/rendering/surface_profiles.dart';
+import '../../../core/rendering/surface_response.dart';
 
 class ArenaMaterials {
   final _paths = <String>[];
@@ -42,14 +43,14 @@ class ArenaMaterials {
     wall = values[1];
     metal = values[2];
     wood = values[3];
-    concrete = values[4]..roughnessFactor = .6;
+    concrete = values[4];
     facade = values[6]
       ..baseColorFactor = vm.Vector4(.82, .79, .73, 1)
       ..metallicFactor = 0
-      ..roughnessFactor = .85;
+      ..roughnessFactor = 1.1;
     deck = values[7]
       ..baseColorFactor = vm.Vector4(.22, .27, .30, 1)
-      ..roughnessFactor = .72;
+      ..roughnessFactor = 1.2;
     rock = values[8]
       ..baseColorFactor = vm.Vector4(.36, .40, .43, 1)
       ..metallicFactor = 0;
@@ -61,10 +62,10 @@ class ArenaMaterials {
     brick = values[14]..metallicFactor = 0;
     rubber = values[15]..metallicFactor = 0;
     glazing = PhysicallyBasedMaterial()
-      ..baseColorFactor = vm.Vector4(.12, .27, .34, .28)
+      ..baseColorFactor = vm.Vector4(.55, .65, .69, .18)
       ..alphaMode = AlphaMode.blend
-      ..metallicFactor = .65
-      ..roughnessFactor = .18
+      ..metallicFactor = 0
+      ..roughnessFactor = .2
       ..doubleSided = true;
     terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
     water = await loadFmatMaterial('assets/shaders/fft_water.fmat');
@@ -129,15 +130,16 @@ class ArenaMaterials {
     double normalScale,
   ) {
     final uv = TextureTransform(scale: repeat);
+    final response = SurfaceResponse.forTexture(name);
     return PhysicallyBasedMaterial()
       ..baseColorFactor = vm.Vector4.all(1)
       ..baseColorTexture = textures[0]
       ..normalTexture = textures[1]
       ..metallicRoughnessTexture = textures[2]
       ..occlusionTexture = textures[2]
-      ..metallicFactor = 1
-      ..roughnessFactor = 1
-      ..normalScale = normalScale
+      ..metallicFactor = response.metallic
+      ..roughnessFactor = response.roughness
+      ..normalScale = normalScale * .75
       ..occlusionStrength = 0.65
       ..baseColorTextureTransform = name == 'forest_floor'
           ? TextureTransform(scale: vm.Vector2(8, 8))

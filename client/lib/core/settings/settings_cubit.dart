@@ -14,12 +14,40 @@ class SettingsCubit extends Cubit<GameSettings> {
     if (value == null || isClosed) return;
     try {
       final json = jsonDecode(value) as Map<String, dynamic>;
-      final migrateLighting = (json['lightingVersion'] as num? ?? 0) < 1;
-      if (migrateLighting) {
-        json['lightingVersion'] = 1;
+      final version = (json['lightingVersion'] as num? ?? 0).toInt();
+      final migrateLighting = version < 2;
+      if (version < 1) {
         json['dayCycle'] = true;
         json['autoExposure'] = true;
         json['volumetricFog'] = true;
+      }
+      if (migrateLighting) {
+        const defaults = GameSettings();
+        final adjustments = <String, (double, double)>{
+          'reflectionIntensity': (.65, defaults.reflectionIntensity),
+          'aoIntensity': (.65, defaults.aoIntensity),
+          'aoRadius': (.33, defaults.aoRadius),
+          'environmentLight': (.7, defaults.environmentLight),
+          'sunLight': (2, defaults.sunLight),
+          'bloomIntensity': (.08, defaults.bloomIntensity),
+          'contrast': (1.04, defaults.contrast),
+          'saturation': (.93, defaults.saturation),
+          'temperature': (-.03, defaults.temperature),
+        };
+        for (final entry in adjustments.entries) {
+          final value = json[entry.key];
+          if (value is num && (value - entry.value.$1).abs() < .000001) {
+            json[entry.key] = entry.value.$2;
+          }
+        }
+        if (json['graphicsPreset'] == 'balanced' &&
+            json['renderScale'] == .9 &&
+            json['smoothing'] == 'fxaa') {
+          json['renderScale'] = 1.0;
+          json['smoothing'] = 'smaa';
+          json['adaptiveQuality'] = false;
+        }
+        json['lightingVersion'] = 2;
       }
       final decoded = GameSettings.fromJson(json);
       emit(
@@ -79,44 +107,67 @@ class SettingsCubit extends Cubit<GameSettings> {
 
   Future<void> reset() => update(const GameSettings());
 
-  Future<void> applyPreset(GraphicsPreset preset) => update(switch (preset) {
-    GraphicsPreset.low => state.copyWith(
-      graphicsPreset: preset,
-      renderScale: 0.75,
-      smoothing: EdgeSmoothing.fxaa,
-      shadows: false,
-      ambientOcclusion: false,
-      contactShadows: false,
-      screenReflections: false,
-      globalIllumination: false,
-      bloom: false,
-      adaptiveQuality: true,
-    ),
-    GraphicsPreset.balanced => state.copyWith(
-      graphicsPreset: preset,
-      renderScale: 0.9,
-      smoothing: EdgeSmoothing.fxaa,
-      shadows: true,
-      ambientOcclusion: true,
-      contactShadows: false,
-      screenReflections: false,
-      globalIllumination: false,
-      bloom: true,
-      adaptiveQuality: true,
-    ),
-    GraphicsPreset.high => state.copyWith(
-      graphicsPreset: preset,
-      renderScale: 1,
-      smoothing: EdgeSmoothing.smaa,
-      shadows: true,
-      ambientOcclusion: true,
-      contactShadows: true,
-      screenReflections: false,
-      globalIllumination: false,
-      bloom: true,
-      adaptiveQuality: false,
-    ),
-  });
+  Future<void> applyPreset(GraphicsPreset preset) {
+    const defaults = GameSettings();
+    final look = state.copyWith(
+      lightingVersion: defaults.lightingVersion,
+      exposure: defaults.exposure,
+      environmentLight: defaults.environmentLight,
+      sunLight: defaults.sunLight,
+      bloomIntensity: defaults.bloomIntensity,
+      contrast: defaults.contrast,
+      saturation: defaults.saturation,
+      temperature: defaults.temperature,
+      aoIntensity: defaults.aoIntensity,
+      aoRadius: defaults.aoRadius,
+      reflectionIntensity: defaults.reflectionIntensity,
+      fogDensity: defaults.fogDensity,
+      fogStart: defaults.fogStart,
+      fogHeightFalloff: defaults.fogHeightFalloff,
+      fogSunScatter: defaults.fogSunScatter,
+      autoExposure: true,
+      fogEnabled: true,
+      volumetricFog: true,
+    );
+    return update(switch (preset) {
+      GraphicsPreset.low => look.copyWith(
+        graphicsPreset: preset,
+        renderScale: 0.75,
+        smoothing: EdgeSmoothing.fxaa,
+        shadows: false,
+        ambientOcclusion: false,
+        contactShadows: false,
+        screenReflections: false,
+        globalIllumination: false,
+        bloom: false,
+        adaptiveQuality: true,
+      ),
+      GraphicsPreset.balanced => look.copyWith(
+        graphicsPreset: preset,
+        renderScale: 1,
+        smoothing: EdgeSmoothing.smaa,
+        shadows: true,
+        ambientOcclusion: true,
+        contactShadows: false,
+        screenReflections: false,
+        globalIllumination: false,
+        bloom: true,
+        adaptiveQuality: false,
+      ),
+      GraphicsPreset.high => look.copyWith(
+        graphicsPreset: preset,
+        renderScale: 1,
+        smoothing: EdgeSmoothing.smaa,
+        shadows: true,
+        ambientOcclusion: true,
+        contactShadows: true,
+        screenReflections: false,
+        globalIllumination: false,
+        bloom: true,
+        adaptiveQuality: false,
+      ),
+    });
+  }
 
   Future<void> update(GameSettings settings) async {
     emit(settings);

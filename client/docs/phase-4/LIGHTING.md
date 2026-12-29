@@ -124,3 +124,6 @@ metal reflections, fog at silhouettes and odd-sized views, pause/reset, imported
 maps and Low/Balanced/High. Tuning brightness/density and measuring GPU/CPU/VRAM
 costs remain acceptance work. This document records implementation, not visual
 approval or equivalence to Unreal Engine 5.
+
+The later [dry-response and stability follow-up](LIGHTING_STABILITY.md) supersedes
+this increment's probe diffuse policy, eye-adaptation strength and default gains.
