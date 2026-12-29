@@ -137,8 +137,9 @@ class LocalVolumetricFogPass extends CustomRenderPass {
         vm.Vector4(forward.x, forward.y, forward.z, 1),
       );
       final error = apex.x.abs() + apex.y.abs() + apex.w.abs();
-      if (error < .01 && aimed.w > 0 && aimed.x.abs() + aimed.y.abs() < .02)
+      if (error < .01 && aimed.w > 0 && aimed.x.abs() + aimed.y.abs() < .02) {
         return i;
+      }
     }
     return -1;
   }

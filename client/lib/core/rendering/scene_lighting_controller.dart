@@ -406,8 +406,9 @@ class SceneLightingController {
       final spot = light.spot?.light;
       if (spot != null) {
         spot.castsShadow = light.selectedShadow;
-        if (budget.localResolution > 0)
+        if (budget.localResolution > 0) {
           spot.shadowMapResolution = budget.localResolution;
+        }
       }
     }
   }

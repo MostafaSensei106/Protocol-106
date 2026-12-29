@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_scene/physics.dart';
@@ -55,6 +56,11 @@ class TrainingScene {
   final _nightLamps = NightLamps();
   final _viewRig = Node(name: 'view rig');
   final _weaponRig = Node(name: 'weapon animation rig');
+  final _glassNodes = <ArenaBox, Node>{};
+  final _glassShardNodes = <int, Node>{};
+  MeshGeometry? _glassShardGeometry;
+  PhysicallyBasedMaterial? _glassShardMaterial;
+  int _glassRevision = -1;
   final _targetNodes = <Node>[];
   final _targetMaterials = <PhysicallyBasedMaterial>[];
   final _guns = <WeaponType, Node>{};
@@ -202,38 +208,42 @@ class TrainingScene {
         lighting: lighting,
       );
       _water!.reflector.excludeNodes!.add(_viewRig);
+      await _water!.loadSpray();
+      if (_disposed) return;
       for (var i = 0; i < game.arena.boxes.length; i++) {
         final box = game.arena.boxes[i];
-        scene.add(
-          _box(
-              box.name.isEmpty ? 'arena block $i' : box.name,
-              box.center,
-              box.size,
-              switch (box.kind) {
-                ArenaBoxKind.platform => _materials.wood,
-                ArenaBoxKind.rangeWall => _materials.facade,
-                ArenaBoxKind.rangeRoof => _materials.cladding,
-                ArenaBoxKind.rangeFloor => _materials.concrete,
-                ArenaBoxKind.rangeGlass => _materials.glazing,
-                ArenaBoxKind.asphalt => _materials.asphalt,
-                ArenaBoxKind.cladding => _materials.cladding,
-                ArenaBoxKind.shutter => _materials.shutter,
-                ArenaBoxKind.rust => _materials.rust,
-                ArenaBoxKind.timber => _materials.timber,
-                ArenaBoxKind.brick => _materials.brick,
-                ArenaBoxKind.rubber => _materials.rubber,
-                ArenaBoxKind.rangeFrame => dark,
-                ArenaBoxKind.rangeBalcony => _materials.deck,
-                ArenaBoxKind.rack => _materials.deck,
-                ArenaBoxKind.container => _materials.metal,
-                ArenaBoxKind.cover => _materials.facade,
-                _ => _materials.wood,
-              },
-            )
-            ..shadowCastingMode = box.kind == ArenaBoxKind.rangeGlass
-                ? ShadowCastingMode.off
-                : ShadowCastingMode.on,
-        );
+        final blockNode =
+            _box(
+                box.name.isEmpty ? 'arena block $i' : box.name,
+                box.center,
+                box.localSize,
+                switch (box.kind) {
+                  ArenaBoxKind.platform => _materials.wood,
+                  ArenaBoxKind.rangeWall => _materials.facade,
+                  ArenaBoxKind.rangeRoof => _materials.cladding,
+                  ArenaBoxKind.rangeFloor => dark,
+                  ArenaBoxKind.rangeGlass => _materials.glazing,
+                  ArenaBoxKind.asphalt => _materials.asphalt,
+                  ArenaBoxKind.cladding => _materials.cladding,
+                  ArenaBoxKind.shutter => _materials.shutter,
+                  ArenaBoxKind.rust => _materials.rust,
+                  ArenaBoxKind.timber => _materials.timber,
+                  ArenaBoxKind.brick => _materials.brick,
+                  ArenaBoxKind.rubber => _materials.rubber,
+                  ArenaBoxKind.rangeFrame => dark,
+                  ArenaBoxKind.rangeBalcony => _materials.deck,
+                  ArenaBoxKind.rack => _materials.deck,
+                  ArenaBoxKind.container => _materials.metal,
+                  ArenaBoxKind.cover => _materials.facade,
+                  _ => _materials.wood,
+                },
+              )
+              ..shadowCastingMode = box.kind == ArenaBoxKind.rangeGlass
+                  ? ShadowCastingMode.off
+                  : ShadowCastingMode.on;
+        if (box.rotation case final rotation?) blockNode.rotation = rotation;
+        scene.add(blockNode);
+        if (box.kind == ArenaBoxKind.rangeGlass) _glassNodes[box] = blockNode;
         if (box.kind == ArenaBoxKind.rack) {
           scene.add(
             _box(
@@ -439,10 +449,12 @@ class TrainingScene {
     );
     _water?.update(
       safeDt,
+      simulationTime: game.elapsed,
       sunDirection: _lighting?.frame.sunDirection,
       daylight: _lighting?.frame.daylight ?? 1,
       highQuality: settings.graphicsPreset == GraphicsPreset.high,
     );
+    _syncGlass();
     final alpha = game.renderAlpha;
     game.player.mouse.stepVisual(safeDt, smooth: settings.smoothLook);
     _aim +=
@@ -477,15 +489,24 @@ class TrainingScene {
         instance.center,
         instance.radius,
         distance: low
-            ? 14
+            ? 75
             : high
-            ? 28
-            : 22,
+            ? 240
+            : 165,
       )) {
         instance.setLevel(-1);
         hidden++;
       } else {
         instance.setLevel(0);
+        final phase =
+            game.elapsed * 1.4 +
+            instance.center.x * .35 +
+            instance.center.z * .22;
+        instance.root.rotation = vm.Quaternion.euler(
+          .035 * math.sin(phase),
+          0,
+          .025 * math.sin(phase * .7),
+        );
         visible++;
       }
     }
@@ -819,7 +840,53 @@ class TrainingScene {
     }
   }
 
+  void _syncGlass() {
+    if (_glassRevision != game.glass.revision) {
+      _glassRevision = game.glass.revision;
+      for (final entry in _glassNodes.entries) {
+        final broken = game.glass.broken.contains(entry.key);
+        if (broken && entry.value.parent != null)
+          scene.root.remove(entry.value);
+        if (!broken && entry.value.parent == null) scene.add(entry.value);
+      }
+    }
+    final alive = game.glass.shards.map((shard) => shard.id).toSet();
+    for (final id
+        in _glassShardNodes.keys.where((id) => !alive.contains(id)).toList()) {
+      scene.root.remove(_glassShardNodes.remove(id)!);
+    }
+    _glassShardGeometry ??= MeshGeometry.fromArrays(
+      positions: Float32List.fromList([-.5, -.5, 0, .5, -.5, 0, -.2, .5, 0]),
+      normals: Float32List.fromList([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      texCoords: Float32List.fromList([0, 0, 1, 0, .3, 1]),
+      indices: [0, 1, 2],
+    );
+    _glassShardMaterial ??= PhysicallyBasedMaterial()
+      ..baseColorFactor = vm.Vector4(.28, .51, .59, .62)
+      ..alphaMode = AlphaMode.blend
+      ..roughnessFactor = .12
+      ..metallicFactor = .15
+      ..doubleSided = true;
+    for (final shard in game.glass.shards) {
+      final node = _glassShardNodes.putIfAbsent(shard.id, () {
+        final node =
+            Node(
+                name: 'physical glass shard ${shard.id}',
+                mesh: Mesh(_glassShardGeometry!, _glassShardMaterial!),
+              )
+              ..shadowCastingMode = ShadowCastingMode.off
+              ..raycastable = false;
+        scene.add(node);
+        return node;
+      });
+      node.position = shard.body.position;
+      node.rotation = shard.body.rotation;
+      node.scale = shard.scale * ((12 - shard.age) / 1.5).clamp(0.0, 1.0);
+    }
+  }
+
   void setPaused(bool paused) {
+    _water?.setPaused(paused);
     _lighting?.setPaused(paused);
     _effects.pause(paused);
     _combat.pause(paused);
@@ -863,6 +930,7 @@ class TrainingScene {
   void dispose() {
     _disposed = true;
     _lighting?.dispose();
+    _water?.dispose();
     scene.dispose();
     _facilityGeometry.clear();
     if (_skyPhoto != null) {

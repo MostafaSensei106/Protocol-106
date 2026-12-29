@@ -12,6 +12,7 @@ void main(List<String> args) async {
       materials: const [
         'assets/shaders/coastal_landscape.fmat',
         'assets/shaders/coastal_water.fmat',
+        'assets/shaders/shore_foam.fmat',
         'assets/shaders/fft_water.fmat',
         'assets/shaders/terrain_blend.fmat',
         'assets/shaders/weather_sky.fmat',
@@ -22,6 +23,7 @@ void main(List<String> args) async {
       buildInput: input,
       buildOutput: output,
       manifestFileName: 'assets/shaders/lighting.shaderbundle.json',
+      glesLanguageVersion: 300,
     );
 
     final terrainTextures = buildTerrainTextures(input, output);

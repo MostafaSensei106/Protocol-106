@@ -27,9 +27,9 @@
     "page": "https://opengameart.org/content/beach-ocean-waves",
     "author": "jasinski (submitted by qubodup)",
     "license": "CC0-1.0",
-    "preparation": "Recorded surf, crossfaded tail to head for looping; mono 44.1 kHz Vorbis.",
+    "preparation": "Recorded surf, crossfaded tail to head for looping; mono 44.1 kHz Vorbis, normalized to -18 LUFS / -2 dBTP.",
     "source_sha256": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c",
-    "sha256": "7c43db6dfbe93a9250635f150fe79b553a0472fecf12f42abe7068d0b532faba",
-    "bytes": 27882
+    "sha256": "86e5ac39360d6a150070baa8cc161dceb21793d2a754bc388029a0efd9686813",
+    "bytes": 27610
   }
 ]

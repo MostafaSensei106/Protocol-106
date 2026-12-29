@@ -237,3 +237,18 @@ the next presentation phase. Historical entries below retain their original scop
 - No analyzer, game build, benchmark or capture was run, per standing instruction.
   Target shader compilation, runtime appearance and performance remain pending;
   see [implementation and acceptance](phase-4/LIGHTING.md).
+
+# 2026-12-29 — glass destruction and coastal environmental detail
+
+- Connected pane destruction to authoritative box removal and renderer/collider
+  removal, including 90 individually oriented roof panes. Added bounded fixed-step
+  glass fragments and spatial break/debris/drop audio, with CC0 source records.
+- Added 360 modular concrete paving slabs, seeded mountain grass/fern cover and wind sway, outside the paved compound.
+  Added terrain-intersecting breakers/run-up, bounded spray and stronger normalized
+  surf with continuous doorway shelter and shared breaker timing.
+- Fixed reported missing facility constructor and standalone lamp update API.
+  Read the player's saved build-hook stderr: materials compiled; raw lighting
+  shader compilation aborted. Added `glesLanguageVersion: 300`; a targeted direct
+  lighting shader compile then exited 0. No full game build/analyzer/tests/capture
+  or benchmark run. New tests are present but not run. Details and limits:
+  [environment details](phase-4/ENVIRONMENT_DETAILS.md).

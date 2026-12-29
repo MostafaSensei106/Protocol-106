@@ -11,13 +11,30 @@ import 'shot_impact.dart';
 
 class ArenaBox extends CollisionBox {
   ArenaBox(
-    super.center,
-    super.size, {
+    Vector3 center,
+    Vector3 size, {
     this.kind = ArenaBoxKind.cover,
     this.name = '',
-  });
+    Quaternion? rotation,
+  }) : localSize = size.clone(),
+       rotation = rotation?.clone(),
+       super(center, _bounds(size, rotation));
   final String name;
   final ArenaBoxKind kind;
+  final Vector3 localSize;
+  final Quaternion? rotation;
+  static Vector3 _bounds(Vector3 size, Quaternion? rotation) {
+    if (rotation == null) return size;
+    final basis = rotation.asRotationMatrix();
+    final x = basis.transformed(Vector3(size.x, 0, 0));
+    final y = basis.transformed(Vector3(0, size.y, 0));
+    final z = basis.transformed(Vector3(0, 0, size.z));
+    return Vector3(
+      x.x.abs() + y.x.abs() + z.x.abs(),
+      x.y.abs() + y.y.abs() + z.y.abs(),
+      x.z.abs() + y.z.abs() + z.z.abs(),
+    );
+  }
 
   ImpactSurface get impactSurface => switch (kind) {
     ArenaBoxKind.rangeFrame ||
@@ -37,6 +54,14 @@ class ArenaBox extends CollisionBox {
   };
 
   Vector3 surfaceNormalAt(Vector3 point) {
+    final rotation = this.rotation;
+    if (rotation != null) {
+      final basis = rotation.asRotationMatrix();
+      final local = basis.transposed().transformed(point - center);
+      return basis.transformed(
+        ArenaBox(Vector3.zero(), localSize).surfaceNormalAt(local),
+      );
+    }
     final low = min, high = max;
     var distance = double.infinity;
     var normal = Vector3(0, 1, 0);
@@ -54,6 +79,15 @@ class ArenaBox extends CollisionBox {
   }
 
   double? rayDistance(Vector3 origin, Vector3 direction, {double limit = 100}) {
+    final rotation = this.rotation;
+    if (rotation != null) {
+      final inverse = rotation.asRotationMatrix().transposed();
+      return ArenaBox(Vector3.zero(), localSize).rayDistance(
+        inverse.transformed(origin - center),
+        inverse.transformed(direction),
+        limit: limit,
+      );
+    }
     var near = 0.0, far = limit;
     final low = min, high = max;
     for (var axis = 0; axis < 3; axis++) {
@@ -100,7 +134,7 @@ enum ArenaBoxKind {
 
 class ArenaLayout {
   ArenaLayout()
-    : groundCover = GroundCoverLayout.empty(),
+    : groundCover = GroundCoverLayout.facility(),
       terrain = TerrainLayout.flat(0),
       min = FacilityLayout.min,
       max = FacilityLayout.max {
@@ -110,6 +144,7 @@ class ArenaLayout {
           block.center,
           block.size,
           name: block.name,
+          rotation: block.rotation,
           kind: switch (block.surface) {
             FacilitySurface.concrete => ArenaBoxKind.rangeWall,
             FacilitySurface.floor => ArenaBoxKind.rangeFloor,

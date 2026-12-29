@@ -1,0 +1,24 @@
+[
+  {
+    "path": "assets/resources/audio/source/glass_break.wav",
+    "source": "https://bigsoundbank.com/UPLOAD/mp3/0148.mp3",
+    "page": "https://bigsoundbank.com/glass-burst-s0148.html",
+    "author": "Joseph SARDIN / BigSoundBank",
+    "license": "CC0-1.0",
+    "preparation": "MP3 decoded to mono 44.1kHz PCM WAV.",
+    "source_sha256": "66bcf644db2da6a2768db62b0698d7d03cca405b3438ead74bbf8016007030aa",
+    "sha256": "c32dcb9f813a4b05b6ad2eaf474d87f936fe01a465b4e0dcac705fd5de5bba73",
+    "bytes": 165980
+  },
+  {
+    "path": "assets/resources/audio/source/glass_tinkle.wav",
+    "source": "https://bigsoundbank.com/UPLOAD/mp3/0148.mp3",
+    "page": "https://bigsoundbank.com/glass-burst-s0148.html",
+    "author": "Joseph SARDIN / BigSoundBank",
+    "license": "CC0-1.0",
+    "preparation": "Debris tail extracted at 0.45s for 1.1s with a 0.4s fade-out; mono PCM WAV.",
+    "source_sha256": "66bcf644db2da6a2768db62b0698d7d03cca405b3438ead74bbf8016007030aa",
+    "sha256": "56bb722a49250fccc5b1ecb2ecf19596b72c32ddf598f919ff72a4b2bbb209b5",
+    "bytes": 97112
+  }
+]

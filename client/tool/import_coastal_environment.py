@@ -60,8 +60,8 @@ def main():
                     loop[len(loop) - fade + i] = samples[len(samples) - fade + i] * (1 - t) + samples[i] * t
                 pcm.write_bytes(loop.tobytes())
                 ffmpeg('-f', 'f32le', '-ar', 44100, '-ac', 1, '-i', pcm,
-                       '-c:a', 'libvorbis', '-q:a', 4, target)
-                edit = 'Recorded surf, crossfaded tail to head for looping; mono 44.1 kHz Vorbis.'
+                       '-af', 'loudnorm=I=-18:TP=-2:LRA=7', '-c:a', 'libvorbis', '-q:a', 4, target)
+                edit = 'Recorded surf, crossfaded tail to head for looping; mono 44.1 kHz Vorbis, normalized to -18 LUFS / -2 dBTP.'
             records.append({'path': str(target.relative_to(ROOT)), 'source': url,
                 'page': page, 'author': author, 'license': 'CC0-1.0', 'preparation': edit,
                 'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),

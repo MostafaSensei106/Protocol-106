@@ -127,6 +127,8 @@ class _TrainingPageState extends State<TrainingPage> {
       });
     }
     _game.onSound = _audio.play;
+    _game.onSpatialSound = (cue, position) =>
+        _audio.playSpatial(cue, position, _game.player.eye, _game.player.yaw);
     final settings = context.read<SettingsCubit>().state;
     _audio.applySettings(settings);
     unawaited(

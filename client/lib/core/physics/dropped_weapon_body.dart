@@ -22,9 +22,10 @@ class DroppedWeaponBody {
   int contacts = 0;
 
   Vector3 _support(Quaternion orientation) {
-    final x = orientation.rotated(Vector3(halfExtents.x, 0, 0));
-    final y = orientation.rotated(Vector3(0, halfExtents.y, 0));
-    final z = orientation.rotated(Vector3(0, 0, halfExtents.z));
+    final basis = orientation.asRotationMatrix();
+    final x = basis.transformed(Vector3(halfExtents.x, 0, 0));
+    final y = basis.transformed(Vector3(0, halfExtents.y, 0));
+    final z = basis.transformed(Vector3(0, 0, halfExtents.z));
     return Vector3(
       x.x.abs() + y.x.abs() + z.x.abs(),
       x.y.abs() + y.y.abs() + z.y.abs(),

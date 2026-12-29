@@ -67,6 +67,28 @@ vm.Vector3 coastalLandNormal(double x, double z) => vm.Vector3(
   coastalLandHeight(x, z - .25) - coastalLandHeight(x, z + .25),
 ).normalized();
 
+/// Patchy low-altitude cover, shared with the landscape's meadow tint.
+double coastalVegetationCover(double x, double z) {
+  final height = coastalLandHeight(x, z), normal = coastalLandNormal(x, z);
+  return _smooth((height - .5) / 3) *
+      (1 - _smooth((height - 24) / 12)) *
+      _smooth((normal.y - .64) / .28) *
+      _smooth((_noise(x / 18, z / 18) - .32) / .32);
+}
+
+/// Seat plants on the actual 2.5 m triangulated terrain, rather than its recipe.
+double coastalRenderedHeight(double x, double z) {
+  final ix = ((x + 90) / 2.5).floor(), iz = ((z + 160) / 2.5).floor();
+  final x0 = -90 + ix * 2.5, z0 = -160 + iz * 2.5;
+  final u = (x - x0) / 2.5, v = (z - z0) / 2.5;
+  final a = coastalLandHeight(x0, z0), b = coastalLandHeight(x0 + 2.5, z0);
+  final c = coastalLandHeight(x0, z0 + 2.5),
+      d = coastalLandHeight(x0 + 2.5, z0 + 2.5);
+  return u + v <= 1
+      ? a + (b - a) * u + (c - a) * v
+      : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+
 Node buildCoastalLandscape(Material rock) {
   const columns = 129, rows = 161;
   final positions = Float32List(columns * rows * 3);

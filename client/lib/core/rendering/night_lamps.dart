@@ -67,4 +67,14 @@ final class NightLamps {
       );
     return root;
   }
+
+  /// Standalone lamp previews; live scenes delegate intensity to the lighting rig.
+  void update(double gain, {bool shadows = false}) {
+    final level = gain.clamp(0.0, 1.0);
+    for (final emitter in emitters) {
+      emitter.light.intensity = 60 * level;
+      emitter.light.castsShadow = level > .001 && shadows;
+    }
+    _bulb?.emissiveFactor = Vector4(5 * level, 3.9 * level, 2.4 * level, 1);
+  }
 }

@@ -51,6 +51,34 @@ CoastalWater buildFacilityEnvironment(
     ..alphaMode = AlphaMode.blend
     ..depthLayer = 1;
 
+  final slabRandom = math.Random(10673);
+  final slabMesh = InstancedMesh(
+    geometry: geometry.box(vm.Vector3(2.96, .065, 2.96), tileMeters: 3.2),
+    material: materials.concrete,
+    cullInstances: true,
+  );
+  for (var row = 0; row < 24; row++) {
+    for (var col = 0; col < 15; col++) {
+      final shade = .78 + slabRandom.nextDouble() * .2;
+      slabMesh.addInstance(
+        vm.Matrix4.compose(
+          vm.Vector3(-21 + col * 3, -.018, -25 + row * 3),
+          vm.Quaternion.axisAngle(
+            vm.Vector3(0, 1, 0),
+            slabRandom.nextInt(4) * math.pi / 2,
+          ),
+          vm.Vector3.all(1),
+        ),
+        color: vm.Vector4(shade, shade * .99, shade * .97, 1),
+      );
+    }
+  }
+  root.add(
+    Node(name: 'individual concrete paving slabs')
+      ..shadowStatic = true
+      ..raycastable = false
+      ..addComponent(InstancedMeshComponent(slabMesh)),
+  );
   // Four concrete fins divide the three broad sloping glass roof fields.
   final fin = _profileGeometry([
     (7.8, 0.0),
@@ -78,14 +106,6 @@ CoastalWater buildFacilityEnvironment(
         FacilityLayout.roofRun * FacilityLayout.roofRun,
   );
   for (final x in FacilityLayout.bays) {
-    batch.box(
-      'sloped roof glazing',
-      vm.Vector3(x, 10.35, 6.5),
-      vm.Vector3(9.35, .07, length),
-      materials.glazing,
-      rotation: slope,
-      shadow: false,
-    );
     for (var column = 0; column <= 5; column++) {
       batch.box(
         'roof longitudinal mullion',
@@ -321,13 +341,6 @@ CoastalWater buildFacilityEnvironment(
   }
   for (final z in [-23.0, -8.0, 7.0, 22.0, 38.0]) {
     batch.box(
-      'courtyard expansion seam',
-      vm.Vector3(0, .004, z),
-      vm.Vector3(45, .006, .018),
-      seam,
-      shadow: false,
-    );
-    batch.box(
       'courtyard drain',
       vm.Vector3(20.5, .009, z),
       vm.Vector3(.18, .012, 3.5),
@@ -440,7 +453,9 @@ CoastalWater buildFacilityEnvironment(
 
   scene.add(root);
   final sea = CoastalWater();
-  scene.add(sea.build(materials.coastalWater));
+  scene.add(
+    sea.build(materials.coastalWater, shoreMaterial: materials.shoreFoam),
+  );
   return sea;
 }
 

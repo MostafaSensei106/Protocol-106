@@ -5,12 +5,14 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'coastal_waves.dart';
+import 'coastal_breakers.dart';
 import 'coastal_landscape.dart';
 
 /// Decorative sea below the bounded training terrace, denser near the shore.
 class CoastalWater {
   static const _side = 65;
   FmatMaterial? _material;
+  CoastalBreakers? _breakers;
   late PlanarReflectorComponent reflector;
   final _uv = Float32List(_side * _side * 2);
   final _bed = Float32List(_side * _side);
@@ -30,7 +32,7 @@ class CoastalWater {
   double _time = 0, _pending = 0;
   int lastUpdateMicros = 0, peakUpdateMicros = 0;
 
-  Node build(FmatMaterial material) {
+  Node build(FmatMaterial material, {FmatMaterial? shoreMaterial}) {
     _material = material;
     for (var row = 0; row < _side; row++) {
       for (var column = 0; column < _side; column++) {
@@ -116,8 +118,19 @@ class CoastalWater {
       _buoys.add(buoy);
       _buoyVelocities.add(0);
     }
+    if (shoreMaterial != null) {
+      final breakers = _breakers = CoastalBreakers(shoreMaterial);
+      surface.add(breakers.node);
+    }
     return root;
   }
+
+  Future<void> loadSpray() async {
+    await _breakers?.loadSpray();
+  }
+
+  void setPaused(bool paused) => _breakers?.setPaused(paused);
+  void dispose() => _breakers?.dispose();
 
   void _syncPhases() {
     CoastalWaves.advanceTo(_time);
@@ -134,9 +147,11 @@ class CoastalWater {
     vm.Vector3? sunDirection,
     double daylight = 1,
     bool highQuality = false,
+    double? simulationTime,
   }) {
     if (_geometry == null || dt <= 0) return;
-    _time += dt;
+    _time = simulationTime ?? _time + dt;
+    _breakers?.update(dt, _time);
     _syncPhases();
     _material?.parameters.setFloat('sea_time', _time);
     final sun = sunDirection ?? vm.Vector3(0, 1, 0);

@@ -82,8 +82,9 @@ class RigLightDefinition {
     }
     final inner = _number(json, 'innerCone', .65, max: 1.56);
     final outer = _number(json, 'outerCone', 1.05, min: .01, max: 1.56);
-    if (inner >= outer)
+    if (inner >= outer) {
       throw const FormatException('Inner cone exceeds outer cone');
+    }
     return RigLightDefinition(
       id: json['id'] as String,
       kind: kind,
@@ -221,8 +222,9 @@ class LightingRigDefinition {
   final Map<String, double> visibility;
   final RigAtmosphere atmosphere;
   factory LightingRigDefinition.fromJson(Map<String, dynamic> json) {
-    if (json['version'] != 1)
+    if (json['version'] != 1) {
       throw const FormatException('Unsupported lighting rig version');
+    }
     List<T> list<T>(String key, T Function(Map<String, dynamic>) read) => [
       for (final value in (json[key] as List? ?? const []))
         read(Map<String, dynamic>.from(value as Map)),
@@ -246,8 +248,9 @@ class LightingRigDefinition {
           ),
       },
     );
-    if (rig.fogVolumes.length > 4)
+    if (rig.fogVolumes.length > 4) {
       throw const FormatException('At most four fog volumes are supported');
+    }
     final ids = <String>{};
     for (final id in [
       ...rig.lights.map((v) => v.id),
@@ -255,8 +258,9 @@ class LightingRigDefinition {
       ...rig.postVolumes.map((v) => v.id),
       ...rig.fogVolumes.map((v) => v.id),
     ]) {
-      if (id.isEmpty || !ids.add(id))
+      if (id.isEmpty || !ids.add(id)) {
         throw FormatException('Duplicate/empty lighting id: $id');
+      }
     }
     return rig;
   }

@@ -1,0 +1,29 @@
+material {
+  name: "CoastalBreakingSurf",
+  shading_model: lit,
+  blending: alpha,
+  culling: none,
+  parameters: [{name: surf_time, type: float, default: 0}]
+}
+fragment {
+  float surfNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    vec4 h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),
+      dot(i+vec2(1,0),vec2(127.1,311.7)), dot(i+vec2(0,1),vec2(127.1,311.7)),
+      dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);
+    return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+  }
+  void Surface(inout MaterialInputs material) {
+    vec2 p = GetUV0();
+    float flow = material_params.surf_time;
+    float lace = surfNoise(p*3.7-vec2(flow*.75,0.0));
+    float bubble = surfNoise(p*11.3+vec2(flow*.22,flow*.11));
+    float cover = GetVertexColor().r;
+    float alpha = cover*smoothstep(.14,.65,lace*.7+bubble*.3)*.88;
+    material.base_color = vec4(vec3(.72,.81,.83)*(0.8+0.2*bubble),alpha);
+    material.metallic = 0.0;
+    material.specular = .15;
+    material.roughness = .86;
+  }
+}

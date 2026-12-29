@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
@@ -7,10 +8,14 @@ import '../levels/level_manifest.dart';
 import '../settings/game_settings.dart';
 import 'ambient_playback.dart';
 import 'coastal_ambience.dart';
+import '../rendering/surf_timing.dart';
 
 import 'package:vector_math/vector_math.dart' as vm;
 
 enum SoundCue {
+  glassBreak,
+  glassTinkle,
+  weaponDrop,
   grenadeThrow,
   fireInTheHole,
   grenadeBounce,
@@ -86,6 +91,7 @@ class GameAudio {
   final _sources = <SoundCue, AudioSource>{};
   final _ambientSources = <String, AudioSource>{};
   final _coastalVoices = <String, SoundHandle>{};
+  double _previousSurfPhase = 0;
 
   Future<void> prepareCoastalAudio() async {
     await initialize();
@@ -108,6 +114,19 @@ class GameAudio {
     if (!_ready || _disposed) return;
     final mix = CoastalAmbience.mix(position, yaw, time);
     final gain = volume * ambientVolume * (_announcerPlaying ? .45 : 1);
+    final phase = SurfTiming.phase(position.z, time);
+    final surfSource = _ambientSources[CoastalAmbience.surfAsset];
+    if (phase >= .36 &&
+        _previousSurfPhase < .36 &&
+        surfSource != null &&
+        gain > 0) {
+      _engine.play(
+        surfSource,
+        volume: (gain * mix.surf * .45).clamp(0.0, 1.0),
+        pan: mix.pan,
+      );
+    }
+    _previousSurfPhase = phase;
     for (final (asset, scale) in [
       (CoastalAmbience.windAsset, mix.wind),
       (CoastalAmbience.surfAsset, mix.surf),
@@ -204,6 +223,9 @@ class GameAudio {
       return;
     }
     const names = {
+      SoundCue.glassBreak: 'glass_break',
+      SoundCue.glassTinkle: 'glass_tinkle',
+      SoundCue.weaponDrop: 'grenade_bounce',
       SoundCue.grenadeThrow: 'grenade_throw',
       SoundCue.fireInTheHole: 'fire_in_the_hole',
       SoundCue.grenadeBounce: 'grenade_bounce',
@@ -287,6 +309,31 @@ class GameAudio {
     return handle != null &&
         _engine.isInitialized &&
         _engine.getIsValidVoiceHandle(handle);
+  }
+
+  void playSpatial(
+    SoundCue cue,
+    vm.Vector3 position,
+    vm.Vector3 listener,
+    double yaw,
+  ) {
+    final source = _sources[cue];
+    if (!_ready || _disposed || source == null) return;
+    final delta = position - listener;
+    final distance = delta.length;
+    final right = vm.Vector3(math.cos(yaw), 0, -math.sin(yaw));
+    final pan = distance > .001
+        ? (delta.dot(right) / distance).clamp(-.9, .9)
+        : 0.0;
+    final scale = cue == SoundCue.glassTinkle
+        ? .28
+        : cue == SoundCue.weaponDrop
+        ? .65
+        : 1.0;
+    final gain =
+        (volume * effectsVolume * scale / (1 + distance * distance / 225))
+            .clamp(0.0, 1.0);
+    if (gain > .001) _engine.play(source, volume: gain, pan: pan);
   }
 
   void play(SoundCue cue) {

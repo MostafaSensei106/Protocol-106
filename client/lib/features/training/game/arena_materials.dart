@@ -18,7 +18,7 @@ class ArenaMaterials {
       timber,
       brick,
       rubber;
-  late FmatMaterial terrain, water, coastalWater, landscape;
+  late FmatMaterial terrain, water, coastalWater, landscape, shoreFoam;
   Future<void> load() async {
     final values = await Future.wait([
       _load('gravelly_sand', vm.Vector2.all(1), 0.55),
@@ -69,6 +69,7 @@ class ArenaMaterials {
     terrain = await loadFmatMaterial('assets/shaders/terrain_blend.fmat');
     water = await loadFmatMaterial('assets/shaders/fft_water.fmat');
     coastalWater = await loadFmatMaterial('assets/shaders/coastal_water.fmat');
+    shoreFoam = await loadFmatMaterial('assets/shaders/shore_foam.fmat');
     landscape = await loadFmatMaterial('assets/shaders/coastal_landscape.fmat');
     for (final entry in {
       'rock': 'rock_face',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:vector_math/vector_math.dart';
 
 enum FacilitySurface {
@@ -17,10 +19,17 @@ enum FacilitySurface {
 }
 
 class FacilityBlock {
-  FacilityBlock(this.name, this.center, this.size, this.surface);
+  FacilityBlock(
+    this.name,
+    this.center,
+    this.size,
+    this.surface, {
+    this.rotation,
+  });
   final String name;
   final Vector3 center, size;
   final FacilitySurface surface;
+  final Quaternion? rotation;
 }
 
 /// Meter-scale solids shared by player collision, hit queries and rendering.
@@ -48,6 +57,17 @@ class FacilityLayout {
       Vector3 size, [
       FacilitySurface surface = FacilitySurface.concrete,
     ]) {
+      if (surface == FacilitySurface.glass) {
+        final axis = size.x > size.z ? 0 : 2;
+        final count = (size[axis] / 2.2).ceil();
+        for (var i = 0; i < count; i++) {
+          final piece = size.clone()..[axis] = size[axis] / count - .025;
+          final at = center.clone()
+            ..[axis] += -size[axis] / 2 + (i + .5) * size[axis] / count;
+          blocks.add(FacilityBlock('$name pane $i', at, piece, surface));
+        }
+        return;
+      }
       if (name.contains('guard') && size.y > 1) {
         final alongX = size.x > size.z;
         final length = alongX ? size.x : size.z;
@@ -84,6 +104,31 @@ class FacilityLayout {
       Vector3(47, .7, 73),
       FacilitySurface.floor,
     );
+    final roofAngle = math.atan2(roofBack - roofFront, roofRun);
+    final roofRotation = Quaternion.axisAngle(Vector3(1, 0, 0), -roofAngle);
+    final roofLength = math.sqrt(
+      roofRun * roofRun + math.pow(roofBack - roofFront, 2),
+    );
+    for (final bay in bays) {
+      for (var row = 0; row < 6; row++) {
+        final t = (row + .5) / 6;
+        for (var column = 0; column < 5; column++) {
+          blocks.add(
+            FacilityBlock(
+              'roof glass $bay $row $column',
+              Vector3(
+                bay - 4.675 + (column + .5) * 1.87,
+                roofFront + t * (roofBack - roofFront),
+                t * roofRun,
+              ),
+              Vector3(1.8, .055, roofLength / 6 - .07),
+              FacilitySurface.glass,
+              rotation: roofRotation,
+            ),
+          );
+        }
+      }
+    }
     add('rear acoustic wall', Vector3(0, 4, 42), Vector3(30.5, 8, .5));
     add(
       'rear roof cladding',

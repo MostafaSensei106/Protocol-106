@@ -84,3 +84,6 @@ layered snow/earth/rock, mountain ridges, per-pixel ocean shading and High refle
 
 The [lighting and eye-adaptation increment](LIGHTING.md) adds the data-driven rig,
 neutral fixtures, physical sky base, scheduled probes and local volumetric air.
+
+The [environment details increment](ENVIRONMENT_DETAILS.md) adds breakable panes,
+physical glass fragments/sound, modular paving, grass and shore breakers/spray.

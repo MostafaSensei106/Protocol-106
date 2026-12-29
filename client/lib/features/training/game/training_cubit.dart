@@ -17,6 +17,7 @@ import '../../../game/player/player_account.dart';
 import '../../../game/session/game_session.dart';
 import '../../../game/weapons/weapon_definition.dart';
 import 'arena_layout.dart';
+import 'breakable_glass.dart';
 import 'player_controller.dart';
 import 'shot_impact.dart';
 import 'training_drill.dart';
@@ -83,6 +84,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     };
   }
   ArenaLayout arena = ArenaLayout();
+  final glass = BreakableGlass();
   LevelManifest? level;
   LevelRegionTracker? regions;
   void Function(LevelTriggerEvent)? onLevelTrigger;
@@ -99,6 +101,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       radius: PlayerController.radius,
       height: PlayerController.height,
     );
+    glass.reset(arena);
     arena = candidate;
     level = definition;
     regions = LevelRegionTracker(definition.metadata);
@@ -466,6 +469,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     TrainingTarget(Vector3(0, 4.2, 35), moving: true, circular: true),
   ];
   void Function(SoundCue)? onSound;
+  void Function(SoundCue, Vector3)? onSpatialSound;
   double elapsed = 0, hitMarker = 0, _hudTime = 0, _stepTime = 0;
   int score = 0, hits = 0, shots = 0, destroyed = 0;
   Vector3? impact;
@@ -518,6 +522,7 @@ class TrainingCubit extends Cubit<TrainingState> {
   }
 
   void reset({bool? tactical}) {
+    glass.reset(arena);
     announcer.reset();
     _roundAnnounced = false;
     session.reset(tactical: tactical ?? session.tactical);
@@ -602,6 +607,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     final previousRound = session.round;
     session.advance(dt);
     if (session.round != previousRound) {
+      glass.reset(arena);
       final spawn = level?.spawns.first;
       player.reset(spawn: spawn?.position, spawnYaw: spawn?.yaw ?? 0);
       _previousEye.setFrom(player.eye);
@@ -627,6 +633,11 @@ class TrainingCubit extends Cubit<TrainingState> {
       player.slideRemaining = 0;
       player.traversal.cancel();
     }
+    glass.step(
+      dt,
+      arena,
+      onTinkle: (at) => onSpatialSound?.call(SoundCue.glassTinkle, at),
+    );
     for (final pickup in pickups) {
       final body = pickup.body;
       if (body == null) continue;
@@ -638,7 +649,9 @@ class TrainingCubit extends Cubit<TrainingState> {
         min: arena.min,
         max: arena.max,
       );
-      if (body.contacts > before) onSound?.call(SoundCue.shellDrop1);
+      if (body.contacts > before) {
+        onSpatialSound?.call(SoundCue.weaponDrop, body.position);
+      }
     }
     hurtTime = math.max(0, hurtTime - dt);
     feedback.step(dt);
@@ -920,6 +933,11 @@ class TrainingCubit extends Cubit<TrainingState> {
           : hitTerrain
           ? (level == null ? ImpactSurface.stone : ImpactSurface.soil)
           : hitBox!.impactSurface;
+      if (surface == ImpactSurface.glass &&
+          hitBox != null &&
+          glass.breakPane(arena, hitBox, point, direction)) {
+        onSpatialSound?.call(SoundCue.glassBreak, point);
+      }
       if (_shotImpacts.length == 32) _shotImpacts.removeAt(0);
       _shotImpacts.add(
         ShotImpact(

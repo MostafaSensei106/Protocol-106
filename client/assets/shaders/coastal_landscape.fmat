@@ -54,6 +54,13 @@ fragment {
     vec3 earthColor = SRGBToLinear(earth.rgb) * vec3(0.60, 0.66, 0.55);
     vec3 snowColor = SRGBToLinear(snow.rgb) * vec3(0.91, 0.96, 1.0);
     vec3 color = rockColor * rockWeight + earthColor * earthWeight + snowColor * snowWeight;
+    // Legacy terrain coordinates match the CPU planting mask across the Z bridge.
+    vec2 meadowXZ = vec2(p.x,-p.z);
+    float meadowPatch = smoothstep(.32,.64,terrainNoise(meadowXZ/18.0));
+    float meadow = smoothstep(.5,3.5,p.y)*(1.0-smoothstep(24.0,36.0,p.y))
+                 * smoothstep(.64,.92,n.y)*meadowPatch;
+    vec3 meadowColor = SRGBToLinear(earth.rgb)*vec3(.29,.47,.19);
+    color = mix(color,meadowColor,meadow*.78*(1.0-snowWeight));
     material.base_color = vec4(color * mix(1.0, 0.48, wet), 1.0);
     material.metallic = 0.0;
     float rockRough = nx.a * axes.x + ny.a * axes.y + nz.a * axes.z;
